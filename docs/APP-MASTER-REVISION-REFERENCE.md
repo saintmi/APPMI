@@ -368,7 +368,7 @@ Snapshot ini adalah snapshot restorasi Neon, **bukan** dump database di GitHub. 
 - Audit statis menemukan fallback credential/secret di source dan alur API LLM yang mengirim nilai kolom `key_encrypted` ke client serta menyimpan nilai dari request secara langsung. Ini temuan source, bukan bukti bahwa fallback aktif di Production.
 - Build, lint, unit, integration, E2E, dan runtime test belum dijalankan dalam lingkungan build proyek pada versi ini.
 
-**Bukti/commit pembaruan P0 v1.1:** `6cc0035c301ad4fe66d06096e3555e844f85375f`. Pembaruan verifikasi katalog dan branch dev dicatat pada commit berikutnya.
+**Bukti/commit pembaruan P0 v1.1:** `6cc0035c301ad4fe66d06096e3555e844f85375f`. Pembaruan verifikasi katalog dan branch dev: `fd92fe44fd362d1b0698b4662e66ec3dab82decb`.
 
 **Pekerjaan P0 yang masih terbuka**
 1. Dapatkan binary template pada lingkungan eksekusi dan hasilkan manifest authoritative 17 sheet (header, tables, formulas, validations, named ranges, drawings/charts, print areas, capacity).
