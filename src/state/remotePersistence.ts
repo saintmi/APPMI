@@ -1,6 +1,15 @@
 import type { Snapshot } from '../state/store.ts';
 import { getToken } from '../auth/auth.ts';
 
+let revision: number | null = null;
+
+function readRevision(res: Response): number | null {
+  const raw = res.headers.get('ETag');
+  if (raw === null) return null;
+  const value = Number(raw.replace(/^\"|\"$/g, ''));
+  return Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
 function authHeaders(): Record<string, string> {
   const token = getToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
@@ -45,24 +54,30 @@ function fromSerializable(raw: unknown): Snapshot {
 export const persistensiNeon = {
   async muat(): Promise<Snapshot | null> {
     const res = await fetch('/api/state', { headers: authHeaders(), credentials: 'include' });
-    if (res.status === 204 || res.status === 404) return null;
+    if (res.status === 204 || res.status === 404) {\n      revision = readRevision(res) ?? 0;\n      return null;\n    }
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || `Gagal memuat data backend (${res.status}).`);
     }
     const body = await res.json();
+    revision = readRevision(res) ?? (Number.isSafeInteger(body.revision) ? body.revision : null);
+    if (revision === null) throw new Error('Versi data backend tidak tersedia. Muat ulang aplikasi.');
     return fromSerializable(body.data);
   },
   async simpan(s: Snapshot): Promise<void> {
+    if (revision === null) throw new Error('Versi data belum dimuat. Muat ulang aplikasi sebelum menyimpan.');
+    const expectedRevision = revision;
     const res = await fetch('/api/state', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      headers: { 'Content-Type': 'application/json', 'If-Match': String(expectedRevision), ...authHeaders() },
       credentials: 'include',
       body: JSON.stringify({ data: toSerializable(s) }),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
+      if (res.status === 409) revision = null;
       throw new Error(err.error || `Gagal menyimpan data backend (${res.status}).`);
     }
+    revision = readRevision(res) ?? expectedRevision + 1;
   },
 };
