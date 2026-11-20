@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.16.1**
+- Versi dokumen: **1.16.2**
 - Tanggal: **21 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -1092,3 +1092,33 @@ Setelah batch OCR pertama, empat sumber tambahan KUB 1 telah dibaca/diklasifikas
 - data canonical tetap 314 Umat, 95 KK, 2.001 Peristiwa.
 
 Empat dokumen tambahan telah melalui pembacaan/klasifikasi visual, tetapi field OCR-nya belum dimasukkan ke tabel kandidat. Karena itu jangan menghitungnya sebagai 4 dokumen OCR selesai. Khusus KK multi-anggota, identitas setiap anggota harus dipisahkan dan diverifikasi terhadap database sebelum pengaitan.
+
+
+### Addendum 1.16.2 — inventaris lengkap metadata KUB 1 dan proposal peristiwa
+
+**Inventaris KUB 1**
+- 178 gambar terdaftar pada `dokumen_sumber`: KK 25, KTP 40, Baptis 53, Komuni 15, Krisma 19, Nikah Gereja 17, Nikah Sipil 9.
+- Satu arsip `KK.rar` di root (±59 MB) belum diekstrak; jumlah 178 belum mencakup kemungkinan isi arsip.
+- Status: 166 DISCOVERED, 9 NEEDS_REVIEW, 3 CATEGORY_MISMATCH.
+- Ditemukan sedikitnya 5 kelompok SHA identik lintas path.
+
+**Pemetaan ke database**
+- Migrasi `0006_document_identity_event_proposals.sql` dibuat dan diterapkan di Neon Development.
+- Tabel baru: `dokumen_umat_match` dan `dokumen_peristiwa_proposal`.
+- 15 kandidat pencocokan dokumen–Umat (11 PENDING, 4 NEEDS_CONFIRMATION).
+- 14 proposal peristiwa (7 PENDING, 7 NEEDS_CONFIRMATION).
+- 56 kandidat field OCR dari 7 dokumen.
+- Seluruhnya berada di staging/review; tidak ada perubahan canonical Umat/KK/Peristiwa.
+
+**Gap peristiwa KUB 1**
+- 78 Umat, 417 baris peristiwa.
+- 311 baris tanpa tanggal dan 311 tanpa keterangan.
+- Baptis: 32/78 tanggal kosong; Komuni Pertama: 59/78; Krisma: 58/78; Kematian: 78/78; Perminyakan Suci: 78/78; Perkawinan Gerejani: 6/25 tanggal kosong.
+- Baris Kematian/Perminyakan Suci yang kosong tidak boleh diartikan sebagai peristiwa terjadi atau tidak terjadi; perlu bukti/konfirmasi.
+- Laporan gap terpisah: `audit/KUB1-DATA-EVENT-GAP-REPORT-2026-11-21.md`.
+
+**Batas status**
+- Inventaris metadata 178 file selesai.
+- OCR visual penuh 178 file belum selesai.
+- Arsip RAR belum diekstrak.
+- Proposal belum disahkan; promosi ke tabel canonical belum dilakukan.
