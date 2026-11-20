@@ -1,10 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const db = vi.hoisted(() => ({
-  sql: vi.fn((parts: TemplateStringsArray, ...values: unknown[]) => ({
-    text: Array.from(parts).join('?'),
-    values,
-  })),
+  sql: vi.fn(async (_parts: TemplateStringsArray, ..._values: unknown[]) => []),
 }));
 vi.mock('../api/_lib/db.js', () => db);
 
@@ -23,7 +20,7 @@ describe('database-backed authentication sessions', () => {
     const token = await createToken('test-admin', { headers: { 'user-agent': 'vitest', 'x-forwarded-for': '127.0.0.1' } });
     expect(db.sql).toHaveBeenCalledTimes(1);
     expect(db.sql.mock.calls[0][0].join('')).toContain('INSERT INTO user_sessions');
-    const storedHash = db.sql.mock.calls[0][1];
+    const storedHash = db.sql.mock.calls[0][3];
     expect(storedHash).not.toBe(token);
 
     db.sql.mockResolvedValueOnce([{ id: 'session' }]);
@@ -40,10 +37,13 @@ describe('database-backed authentication sessions', () => {
   });
 
   it('revokes a valid session on logout', async () => {
+    db.sql.mockResolvedValueOnce([]);
+    const token = await createToken('test-admin');
     db.sql.mockResolvedValueOnce([{ id: 'session' }]);
     db.sql.mockResolvedValueOnce([]);
-    const result = await revokeToken('synthetic-token');
-    expect(result).toBe(false);
+    const result = await revokeToken(token);
+    expect(result).toBe(true);
+    expect(db.sql.mock.calls[2][0].join('')).toContain('UPDATE user_sessions');
   });
 
   it('compares credentials without variable-length timingSafeEqual input', () => {
