@@ -1,0 +1,360 @@
+# APPMI — REFERENSI TUNGGAL REVISI APLIKASI HINGGA FINAL
+
+**Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
+
+- Versi dokumen: **1.0**
+- Tanggal: **20 November 2026**
+- Branch kerja: `develop/production-readiness`
+- Repository: `saintmi/APPMI`
+- Status: **Aktif — spesifikasi dan baseline awal; implementasi lanjutan belum dinyatakan selesai**
+- Pemilik keputusan: pemilik aplikasi
+
+> **Instruksi wajib untuk setiap sesi kerja:** baca dokumen ini terlebih dahulu. Jangan meminta pengguna mengulang keputusan yang sudah tercatat di sini. Setiap fase penting yang selesai harus memperbarui dokumen ini (nomor versi, tanggal, perubahan, commit, hasil tes, bukti, dan sisa pekerjaan) sebelum berpindah ke fase berikutnya. Dokumen ini menggantikan dokumen spesifikasi revisi tambahan yang sebelumnya dibuat.
+
+---
+
+## 0. Aturan kendali dokumen
+
+1. Dokumen ini adalah **referensi tunggal** untuk revisi APPMI sampai final acceptance dan serah terima.
+2. `docs/plan.md` v1.3 tetap menjadi catatan rancangan historis/baseline awal. Bila ada perbedaan dengan keputusan yang lebih baru dan eksplisit di dokumen ini, gunakan keputusan terbaru di dokumen ini.
+3. Spesifikasi tambahan lama tidak boleh dipakai sebagai referensi kerja terpisah. Isinya telah dikonsolidasikan di sini; dokumen lama hanya arsip historis.
+4. Jangan mengklaim fitur selesai hanya karena sudah dispesifikasikan, file sudah dibuat, atau build berhasil. Status harus didukung implementasi dan bukti pengujian.
+5. Setiap fase memiliki status: **Belum dimulai / Berjalan / Terblokir / Lulus / Lulus dengan catatan**.
+6. Setelah fase penting selesai, naikkan versi dokumen (1.1, 1.2, 1.3, dst.) dan catat commit SHA, cakupan perubahan, perintah tes, jumlah lulus/gagal, dan bukti acceptance.
+7. Semua pekerjaan dilakukan di branch pengembangan. Jangan mengubah `main`, deployment Production, atau database Production sebelum acceptance eksplisit pemilik aplikasi.
+8. Jangan mengulang audit atau regenerasi tanpa bukti bahwa hal itu diperlukan. Pertahankan repository tetap bersih; hindari file revisi/backup/audit duplikat yang tidak diperlukan.
+
+## 1. Keputusan pemilik aplikasi yang sudah dikunci
+
+### 1.1 Visibilitas repository
+
+**Repository sengaja dibuat Public untuk sementara demi memudahkan dan mempercepat revisi aplikasi.**
+
+Keputusan ini telah disampaikan eksplisit oleh pemilik pada 20 November 2026. Status Public:
+- bukan blocker;
+- bukan alasan menghentikan, menunda, atau membatasi revisi;
+- tidak boleh terus dipersoalkan atau dijadikan alasan meminta pemilik mengubah visibilitas/mengulang konfirmasi;
+- dapat ditinjau kembali setelah revisi dan acceptance selesai, bukan sebagai prasyarat pengerjaan.
+
+Pekerjaan tetap mengikuti pembatasan branch dan Production pada dokumen ini.
+
+**Pengamanan data tetap wajib:** jangan commit kredensial, token, dump database plaintext, atau data pribadi mentah. Gunakan fixture sintetis/disamarkan untuk tes. Jika salinan data diperlukan, gunakan enkripsi kuat dan simpan kunci secara terpisah. Pengamanan tersebut adalah praktik teknis, bukan alasan mempersoalkan keputusan Public.
+
+### 1.2 Sumber kebenaran data umat
+
+1. Database yang sedang digunakan merupakan **sumber data terbaru dan otoritatif**.
+2. Data yang sudah dimasukkan atau direvisi petugas sensus (termasuk sekitar 80% yang telah diperiksa manual) harus dipertahankan.
+3. Scan dokumen, OCR, atau workbook hanya boleh menjadi sumber pelengkap; tidak boleh menimpa nilai database yang sudah terisi.
+4. OCR hanya menghasilkan usulan. Nilai dari scan boleh mengisi field database yang kosong setelah petugas meninjau dan menyetujui.
+5. Jika hasil scan berbeda dari field database yang sudah berisi nilai, pertahankan nilai database dan buat item **Perlu konfirmasi**. Jangan melakukan overwrite otomatis.
+6. Workbook hasil ekspor/audit bukan sumber untuk menggantikan database.
+7. Jangan menghapus fakta historis hanya karena status umat berubah menjadi Nonaktif.
+
+### 1.3 Aturan kerja dan rilis
+
+- Branch kerja: `develop/production-readiness`.
+- Jangan commit perubahan implementasi ke `main) sebelum final acceptance.
+- Jangan deploy Production atau menulis ke database Production sebelum persetujuan eksplisit.
+- Perubahan skema/data harus memiliki strategi migrasi, backup, rollback, dan bukti tes.
+- Setiap klaim status harus dibedakan: **terlihat di source**, **sudah diimplementasikan**, **sudah diuji**, atau **sudah diterima pemilik**.
+
+---
+
+## 2. Tujuan akhir aplikasi
+
+APPMI adalah aplikasi pengelolaan statistik umat untuk satu lingkungan yang menghubungkan:
+- data Umat;
+- data KK dan relasi anggota keluarga;
+- peristiwa gerejawi/kependudukan;
+- dokumen pendukung dan scan;
+- status umat;
+- rekap;
+- impor dan ekspor workbook statistik.
+
+Aplikasi harus memudahkan petugas memasukkan dan memverifikasi data, menjaga data yang sudah diperbaiki secara manual, serta menghasilkan workbook Excel yang kompatibel dengan template resmi dan memiliki relasi data yang konsisten.
+
+## 3. Prinsip dasar yang dipertahankan dari plan.md v1.3
+
+- Satu lingkungan; nama lingkungan dan KUB dikelola konsisten.
+- Data utama disimpan lokal/offline-first sesuai rancangan awal; arsitektur aktual harus diverifikasi sebelum keputusan migrasi dibuat.
+- ID Umat dan KK stabil; nonaktif bukan hapus dan tidak menggeser ID.
+- Engine menjadi sumber tunggal aturan status, sinkronisasi identitas event, rekap, dan penanda.
+- Identitas yang tampil pada sheet peristiwa diturunkan dari record Umat canonical, bukan salinan identitas lama.
+- OCR hanya membantu ekstraksi; petugas tetap memutuskan.
+- Data lisan/tidak lengkap tetap dapat disimpan dan tidak boleh diblokir hanya karena penanda.
+- File ekspor wajib mempertahankan struktur template: sheet, tabel, rumus, dropdown, named ranges, style, drawing, chart, hidden LIST, dan pengaturan cetak.
+- Gunakan patch OOXML terhadap template, bukan menulis ulang seluruh workbook dengan pustaka yang merusak elemen.
+- Data pribadi tidak boleh keluar dalam bentuk terbaca ke layanan pihak ketiga tanpa persetujuan eksplisit.
+
+**Catatan arsitektur penting:** `docs/plan.md` v1.3 menggambarkan IndexedDB/offline-first dan sinkron Git terenkripsi, sedangkan kondisi operasional yang diaudit pada November 2026 juga memiliki Neon dan Vercel. Jangan menghapus atau mengganti arsitektur yang sedang dipakai berdasarkan asumsi. Fase P0 harus memetakan jalur data aktif dan menetapkan arsitektur target dengan bukti source dan konfigurasi.
+
+## 4. Ruang lingkup hasil akhir
+
+### 4.1 Data master dan relasi
+- Umat memiliki ID stabil dan relasi KK valid.
+- KK memiliki anggota yang dapat ditelusuri.
+- Validasi ID duplikat, FK yatim, relasi KK salah, dan kandidat duplikat.
+- Perubahan identitas canonical tersinkron ke seluruh tampilan dan ekspor yang terkait.
+
+### 4.2 Dokumen dan scan
+Jenis arsip yang telah teridentifikasi dari nama folder: KK, KTP, Surat Baptis/Permandian, Surat Komuni, Surat Krisma, Surat Nikah Gereja, Surat Nikah Sipil, dan Surat Kematian pada sebagian KUB. Terdapat folder KUB 1–4 dan arsip RAR.
+
+Registry dokumen harus mencatat:
+- ID dokumen stabil, Umat ID, KK ID opsional, jenis dokumen, KUB/folder sumber;
+- file asli, MIME, ukuran, waktu unggah;
+- hasil OCR terpisah per field, confidence jika tersedia;
+- sumber dan provenance, waktu ekstraksi, status verifikasi, aktor;
+- status review: belum ditinjau, perlu konfirmasi, terverifikasi, ditolak;
+- riwayat koreksi, persetujuan, dan pengaitan ulang.
+
+Ekstraksi harus mengikuti isi dokumen yang benar-benar terlihat. Jangan menebak field yang tidak tercetak atau menyimpulkan tanggal dari nama file. File asli tidak dihapus saat hasil OCR ditolak.
+
+### 4.3 OCR dan verifikasi manusia
+- OCR lokal/offline menjadi default.
+- Jangan mengirim scan identitas atau dokumen gerejawi ke LLM/cloud pihak ketiga secara default.
+- Klasifikasi folder/nama/MIME/isi hanya saran.
+- Matching mengutamakan ID valid. Jika tidak ada, nama, tanggal lahir, KK, dan KUB hanya membentuk kandidat.
+- Kemiripan nama saja tidak cukup untuk auto-link.
+- Setiap orang dalam KK harus diproses sebagai individu dan dikonfirmasi.
+- OCR tidak boleh membuat fakta sakramental atau event tanpa persetujuan petugas.
+
+### 4.4 Status Aktif/Nonaktif
+Pisahkan dua lapis:
+1. **Status peristiwa/kependudukan**: hasil peristiwa bertanggal (misalnya meninggal, mutasi keluar, pindah agama, pindah alamat, diterima masuk).
+2. **Status administratif**: keputusan admin Aktif/Nonaktif, terpisah dari fakta historis.
+
+Status administratif menyimpan alasan/kategori, tanggal efektif, waktu perubahan, aktor, nilai sebelumnya, dan riwayat. Nonaktif/reaktivasi tidak menghapus event, dokumen, relasi, atau histori.
+
+Usulan aturan rekap: umat dihitung aktif bila status peristiwa masih memenuhi syarat aktif **dan** status administratif Aktif. Aturan akhir untuk kolom Status Excel harus ditetapkan setelah arti kolom template diverifikasi dari workbook biner.
+
+### 4.5 Ekspor Excel seluruh sheet
+- Seluruh sheet template yang relevan harus dipetakan dan diekspor.
+- Sheet data, event, rekap, detail, dan dashboard harus memakai sumber canonical yang sama.
+- Relasi Umat/KK dan relasi kedua pasangan perkawinan harus benar sesuai template.
+- Sel rumus tidak ditimpa.
+- Jangan menebak koordinat sel atau memperluas kolom template tanpa keputusan.
+- Jangan memotong data bila melebihi kapasitas tabel; hentikan dengan laporan kapasitas yang jelas.
+- Sebelum unduh, validasi jumlah record, ID, FK, status, dan rekap.
+- Scan mentah tidak dimasukkan ke workbook statistik kecuali template memang menyediakan tempat.
+
+---
+
+## 5. Baseline terverifikasi per 20 November 2026
+
+### 5.1 Database (read-only saat audit)
+| Tabel | Jumlah |
+|---|---:|
+| umat | 314 |
+| kk | 95 |
+| peristiwa | 2.001 |
+| lampiran | 0 |
+| emergency_backups | 18 |
+| audit_log | 2 |
+| llm_keys | 0 |
+
+Ringkasan field Umat: tidak ditemukan nilai kosong untuk nama, tanggal lahir, alamat, KUB, dan relasi KK; 9 record tidak memiliki NIK. Data ini adalah hasil pemeriksaan agregat, bukan audit manual setiap record.
+
+Hitungan jenis event yang terbaca:
+| Jenis | Record | Tanggal kosong |
+|---|---:|---:|
+| BAPTIS | 312 | 139 |
+| KRISMA | 312 | 217 |
+| KOMUNI_PERTAMA | 312 | 232 |
+| PERKAWINAN_GEREJANI | 98 | 17 |
+| KEMATIAN | 312 | 310 |
+| PERMINYAKAN_SUCI | 312 | 312 |
+| DITERIMA_MASUK | 82 | 82 |
+| MUTASI | 82 | 82 |
+| PINDAH_AGAMA | 82 | 82 |
+| MUTASI_KELUAR | 14 | 0 |
+| SEMINARI_BIARA | 82 | 82 |
+
+Angka event di atas adalah jumlah record database, bukan pernyataan bahwa seluruh fakta historis telah diverifikasi. Record dengan tanggal kosong tidak boleh dihapus; tanggal hanya boleh dilengkapi dari bukti yang jelas dan disetujui.
+
+### 5.2 Workbook audit yang diberikan
+Dua workbook yang diperiksa memiliki 17 sheet yang sama:
+`PETUNJUK`, `LIST`, `DATA KK`, `DATA UMAT`, `BAPTIS`, `DITERIMA MASUK`, `MUTASI`, `PINDAH AGAMA`, `KOMUNI PERTAMA`, `PERKAWINAN GEREJANI`, `PEMBUBARAN`, `PERMINYAKAN SUCI`, `KEMATIAN`, `SEMINARI BIARA`, `REKAP LINGKUNGAN`, `REKAP DETAIL`, `DASHBOARD`.
+
+- Workbook ekspor berisi 95 KK dan 314 Umat; jumlah agregat cocok dengan database saat audit.
+- Sheet event di workbook ekspor masih kosong untuk record event, meskipun database memiliki 2.001 record peristiwa.
+- Workbook ekspor menampilkan kolom KUB tambahan pada DATA KK dan DATA UMAT dibanding template sumber yang diperiksa. Jangan mengubah struktur template lagi sebelum memutuskan pemetaan yang sesuai dan mengaudit workbook biner.
+- Formula cache pada beberapa sel rekap/dashboard tampak tidak konsisten; workbook meminta full recalculation saat dibuka. Acceptance wajib menguji perhitungan ulang melalui Excel/LibreOffice.
+- Kesamaan jumlah bukan bukti bahwa seluruh 314 identitas dan 95 KK sama satu per satu. Field-by-field comparison masih wajib.
+
+### 5.3 Temuan source code saat audit
+- `Ekspor.tsx` memanggil `patchTemplate` dengan Umat, KK, Settings; event tidak masuk ke jalur ekspor tersebut.
+- `template-patcher.ts` menulis DATA UMAT, DATA KK, dan sebagian REKAP LINGKUNGAN/KUB; sheet event belum ditulis oleh jalur tersebut.
+- Model saat itu masih menggunakan Peristiwa generik dan Lampiran generik; registry dokumen sakramental terstruktur belum ditemukan.
+- OCR service yang diperiksa hanya menangani beberapa field KK.
+- Status engine menurunkan status dari event; kontrol admin Aktif/Nonaktif belum ditemukan.
+- Temuan ini adalah baseline source yang diaudit, bukan klaim tentang kondisi setelah commit implementasi baru.
+
+### 5.4 Backup database
+Snapshot Neon dibuat:
+- Nama: `APPMI-live-db-backup-2026-11-20`
+- ID: `snap-cold-leaf-a1hrmak9`
+- Source branch: `production`
+- Waktu: 20 November 2026, 09:45 UTC.
+
+Snapshot ini adalah snapshot restorasi Neon, **bukan** dump database di GitHub. Permintaan backup ke GitHub tetap harus diselesaikan dengan metode aman, terenkripsi, dan terverifikasi. Jangan menyebut backup GitHub selesai sebelum artefak dan prosedur pemulihannya benar-benar diuji. Jangan mengunggah dump plaintext.
+
+---
+
+## 6. Peta fase implementasi dan acceptance
+
+| Fase | Ruang lingkup | Status awal |
+|---|---|---|
+| P0 | Audit arsitektur aktif, schema workbook, kontrak ID/FK, baseline & backup | Berjalan / sebagian |
+| P1 | Model event typed per-sheet, relasi Umat/KK/pasangan, status admin dua lapis | Belum dimulai |
+| P2 | Registry dokumen, ingest batch KUB, OCR lokal, provenance, human review | Belum dimulai |
+| P3 | Ekspor seluruh sheet berbasis manifest OOXML, formula/rekap, kapasitas | Belum dimulai |
+| P4 | Integrasi UI, status toggle, alur dokumen, impor dan relasi | Belum dimulai |
+| P5 | E2E, regresi, keamanan, backup/restore, UAT dan final acceptance | Belum dimulai |
+| P6 | Rilis terkontrol, dokumentasi operasional, serah terima | Belum dimulai |
+
+### P0 — Kontrak dan baseline
+- Petakan jalur data aktif, penyimpanan, API, Neon/Vercel, dan offline persistence berdasarkan source/config aktual.
+- Hasilkan manifest workbook authoritative: 17 sheet, header, tabel, formula, validation, named ranges, drawing/chart, hidden sheet, print areas, kapasitas dan relasi.
+- Cocokkan template runtime dengan hash sumber.
+- Tetapkan stable ID dan audit seluruh FK.
+- Buat backup yang dapat dipulihkan dan uji restore di lingkungan non-production.
+- Tetapkan aturan bahwa data DB existing menang atas hasil OCR/workbook.
+
+**Exit criteria P0:** manifest lengkap; arsitektur data aktif terdokumentasi; backup terverifikasi; ID/FK baseline terukur; tidak ada asumsi koordinat workbook.
+
+### P1 — Model event dan status
+- Definisikan model typed untuk tiap sheet event.
+- Wajibkan FK Umat/KK yang sesuai; perkawinan dapat mengaitkan kedua pasangan.
+- Pisahkan status peristiwa dan administratif.
+- Tambahkan toggle admin dengan alasan, tanggal efektif, audit, undo/reaktivasi.
+- Uji bahwa perubahan status tidak menghapus histori atau bukti.
+
+**Exit criteria P1:** schema/migrasi aman; validasi FK; seluruh tipe event termodelkan; tes status/reaktivasi lulus.
+
+### P2 — Registry dokumen dan OCR
+- Tambahkan registry dokumen dan relasi.
+- Ingest folder KUB 1–4 dan kategori yang tersedia; dukung arsip terkompres melalui alur ekstraksi lokal yang aman.
+- Adapter OCR modular per kategori.
+- UI pratinjau, koreksi, Terima/Tolak, pencocokan Umat dan antrean konflik.
+- Terapkan kebijakan DB-wins: hanya field kosong boleh diisi setelah review; konflik tidak overwrite.
+- File asli dan riwayat review harus tetap tersedia.
+
+**Exit criteria P2:** scan sintetis tiap kategori diuji; tidak ada overwrite otomatis; provenance lengkap; konflik dan duplicate review bekerja.
+
+### P3 — Ekspor workbook penuh
+- Gunakan manifest workbook, bukan koordinat tebakan.
+- Isi seluruh sheet relevan dari data canonical.
+- Pertahankan formula dan elemen workbook.
+- Validasi ID/FK dan relasi pasangan.
+- Recalculate workbook dengan Excel/LibreOffice dan bandingkan dengan engine.
+- Uji batas kapasitas dan jangan pernah truncate.
+
+**Exit criteria P3:** seluruh sheet terpetakan; data event masuk; zero orphan FK tersembunyi; workbook terbuka tanpa repair; formula/rekap sesuai.
+
+### P4 — Integrasi UI dan alur pengguna
+- Integrasikan data master, event, registry dokumen, OCR review, status admin, impor/ekspor.
+- Pastikan daftar Umat/Kartu Umat menampilkan status dan bukti yang tepat.
+- Pastikan penanda tidak memblokir simpan.
+- Pastikan aksesibilitas dan responsif dasar.
+
+**Exit criteria P4:** alur utama petugas dapat dijalankan end-to-end dengan fixture sintetis dan data uji yang disetujui.
+
+### P5 — Pengujian dan final acceptance
+- Unit, integration, migration, API, UI, E2E dan regression tests.
+- Backup/restore penuh termasuk registry dokumen dan metadata.
+- Uji konflik data DB vs scan dan bukti bahwa DB tidak tertimpa.
+- Uji ekspor seluruh sheet, relasi, formula, kapasitas dan cetak.
+- Security review: autentikasi, otorisasi, secret handling, data exposure, logging, CORS, concurrency, audit.
+- UAT oleh pemilik aplikasi; daftar temuan ditutup atau disetujui sebagai known limitations.
+
+**Exit criteria P5:** seluruh tes wajib lulus; tidak ada blocker/critical terbuka; hasil UAT disetujui; rollback tersedia.
+
+### P6 — Rilis dan serah terima
+- Buat release candidate dari branch pengembangan.
+- Review diff dan commit; merge/deploy hanya setelah persetujuan eksplisit.
+- Terapkan migrasi Production hanya setelah backup/restore dan rencana rollback diverifikasi.
+- Verifikasi health check, login, data read/write sesuai izin, ekspor, backup dan log.
+- Perbarui dokumen ini ke status Final dan catat commit/tag/deployment/acceptance.
+
+---
+
+## 7. Acceptance checklist final
+
+### Integritas data
+- [ ] Database existing tidak tertimpa oleh workbook atau OCR.
+- [ ] Field kosong hanya diisi dari bukti yang jelas dan disetujui.
+- [ ] Konflik nilai masuk antrean Perlu konfirmasi.
+- [ ] ID Umat/KK stabil dan unik.
+- [ ] Tidak ada FK yatim tersembunyi.
+- [ ] Histori event/dokumen tidak hilang karena deaktivasi.
+
+### Dokumen/OCR
+- [ ] Dokumen asli dapat diakses dan tidak hilang ketika OCR ditolak.
+- [ ] Provenance dan audit perubahan lengkap.
+- [ ] Matching ambigu membutuhkan konfirmasi manusia.
+- [ ] Tidak ada fakta sakramental otomatis tanpa verifikasi.
+- [ ] Data pribadi tidak tercetak di log/fixture/commit publik.
+
+### Status
+- [ ] Status event dan status administratif ditampilkan terpisah.
+- [ ] Toggle Aktif/Nonaktif mencatat alasan, waktu, aktor, dan riwayat.
+- [ ] Reaktivasi berfungsi tanpa menghapus histori.
+- [ ] Rekap mengikuti aturan status yang disetujui.
+
+### Excel
+- [ ] Semua 17 sheet tercakup dalam manifest.
+- [ ] Seluruh tipe event terpetakan.
+- [ ] Seluruh relasi dan FK konsisten.
+- [ ] Tidak ada pemotongan data.
+- [ ] Formula, tabel, dropdown, drawing, chart, hidden LIST dan print setup dipertahankan.
+- [ ] Workbook recalculated dan cocok dengan rekap aplikasi.
+- [ ] Workbook terbuka di Excel tanpa repair warning.
+
+### Operasional dan rilis
+- [ ] Backup database dan dokumen dapat dipulihkan; prosedur restore diuji.
+- [ ] Secret dan data pribadi tidak bocor.
+- [ ] Semua tes wajib lulus.
+- [ ] UAT pemilik disetujui.
+- [ ] Production hanya berubah setelah otorisasi eksplisit.
+- [ ] Release tag, commit, deployment dan rollback tercatat.
+
+---
+
+## 8. Log versi dan progres fase
+
+### v1.0 — 20 November 2026
+**Perubahan:** konsolidasi keputusan operasional, sumber kebenaran data, spesifikasi data master/dokumen/OCR/status, full export Excel, baseline audit database/workbook/source, snapshot Neon, peta fase, dan acceptance checklist menjadi satu referensi.
+
+**Bukti awal:**
+- Branch kerja: `develop/production-readiness`.
+- Dokumen ini menjadi sumber acuan tunggal.
+- Snapshot Neon: `snap-cold-leaf-a1hrmak9` (snapshot Neon; bukan GitHub dump).
+- Database belum diubah oleh pekerjaan audit yang dicatat di versi ini.
+- Fitur registry dokumen/OCR gerejawi, status admin, dan full event-sheet export belum dinyatakan selesai.
+- Workbook event export masih kosong pada baseline; implementasi dan tes P0–P5 masih harus dilakukan.
+
+**Commit dokumen:** akan dicatat setelah file ini dibuat dan diverifikasi di GitHub.
+
+### Template catatan untuk setiap pembaruan fase
+Untuk setiap versi berikutnya, tambahkan:
+- Versi dan tanggal;
+- Fase yang berubah dan status sebelum/sesudah;
+- daftar file/fitur yang berubah;
+- migrasi database dan dampaknya (jika ada);
+- commit SHA;
+- perintah tes dan hasil PASS/FAIL;
+- hasil audit/acceptance yang dapat diverifikasi;
+- risiko/known limitations;
+- pekerjaan tersisa dan fase berikutnya.
+
+---
+
+## 9. Referensi historis yang telah dikonsolidasikan
+
+Dokumen berikut bukan lagi referensi kerja terpisah:
+- `docs/PROJECT-OPERATING-DECISIONS.md` — keputusan Public sementara, keamanan, DB-wins, protokol kerja.
+- `docs/APP-MASTER-DATA-AND-EXCEL-ACCEPTANCE.md` — kebutuhan master data, registry dokumen, OCR, status admin, full export.
+- `docs/APP-EXCEL-EXPORT-STATUS-AND-RELATIONS-ADDENDUM.md` — detail status dua lapis, relasi canonical dan rangkaian uji ekspor.
+- `docs/plan.md` v1.3 — rancangan awal dan konteks historis.
+
+Seluruh pekerjaan berikutnya harus memperbarui dokumen kanonis ini. Dokumen lama hanya dipertahankan sebagai arsip agar jejak keputusan tidak hilang; jangan membuat atau mengelola salinan spesifikasi paralel baru.
