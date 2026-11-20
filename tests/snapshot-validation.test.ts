@@ -60,14 +60,14 @@ describe('shared snapshot restore validation', () => {
     const invalid = validSnapshot();
     invalid.umat[0].lampiran = [{
       id: 'L-1', nama: 'scan.pdf', tipe: 'application/pdf', sumber: 'lokal', ukuran: 10,
-      data: new ArrayBuffer(0), kategoriDokumen: 'DOKUMEN_TIDAK_DIKENAL',
+      data: new ArrayBuffer(10), kategoriDokumen: 'DOKUMEN_TIDAK_DIKENAL',
     }];
     expect(validateSnapshot(invalid)).toMatch(/Kategori dokumen/);
 
     const confidence = validSnapshot();
     confidence.umat[0].lampiran = [{
       id: 'L-2', nama: 'scan.pdf', tipe: 'application/pdf', sumber: 'lokal', ukuran: 10,
-      data: new ArrayBuffer(0), confidenceOcr: 150,
+      data: new ArrayBuffer(10), confidenceOcr: 150,
     }];
     expect(validateSnapshot(confidence)).toMatch(/Confidence OCR/);
   });
@@ -78,8 +78,8 @@ describe('shared snapshot restore validation', () => {
     expect(validateSnapshot(malformed)).toMatch(/Metadata lampiran/);
 
     const duplicate = validSnapshot();
-    duplicate.kk[0].lampiran = [{ id: 'L-1', nama: 'a.pdf', tipe: 'application/pdf', sumber: 'lokal', ukuran: 10, data: new ArrayBuffer(0) }];
-    duplicate.umat[0].lampiran = [{ id: 'L-1', nama: 'b.pdf', tipe: 'application/pdf', sumber: 'lokal', data: new ArrayBuffer(0) }];
+    duplicate.kk[0].lampiran = [{ id: 'L-1', nama: 'a.pdf', tipe: 'application/pdf', sumber: 'lokal', ukuran: 10, data: new ArrayBuffer(10) }];
+    duplicate.umat[0].lampiran = [{ id: 'L-1', nama: 'b.pdf', tipe: 'application/pdf', sumber: 'lokal', data: new ArrayBuffer(10) }];
     expect(validateSnapshot(duplicate)).toMatch(/ID lampiran duplikat/);
   });
 });
