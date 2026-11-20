@@ -141,7 +141,7 @@ PROVINSI UJI`);
     });
 
     it('handles spaces in KK numbers and preserves raw OCR text', () => {
-      const result = ocrKk['parseKkText']('NOMOR KK 35 22 01 23 04 56 00 01\\nNAMA KEPALA KELUARGA ORANG UJI');
+      const result = ocrKk['parseKkText']('NOMOR KK 35 22 01 23 04 56 00 01\nNAMA KEPALA KELUARGA ORANG UJI');
       expect(result.nomorKK).toBe('3522012304560001');
       expect(result.rawText).toContain('NOMOR KK');
     });
