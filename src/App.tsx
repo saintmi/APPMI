@@ -17,10 +17,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!terautentikasi) {
-      setDataSiap(false);
-      return;
-    }
+    if (!terautentikasi) return;
     let aktif = true;
     (async () => {
       try {
