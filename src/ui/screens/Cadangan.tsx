@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { snapshotDari, type AplikasiState } from '../../state/store.ts';
 import { konflikPersistensiTerselesaikan, persistensiAktif } from '../../state/autoSave.ts';
 import { persistensiDexie } from '../../state/persistence.ts';
-import { persistensiNeon, simpanSnapshotRekonsiliasi } from '../../state/remotePersistence.ts';
+import { persistensiNeon, simpanSnapshotRekonsiliasi, tetapkanRevisionRekonsiliasi } from '../../state/remotePersistence.ts';
 import type { Snapshot } from '../../state/store.ts';
 import { useBackup } from '../../backup/backup';
 import type { KonfigurasiGit, VersiGit } from '../../backup/git';
@@ -65,6 +65,7 @@ export default function Cadangan({ st }: { st: AplikasiState }) {
     if (!ya) return;
     try {
       await persistensiDexie.simpan(snapshotServer);
+      tetapkanRevisionRekonsiliasi(revisionServer!);
       st.muatDariSnapshot(snapshotServer);
       konflikPersistensiTerselesaikan();
       setSnapshotLokal(null);
