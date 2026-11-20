@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.9**
+- Versi dokumen: **1.11**
 - Tanggal: **20 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -592,3 +592,24 @@ Pemilik memutuskan fitur LLM/Gemini **dinonaktifkan sementara** karena belum dib
 - Tahap berikutnya sesuai urutan kerja adalah tahap 2: pemulihan konflik persistensi 409 yang mempertahankan snapshot lokal dan server secara terpisah tanpa auto-merge/overwrite.
 
 **Commit pembaruan dokumen v1.9:** dicatat setelah commit dokumen ini dibuat dan didorong ke branch kerja.
+
+
+### v1.11 — 20 November 2026 — Optimasi regresi ekspor dan triase dependency
+
+**Status:** revisi CI/tes diterapkan; menunggu hasil workflow pada commit terbaru.
+
+**Perubahan**
+- `tests/export.test.ts`: empat pemeriksaan yang membaca hasil ekspor standar identik kini berbagi satu workbook hasil `patchTemplate` melalui `beforeAll`. Pemeriksaan ekspor kosong, pemetaan ID khusus, dan relasi KK tetap memakai skenario masing-masing. Tujuannya mengurangi pemrosesan ZIP/OOXML berulang tanpa mengurangi assertion.
+- `.github/workflows/ci.yml`: menambahkan langkah audit dependency non-blocking yang menjalankan `npm audit --json` dan mencetak ringkasan jumlah kerentanan serta paket, severity, direct/transitive, rentang versi, dan ketersediaan perbaikan. Audit tidak mengubah lockfile dan tidak menjalankan `npm audit fix`.
+- Tidak ada upgrade dependency pada tahap ini. Perbaikan hanya boleh dipilih setelah advisori dan jalur dependency diperiksa; hindari upgrade mayor/force yang berisiko.
+
+**Bukti**
+- Perubahan tes: commit `dab8f1c24b016ee61e37ed2411876c104cf8cb45`, kemudian penyempurnaan fixture bersama pada `4e189d4ea1f2d98fc79442eb655f6d2936f96c23`.
+- Penambahan laporan audit di CI: commit `b5d355be8c9f29ca56f1108d6245a211e8ff6599`.
+- CI untuk commit terakhir belum diverifikasi pada saat catatan ini ditulis. Angka 82 passed / 19 skipped pada run sebelumnya hanya baseline sebelum optimasi.
+
+**Batas**
+- Pengurangan waktu tes harus dibuktikan dari durasi run CI terbaru; belum boleh diklaim sebelum workflow selesai.
+- Rincian 16 kerentanan sebelumnya belum tersedia secara per-paket. Langkah audit baru akan menyediakan rincian yang diperlukan untuk menentukan patch aman.
+- Dua file tes dan 19 tes yang skipped pada run sebelumnya tetap menjadi batas cakupan sampai fixture privat diganti dengan fixture sintetis atau dijalankan dalam lingkungan terkontrol.
+- Tidak ada perubahan `main`, Production deployment, atau database Production.
