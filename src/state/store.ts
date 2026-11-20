@@ -301,12 +301,28 @@ export const useAplikasi = create<AplikasiState>((set, get) => ({
   },
 
   unggahLampiran(entitas: 'umat' | 'kk', idEntitas: string, file: File): Promise<void> {
+    const batasUkuran = 15 * 1024 * 1024;
+    const ekstensi = file.name.toLowerCase().split('.').pop() ?? '';
+    const tipeDiizinkan = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
+    const ekstensiDiizinkan = new Set(['pdf', 'jpg', 'jpeg', 'png', 'webp']);
+    if (!file.size || file.size > batasUkuran) {
+      return Promise.reject(new Error('Ukuran file harus lebih dari 0 dan tidak boleh melebihi 15 MB.'));
+    }
+    if (!tipeDiizinkan.has(file.type) && !ekstensiDiizinkan.has(ekstensi)) {
+      return Promise.reject(new Error('Format lampiran harus PDF, JPG, PNG, atau WebP.'));
+    }
+    const state = get();
+    const pemilikAda = entitas === 'umat'
+      ? state.umat.some((item) => item.id === idEntitas)
+      : state.kk.some((item) => item.id === idEntitas);
+    if (!pemilikAda) return Promise.reject(new Error('Data pemilik lampiran tidak ditemukan.'));
+
     return new Promise((resolve, reject) => {
       const pembaca = new FileReader();
       pembaca.onload = () => {
         const data = pembaca.result as ArrayBuffer;
         const lampiran: Lampiran = {
-          id: 'L' + Date.now(),
+          id: 'L' + (globalThis.crypto?.randomUUID?.() ?? (Date.now() + '-' + Math.random().toString(36).slice(2))),
           nama: file.name,
           tipe: file.type,
           ukuran: file.size,
