@@ -30,7 +30,7 @@ describe('import sheet classification safety', () => {
       ],
     };
     const kk = deteksiKolom(kkSheet, 'kk');
-    expect(kk.pemetaan.find((p) => p.header === 'ID KK')?.target).toBe('idKK');
+    expect(kk.pemetaan.find((p) => p.header === 'ID KK')?.target).toBe('id');
     expect(kk.pemetaan.find((p) => p.header === 'Nomor KK')?.target).toBe('nomorKK');
     const converted = konversiBarisKeKk(kkSheet.baris.slice(1), kk.pemetaan, {
       namaLingkungan: 'Uji', daftarKUB: [], tanggalAcuan: '31/12/2026',
