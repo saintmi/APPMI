@@ -6,7 +6,7 @@
 - Tanggal: **20 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
-- Status: **Aktif — spesifikasi dan baseline awal; implementasi lanjutan belum dinyatakan selesai**
+- Status: **Aktif — Fase P0 sedang berjalan; implementasi lanjutan belum dinyatakan selesai**
 - Pemilik keputusan: pemilik aplikasi
 
 > **Instruksi wajib untuk setiap sesi kerja:** baca dokumen ini terlebih dahulu. Jangan meminta pengguna mengulang keputusan yang sudah tercatat di sini. Setiap fase penting yang selesai harus memperbarui dokumen ini (nomor versi, tanggal, perubahan, commit, hasil tes, bukti, dan sisa pekerjaan) sebelum berpindah ke fase berikutnya. Dokumen ini menggantikan dokumen spesifikasi revisi tambahan yang sebelumnya dibuat.
@@ -204,7 +204,7 @@ Snapshot ini adalah snapshot restorasi Neon, **bukan** dump database di GitHub. 
 
 | Fase | Ruang lingkup | Status awal |
 |---|---|---|
-| P0 | Audit arsitektur aktif, schema workbook, kontrak ID/FK, baseline & backup | Berjalan / sebagian |
+| P0 | Audit arsitektur aktif, schema workbook, kontrak ID/FK, baseline & backup | **Berjalan** — DB baseline dan branch isolasi tersedia; audit workbook biner, test runtime, serta verifikasi restore masih terbuka |
 | P1 | Model event typed per-sheet, relasi Umat/KK/pasangan, status admin dua lapis | Belum dimulai |
 | P2 | Registry dokumen, ingest batch KUB, OCR lokal, provenance, human review | Belum dimulai |
 | P3 | Ekspor seluruh sheet berbasis manifest OOXML, formula/rekap, kapasitas | Belum dimulai |
@@ -334,6 +334,47 @@ Snapshot ini adalah snapshot restorasi Neon, **bukan** dump database di GitHub. 
 - Workbook event export masih kosong pada baseline; implementasi dan tes P0–P5 masih harus dilakukan.
 
 **Commit awal dokumen kanonis:** `4719ecea59f7c09803f88d1d4d82a053bca83500`. Setelah pembaruan fase berikutnya, SHA commit pembaruan dicatat pada entri versi terkait.
+
+
+### v1.1 — 20 November 2026 — P0 dimulai: baseline GitHub dan Neon diverifikasi
+
+**Status fase:** P0 Berjalan (belum lulus).
+
+**GitHub dan branch kerja**
+- Repository `saintmi/APPMI` terverifikasi dapat dibaca/ditulis; visibilitas Public diterima sebagai keputusan pemilik.
+- Default branch `main` tetap pada baseline `94712737379569380cc5699f98b0866dab20ae33`.
+- Branch kerja `develop/production-readiness` berada pada commit dokumen kanonis `e61e6690af9ab05551fdcf969b67f7b8b907e02c`.
+- Branch `backup/main-2026-11-20` tersedia pada baseline main yang sama.
+- Tree branch pengembangan yang diperiksa berisi 993 file; 812 file berupa scan/arsip gambar, PDF, RAR, ZIP, atau workbook, dengan total ukuran sekitar 1.186 GB. Audit ini menghitung metadata tree saja; isi scan tidak dibuka.
+- Repo berisi berkas identitas pribadi dan dokumen scan. Pengamanan data tetap diterapkan tanpa menjadikan status Public sebagai blocker. Tidak ada scan yang diubah atau dihapus pada fase ini.
+
+**Neon — verifikasi read-only**
+- Project: `tiny-band-97639755` (APPMI), PostgreSQL 18.
+- Production branch: `br-quiet-tooth-a1qh85gb`.
+- Snapshot tersedia: `snap-cold-leaf-a1hrmak9`, nama `APPMI-live-db-backup-2026-11-20`.
+- Database aktif bernama `neondb` (bukan `cadas`).
+- Jumlah record saat query read-only: Umat 314; KK 95; Peristiwa 2.001; Lampiran 0; Audit Log 2; Emergency Backups 18; LLM Keys 0; App Users 0; User Sessions 0; Storage Objects 0.
+- Pemeriksaan integritas: 0 Umat tanpa ID/ID kosong; 0 KK tanpa ID/ID kosong; 0 relasi Umat→KK yatim; 0 Peristiwa→Umat yatim; 9 Umat tanpa NIK; 1.555 Peristiwa tanpa tanggal.
+- Temuan tanggal kosong tidak berarti record salah dan tidak menjadi alasan penghapusan. Tanggal hanya dapat dilengkapi dengan bukti yang sah dan review.
+- Neon saat audit awal hanya memiliki branch `production` dan `fix-audit-log-id`. Untuk mengisolasi pengujian, dibuat branch baru `appmi-development-2026-11-20` dengan ID `br-billowing-cherry-a11u5dsk`, parent Production pada LSN `0/3E26BE70`. Branch baru ini dibuat dari snapshot data Production saat pembuatan; semua tes/migrasi selanjutnya diarahkan ke branch ini, bukan Production.
+- Query yang dijalankan hanya SELECT/catalog inspection. Tidak ada data Production yang diubah.
+
+**Temuan source yang ditegaskan kembali**
+- Jalur ekspor saat ini belum memasukkan event ke workbook; pemanggilan `patchTemplate` hanya menerima Umat, KK, dan Settings.
+- `api/state.js` menggunakan pola snapshot penuh; audit baseline statis mencatat risiko penggantian data/audit saat PUT bersamaan. Belum diperbaiki pada versi ini.
+- `api/_lib/db.js` menjalankan DDL `ensureSchema` pada jalur request; pemisahan migrasi berversi masih diperlukan.
+- Audit statis menemukan fallback credential/secret di source dan alur API LLM yang mengirim nilai kolom `key_encrypted` ke client serta menyimpan nilai dari request secara langsung. Ini temuan source, bukan bukti bahwa fallback aktif di Production.
+- Build, lint, unit, integration, E2E, dan runtime test belum dijalankan dalam lingkungan build proyek pada versi ini.
+
+**Bukti/commit:** commit ini adalah pembaruan log P0 pada dokumen kanonis; SHA akan dicatat setelah commit berhasil dibuat.
+
+**Pekerjaan P0 yang masih terbuka**
+1. Dapatkan binary template pada lingkungan eksekusi dan hasilkan manifest authoritative 17 sheet (header, tables, formulas, validations, named ranges, drawings/charts, print areas, capacity).
+2. Audit schema lengkap, index, FK, constraint, trigger, dan migrasi pada Neon dev branch.
+3. Verifikasi prosedur restore snapshot ke branch non-production dan dokumentasikan hasilnya.
+4. Siapkan instalasi dependency di lingkungan repo lalu jalankan build, lint, dan test suite baseline.
+5. Audit environment mapping Vercel Preview vs Production tanpa menampilkan nilai secret; pastikan Preview menunjuk Neon dev.
+6. Lengkapi P0 security review statis dan tetapkan urutan patch tanpa mengubah Production.
 
 ### Template catatan untuk setiap pembaruan fase
 Untuk setiap versi berikutnya, tambahkan:
