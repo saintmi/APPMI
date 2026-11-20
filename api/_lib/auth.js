@@ -22,6 +22,56 @@ function samaRahasia(a, b) {
   return timingSafeEqual(hashA, hashB);
 }
 
+
+function loginIdentityHash(req, username) {
+  const headers = req?.headers ?? {};
+  const ip = headers['x-real-ip'] ??
+    req?.socket?.remoteAddress ??
+    String(headers['x-forwarded-for'] ?? '').split(',').at(-1)?.trim() ??
+    'unknown';
+  return hashToken('login:' + String(ip) + ':' + String(username).trim().toLowerCase());
+}
+
+export async function periksaBatasLogin(req, username) {
+  const keyHash = loginIdentityHash(req, username);
+  const rows = await sql`SELECT blocked_until,
+      GREATEST(0, CEIL(EXTRACT(EPOCH FROM (blocked_until - now()))))::integer AS retry_after
+    FROM auth_login_attempts
+    WHERE key_hash = ${keyHash} AND blocked_until > now()
+    LIMIT 1`;
+  return rows.length ? { blocked: true, retryAfter: Number(rows[0].retry_after) || 900 } : { blocked: false, keyHash };
+}
+
+export async function catatLoginGagal(keyHash) {
+  const rows = await sql`INSERT INTO auth_login_attempts
+      (key_hash, attempts, window_started_at, blocked_until, updated_at)
+    VALUES (${keyHash}, 1, now(), NULL, now())
+    ON CONFLICT (key_hash) DO UPDATE SET
+      attempts = CASE
+        WHEN auth_login_attempts.window_started_at < now() - interval '15 minutes' THEN 1
+        ELSE auth_login_attempts.attempts + 1
+      END,
+      window_started_at = CASE
+        WHEN auth_login_attempts.window_started_at < now() - interval '15 minutes' THEN now()
+        ELSE auth_login_attempts.window_started_at
+      END,
+      blocked_until = CASE
+        WHEN (CASE
+          WHEN auth_login_attempts.window_started_at < now() - interval '15 minutes' THEN 1
+          ELSE auth_login_attempts.attempts + 1
+        END) >= 5 THEN now() + interval '15 minutes'
+        ELSE auth_login_attempts.blocked_until
+      END,
+      updated_at = now()
+    RETURNING blocked_until,
+      GREATEST(0, CEIL(EXTRACT(EPOCH FROM (blocked_until - now()))))::integer AS retry_after`;
+  return rows[0]?.blocked_until ? { blocked: true, retryAfter: Number(rows[0].retry_after) || 900 } : { blocked: false };
+}
+
+export async function hapusLoginGagal(keyHash) {
+  await sql`DELETE FROM auth_login_attempts WHERE key_hash = ${keyHash}`;
+}
+
 export async function createToken(username, req = null) {
   const jti = randomUUID();
   const expiresAt = new Date(Date.now() + DURASI_SESI_MS);
