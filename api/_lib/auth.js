@@ -1,5 +1,5 @@
 import { SignJWT, jwtVerify } from 'jose';
-import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import { sql } from './db.js';
 
 const DURASI_SESI_MS = 8 * 60 * 60 * 1000;
@@ -23,29 +23,34 @@ function samaRahasia(a, b) {
 }
 
 
-function loginIdentityHash(req, username) {
+function loginIdentityHashes(req, username) {
   const headers = req?.headers ?? {};
-  const ip = headers['x-real-ip'] ??
-    req?.socket?.remoteAddress ??
-    String(headers['x-forwarded-for'] ?? '').split(',').at(-1)?.trim() ??
-    'unknown';
-  return hashToken('login:' + String(ip) + ':' + String(username).trim().toLowerCase());
+  const forwarded = String(headers['x-forwarded-for'] ?? '').split(',').at(-1)?.trim();
+  const ip = headers['x-real-ip'] ?? req?.socket?.remoteAddress ?? forwarded ?? 'unknown';
+  const identities = ['ip:' + String(ip), 'ip-user:' + String(ip) + ':' + String(username).trim().toLowerCase()];
+  return identities.map((identity) =>
+    createHmac('sha256', secret()).update('login:' + identity).digest('hex'),
+  );
 }
 
 export async function periksaBatasLogin(req, username) {
-  const keyHash = loginIdentityHash(req, username);
+  const keyHashes = loginIdentityHashes(req, username);
   const rows = await sql`SELECT blocked_until,
       GREATEST(0, CEIL(EXTRACT(EPOCH FROM (blocked_until - now()))))::integer AS retry_after
     FROM auth_login_attempts
-    WHERE key_hash = ${keyHash} AND blocked_until > now()
+    WHERE key_hash = ANY(${keyHashes}::text[]) AND blocked_until > now()
+    ORDER BY blocked_until DESC
     LIMIT 1`;
-  return rows.length ? { blocked: true, retryAfter: Number(rows[0].retry_after) || 900 } : { blocked: false, keyHash };
+  return rows.length
+    ? { blocked: true, retryAfter: Number(rows[0].retry_after) || 900 }
+    : { blocked: false, keyHashes };
 }
 
-export async function catatLoginGagal(keyHash) {
+export async function catatLoginGagal(keyHashes) {
   const rows = await sql`INSERT INTO auth_login_attempts
       (key_hash, attempts, window_started_at, blocked_until, updated_at)
-    VALUES (${keyHash}, 1, now(), NULL, now())
+    SELECT key_hash, 1, now(), NULL, now()
+    FROM unnest(${keyHashes}::text[]) AS input(key_hash)
     ON CONFLICT (key_hash) DO UPDATE SET
       attempts = CASE
         WHEN auth_login_attempts.window_started_at < now() - interval '15 minutes' THEN 1
@@ -65,11 +70,14 @@ export async function catatLoginGagal(keyHash) {
       updated_at = now()
     RETURNING blocked_until,
       GREATEST(0, CEIL(EXTRACT(EPOCH FROM (blocked_until - now()))))::integer AS retry_after`;
-  return rows[0]?.blocked_until ? { blocked: true, retryAfter: Number(rows[0].retry_after) || 900 } : { blocked: false };
+  const blocked = rows.filter((row) => row.blocked_until);
+  return blocked.length
+    ? { blocked: true, retryAfter: Math.max(...blocked.map((row) => Number(row.retry_after) || 900)) }
+    : { blocked: false };
 }
 
-export async function hapusLoginGagal(keyHash) {
-  await sql`DELETE FROM auth_login_attempts WHERE key_hash = ${keyHash}`;
+export async function hapusLoginGagal(keyHashes) {
+  await sql`DELETE FROM auth_login_attempts WHERE key_hash = ANY(${keyHashes}::text[])`;
 }
 
 export async function createToken(username, req = null) {
@@ -93,7 +101,7 @@ export async function createToken(username, req = null) {
     VALUES (
       ${jti}, ${username}, ${hashToken(token)}, ${expiresAt.toISOString()},
       ${req?.headers?.['user-agent'] ?? null},
-      ${req?.headers?.['x-forwarded-for'] ?? null}
+      ${req ? createHmac('sha256', secret()).update(String(req.headers?.['x-real-ip'] ?? req.socket?.remoteAddress ?? req.headers?.['x-forwarded-for'] ?? 'unknown')).digest('hex') : null}
     )`;
   return token;
 }
