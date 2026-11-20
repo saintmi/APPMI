@@ -60,6 +60,25 @@ Pekerjaan tetap mengikuti pembatasan branch dan Production pada dokumen ini.
 
 ---
 
+
+### 1.4 Keputusan database branch dan strategi backup — dikunci 20 November 2026
+
+Pemilik aplikasi menyetujui strategi berikut secara eksplisit:
+
+1. Database Production tetap menjadi database live dan tidak disentuh selama pekerjaan revisi.
+2. Gunakan hanya satu branch NeonDB untuk seluruh revisi dan pengujian: `appmi-development-2026-11-20` (`br-billowing-cherry-a11u5dsk`). Jangan membuat branch NeonDB tambahan.
+3. Branch `fix-audit-log-id` adalah branch lama yang sudah ada; bukan bagian dari alur kerja revisi ini dan tidak akan digunakan.
+4. Tidak ada proses merge branch NeonDB di akhir. Setelah acceptance, perubahan database yang disetujui akan diterapkan ke Production melalui satu rencana migrasi terkontrol, dengan backup dan rollback; ini bukan merge branch.
+5. Branch GitHub kerja tetap `develop/production-readiness`. Branch backup backend `backup/backend-pre-revision-2026-11-20` adalah baseline pemulihan, bukan branch kerja.
+6. Tidak mengubah `main`, deployment Production, atau database Production sebelum persetujuan eksplisit pemilik.
+7. Sebelum perubahan database berikutnya, pastikan snapshot/backup yang tersedia masih valid dan identitas branch target benar. Jangan menghapus backup lama untuk mengatasi limit snapshot tanpa persetujuan.
+
+**Inventaris Neon yang diperiksa 20 November 2026:** tiga branch tercatat: `production` (default/live), `appmi-development-2026-11-20` (satu-satunya branch revisi), dan `fix-audit-log-id` (legacy, tidak digunakan). Jadi batas satu branch berlaku untuk branch revisi, di luar Production yang harus tetap ada. Tidak ada branch tambahan yang akan dibuat.
+
+**Backup yang sudah teridentifikasi:** snapshot manual `APPMI-live-db-backup-2026-11-20`, ID `snap-cold-leaf-a1hrmak9`, source `production`, dibuat 20 November 2026 09:45:03 UTC, ukuran penuh sekitar 45.9 MB. Upaya membuat snapshot tambahan ditolak Neon karena batas snapshot proyek tercapai. Snapshot yang ada belum diuji restore; jangan menyebut restore terverifikasi.
+
+**Backend baseline:** branch GitHub `backup/backend-pre-revision-2026-11-20` telah dibuat dari commit baseline `9c9b81675551dafda07ad822bb9f995a8c21025b`. Branch ini merupakan titik pemulihan source sebelum revisi berikutnya. Jangan menyimpan dump database plaintext atau secret di repository.
+
 ## 2. Tujuan akhir aplikasi
 
 APPMI adalah aplikasi pengelolaan statistik umat untuk satu lingkungan yang menghubungkan:
