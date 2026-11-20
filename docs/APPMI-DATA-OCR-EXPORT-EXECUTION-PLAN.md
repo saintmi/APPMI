@@ -197,3 +197,12 @@ Empat dokumen tambahan telah diperiksa secara visual dan diregistrasikan: satu N
 - Canonical tetap 78 Umat dan 417 Peristiwa. Tidak ada promosi otomatis.
 - Gap canonical: 311 baris tanpa tanggal dan 311 tanpa keterangan; rinci per jenis dalam audit/KUB1-DATA-EVENT-GAP-REPORT-2026-11-21.md.
 - Belum selesai: OCR seluruh gambar, 3 mismatch, ekstraksi KK.rar, review manusia dan rekonsiliasi event.
+
+
+### Pembukaan batch KUB 2 (21 November 2026)
+
+- Inventaris KUB 2 sudah diregistrasikan: 272 gambar/dokumen dan satu arsip KK 33 MB. 28 file pada folder tambahan belum diklasifikasikan.
+- Baseline canonical: 109 Umat, 576 peristiwa. Laporan gap: audit/KUB2-OCR-DATA-EVENT-GAP-REPORT-2026-11-21.md.
+- Pilot OCR visual: 29 field, 3 relasi kandidat, 2 proposal peristiwa; satu proposal perkawinan disetujui karena sudah cocok dengan canonical (tanpa duplikasi).
+- Satu salah kategori (folder Baptis berisi sertifikat Komuni) dan satu konflik tanggal lahir identitas sudah ditandai untuk review.
+- 268 gambar masih DISCOVERED; arsip KK belum diekstrak. KUB 2 belum selesai.
