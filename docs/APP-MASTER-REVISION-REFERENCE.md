@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.2**
+- Versi dokumen: **1.6**
 - Tanggal: **20 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -460,3 +460,34 @@ Seluruh pekerjaan berikutnya harus memperbarui dokumen kanonis ini. Dokumen lama
 3. Verifikasi restore snapshot ke branch non-production, bukan hanya keberadaan snapshot.
 4. Cocokkan seluruh struktur template dengan implementasi exporter dan audit kapasitas/formula secara rinci; perbaiki cakupan validasi B2/H2 hanya setelah kontrak template dipastikan.
 5. Lengkapi audit schema/index/constraint dan review security sebelum implementasi P1.
+
+
+### v1.6 — 20 November 2026 — Revisi keamanan build dan rekonsiliasi status
+
+**Status fase:** P0 Berjalan (belum lulus); P1–P5 belum dinyatakan selesai.
+
+**Perubahan source pada branch kerja**
+- Commit `d2c053731aeb2213e79b8c08d08839dd0157faba` menghapus pembacaan `.env` untuk `GOOGLE_API_KEY_*` dan penginjeksian nilai tersebut melalui konfigurasi `define` Vite ke bundle browser.
+- Perubahan ini menutup satu jalur kebocoran secret saat build. Ini **belum** menyelesaikan arsitektur LLM: audit source masih menunjukkan browser memanggil Gemini secara langsung dan endpoint `/api/llm` mengembalikan nilai kolom `key_encrypted` ke client. Jalur tersebut tetap blocker dan harus dipindahkan ke server dengan enkripsi yang benar sebelum LLM dinyatakan aman.
+- Hardening autentikasi pada commit `d8406958fb07c1aff552dc6acf585dbee29ffbbb` sudah memiliki deployment Vercel READY. Ini bukti build/deployment, bukan runtime acceptance login.
+- CI workflow `.github/workflows/ci.yml` ada pada branch kerja. Pemeriksaan workflow-run yang tersedia kosong; endpoint pemeriksaan yang digunakan hanya mengembalikan run pemicu pull request. Karena itu status Actions (termasuk push runs dan izin Actions) masih **belum terverifikasi**, bukan bukti Actions dinonaktifkan.
+
+**Bukti build Vercel**
+- Deployment commit kanonis `79cc9e3b13f4d9427b5cdcfcbf5994b9e6ff1a07` berstatus READY; log memperlihatkan `npm run build` selesai, TypeScript/Vite/PWA menghasilkan artefak.
+- Peringatan build: bundle JS utama 582.40 kB (>500 kB) dan dynamic import `src/state/persistence.ts` tidak menghasilkan chunk terpisah karena juga diimpor statis.
+- Deployment commit workflow `b577cf8ba73a90dbdb1240ea2252ee1e6e541868` berstatus CANCELED; tidak tersedia build event untuk deployment tersebut. Ini bukan hasil test CI.
+- Belum ada bukti terverifikasi untuk `npm run lint`, `npm test`, login runtime, atau integration/E2E suite.
+
+**Rekonsiliasi versi dokumen**
+- Isi file kanonis sebelum pembaruan ini ternyata masih menampilkan versi 1.2 di header, meskipun catatan percakapan sebelumnya menyebut v1.5. Header dan log versi kini diperbarui secara eksplisit; nomor versi sebelumnya tidak dianggap sah tanpa bukti konten file.
+
+**Blocker yang tetap terbuka**
+1. LLM: hapus seluruh pengiriman API key ke browser; enkripsi server-side dengan secret non-production terpisah; proxy generate server-side; uji redaction dan akses.
+2. Persistensi snapshot penuh, concurrency, dan perlindungan audit log.
+3. Pemisahan DDL request-time menjadi migrasi berversi.
+4. Preview harus memakai Neon Development dan role least-privilege; environment secrets belum dikonfigurasi/diuji.
+5. Jalankan CI build/lint/test dan runtime tests; status Actions belum dapat dipastikan dari hasil run yang tersedia.
+6. Implementasi typed event/document/OCR, dual-layer status, dan ekspor seluruh sheet Excel.
+7. Restore snapshot masih belum diuji.
+
+**Batas keamanan:** tidak ada perubahan pada `main`, Production deployment, atau Production DB. Tidak ada secret atau data pribadi yang ditambahkan ke repository.
