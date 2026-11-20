@@ -10,6 +10,10 @@ export function validateSnapshot(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return 'Format snapshot tidak valid.';
   }
+  const requiredCollections = ['kk', 'umat', 'peristiwa', 'riwayat', 'audit', 'penanda', 'keputusanDuplikat'];
+  for (const key of requiredCollections) {
+    if (!Array.isArray(value[key])) return `Field ${key} wajib berupa array; snapshot parsial ditolak.`;
+  }
   const collections = ['kk', 'umat', 'peristiwa', 'riwayat', 'riwayatPindahAlamat', 'audit', 'auditLog', 'penanda', 'keputusanDuplikat'];
   for (const key of collections) {
     if (value[key] !== undefined && !Array.isArray(value[key])) {
@@ -45,7 +49,7 @@ export function validateSnapshot(value) {
   for (const row of [...(value.peristiwa ?? []), ...(value.riwayat ?? value.riwayatPindahAlamat ?? [])]) {
     if (row.idUmat && !umatIds.has(row.idUmat)) return `Relasi record→Umat tidak ditemukan untuk record ${row.id}.`;
   }
-  if (value.settings !== undefined && (value.settings === null || typeof value.settings !== 'object' || Array.isArray(value.settings))) {
+  if (value.settings !== undefined && value.settings !== null && (typeof value.settings !== 'object' || Array.isArray(value.settings))) {
     return 'Field settings harus berupa objek.';
   }
   return null;
