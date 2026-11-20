@@ -6,7 +6,13 @@ export function originDiizinkan(req) {
   // Local development may use the Vite origin; production must configure an
   // exact FRONTEND_ORIGIN and must never fall back to wildcard credentials.
   if (!process.env.VERCEL && process.env.NODE_ENV !== 'production') {
-    return /^https?:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?$/.test(origin);
+    try {
+      const parsed = new URL(origin);
+      return ['http:', 'https:'].includes(parsed.protocol) &&
+        ['localhost', '127.0.0.1'].includes(parsed.hostname);
+    } catch {
+      return false;
+    }
   }
   return false;
 }
