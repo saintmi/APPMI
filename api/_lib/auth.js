@@ -87,12 +87,12 @@ export function checkCredentials(username, password) {
 export function getBearerToken(req) {
   const header = req.headers?.authorization || req.headers?.Authorization;
   if (header && typeof header === 'string') {
-    const m = header.match(/^Bearer\\s+(.+)$/i);
+    const m = header.match(/^Bearer\s+(.+)$/i);
     if (m) return m[1];
   }
   const cookieHeader = req.headers?.cookie || req.headers?.Cookie;
   if (typeof cookieHeader === 'string') {
-    const m = cookieHeader.match(/(?:^|;\\s*)appmi_token=([^;]+)/);
+    const m = cookieHeader.match(/(?:^|;\s*)appmi_token=([^;]+)/);
     if (m) {
       try { return decodeURIComponent(m[1]); } catch { return m[1]; }
     }
