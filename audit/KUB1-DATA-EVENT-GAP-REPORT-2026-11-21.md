@@ -31,7 +31,7 @@ Semua 178 gambar sudah didaftarkan pada `dokumen_sumber` berdasarkan path, hash,
 | CATEGORY_MISMATCH — isi berbeda dari folder | 3 |
 | **Total** | **178** |
 
-Kandidat OCR per field yang tersimpan: 56 field dari 6 dokumen yang sudah dibaca secara visual dan diekstrak field-nya. Beberapa dokumen lain sudah ditelaah visual untuk klasifikasi, tetapi belum diekstrak ke kandidat field. Semua hasil masih berstatus PENDING; belum ada yang disahkan menjadi data canonical.
+Kandidat OCR per field yang tersimpan: 56 field dari 7 dokumen yang sudah dibaca secara visual dan diekstrak field-nya. Beberapa dokumen lain sudah ditelaah visual untuk klasifikasi, tetapi belum diekstrak ke kandidat field. Semua hasil masih berstatus PENDING; belum ada yang disahkan menjadi data canonical.
 
 Temuan duplikasi hash: sedikitnya 5 kelompok hash duplikat antar-path. Ini perlu ditangani sebagai salinan/duplikasi sumber, bukan dihitung sebagai bukti peristiwa tambahan.
 
