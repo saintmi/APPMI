@@ -45,7 +45,8 @@ function kumpulkanSemuaBerkas(): HasilScan[] {
 const semuaBerkas = kumpulkanSemuaBerkas();
 const HAS_SCAN_FIXTURES = semuaBerkas.length > 0;
 
-describe.skipIf(!HAS_SCAN_FIXTURES)('Backtest OCR — Semua Berkas Scan KK (113 berkas)', () => {
+if (HAS_SCAN_FIXTURES) {
+describe('Backtest OCR — Semua Berkas Scan KK (fixtures lokal privat)', () => {
   beforeAll(async () => {
     await ocrKk.init();
   });
@@ -123,3 +124,26 @@ describe.skipIf(!HAS_SCAN_FIXTURES)('Backtest OCR — Semua Berkas Scan KK (113 
     expect(true).toBe(true);
   });
 });
+} else {
+  describe('Backtest OCR — synthetic sanitized fixtures', () => {
+    it('parses the 16-digit KK number, head name and address', () => {
+      const result = ocrKk['parseKkText'](`NOMOR KK
+3522012304560001
+NAMA KEPALA KELUARGA
+KEPALA UJI
+ALAMAT
+JL. UJI RT 01 RW 02
+KABUPATEN UJI
+PROVINSI UJI`);
+      expect(result.nomorKK).toBe('3522012304560001');
+      expect(result.namaKepalaKeluarga).toBe('KEPALA UJI');
+      expect(result.alamat).toBe('JL. UJI RT 01 RW 02');
+    });
+
+    it('handles spaces in KK numbers and preserves raw OCR text', () => {
+      const result = ocrKk['parseKkText']('NOMOR KK 35 22 01 23 04 56 00 01\\nNAMA KEPALA KELUARGA ORANG UJI');
+      expect(result.nomorKK).toBe('3522012304560001');
+      expect(result.rawText).toContain('NOMOR KK');
+    });
+  });
+}
