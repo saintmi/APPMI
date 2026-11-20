@@ -30,6 +30,7 @@ describe('credentialed CORS policy', () => {
     expect(res.headers['Access-Control-Allow-Origin']).toBe('https://appmi.example');
     expect(res.headers['Access-Control-Allow-Credentials']).toBe('true');
     expect(res.headers['Access-Control-Allow-Origin']).not.toBe('*');
+    expect(res.headers['Access-Control-Allow-Headers']).toContain('If-Match');
   });
 
   it('rejects cross-site requests before the handler executes', () => {
