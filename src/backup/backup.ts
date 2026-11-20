@@ -12,6 +12,7 @@ import {
   type KonfigurasiGit, type VersiGit,
 } from './git.ts';
 import { useAplikasi, snapshotDari } from '../state/store.ts';
+import type { Snapshot } from '../state/store.ts';
 import { validateSnapshot } from '../state/snapshot-validation.js';
 
 export interface StatusBackup {
@@ -126,7 +127,7 @@ export const useBackup = create<BackupState>((set, get) => ({
       const validationError = validateSnapshot(data);
       if (validationError) throw new Error('Cadangan Git ditolak: ' + validationError);
       await import('../state/persistence.ts').then((m) => m.persistensiDexie.simpan(data as never));
-      useAplikasi.getState().muatDariSnapshot(data);
+      useAplikasi.getState().muatDariSnapshot(data as Snapshot);
       const sekarang = new Date().toISOString().slice(0, 19).replace('T', ' ');
       set({ terakhirSinkron: sekarang, sinkronSedangBerjalan: false, errorTerakhir: null });
       useAplikasi.getState().tandaiTersimpan(sekarang);
