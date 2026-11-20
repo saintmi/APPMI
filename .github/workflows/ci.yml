@@ -1,6 +1,7 @@
 name: APPMI quality gates
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - develop/production-readiness
