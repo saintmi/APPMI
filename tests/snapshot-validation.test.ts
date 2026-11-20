@@ -32,17 +32,24 @@ describe('shared snapshot restore validation', () => {
     expect(validateSnapshot(orphan)).toMatch(/Umat→KK/);
   });
 
+  it('rejects local attachment metadata when binary payload is missing', () => {
+    const invalid = validSnapshot();
+    invalid.umat[0].lampiran = [{ id: 'L-1', nama: 'scan.pdf', tipe: 'application/pdf', sumber: 'lokal' }];
+    expect(validateSnapshot(invalid)).toMatch(/Data biner lampiran/);
+  });
+
   it('rejects invalid document provenance, verification status and OCR confidence', () => {
     const invalid = validSnapshot();
     invalid.umat[0].lampiran = [{
-      id: 'L-1', nama: 'scan.pdf', tipe: 'application/pdf',
-      kategoriDokumen: 'DOKUMEN_TIDAK_DIKENAL',
+      id: 'L-1', nama: 'scan.pdf', tipe: 'application/pdf', sumber: 'lokal',
+      data: new ArrayBuffer(0), kategoriDokumen: 'DOKUMEN_TIDAK_DIKENAL',
     }];
     expect(validateSnapshot(invalid)).toMatch(/Kategori dokumen/);
 
     const confidence = validSnapshot();
     confidence.umat[0].lampiran = [{
-      id: 'L-2', nama: 'scan.pdf', tipe: 'application/pdf', confidenceOcr: 150,
+      id: 'L-2', nama: 'scan.pdf', tipe: 'application/pdf', sumber: 'lokal',
+      data: new ArrayBuffer(0), confidenceOcr: 150,
     }];
     expect(validateSnapshot(confidence)).toMatch(/Confidence OCR/);
   });
