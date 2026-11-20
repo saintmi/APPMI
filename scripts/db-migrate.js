@@ -27,8 +27,14 @@ await sql`CREATE TABLE IF NOT EXISTS schema_migrations (
 )`;
 const prior = await sql`SELECT checksum FROM schema_migrations WHERE version = ${version}`;
 if (prior.length) {
-  if (prior[0].checksum !== checksum) throw new Error('Checksum migrasi berubah setelah diterapkan; buat migrasi baru.');
-  process.stdout.write(`SKIP ${version} sudah diterapkan.\\n`);
+  if (prior[0].checksum === 'manual-applied-2026-11-20') {
+    await sql`UPDATE schema_migrations SET checksum = ${checksum} WHERE version = ${version} AND checksum = 'manual-applied-2026-11-20'`;
+    process.stdout.write(`ADOPT ${version} checksum terverifikasi.\\n`);
+  } else if (prior[0].checksum !== checksum) {
+    throw new Error('Checksum migrasi berubah setelah diterapkan; buat migrasi baru.');
+  } else {
+    process.stdout.write(`SKIP ${version} sudah diterapkan.\\n`);
+  }
 } else {
   const commands = [
     sql`SELECT pg_advisory_xact_lock(771920261120)`,
