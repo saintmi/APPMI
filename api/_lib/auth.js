@@ -1,6 +1,12 @@
 import { SignJWT, jwtVerify } from 'jose';
 
-const secret = () => new TextEncoder().encode(process.env.AUTH_SECRET || 'dev-secret-change-me');
+const secret = () => {
+  const value = process.env.AUTH_SECRET;
+  if (!value || value.length < 32) {
+    throw new Error('AUTH_SECRET wajib diatur dan minimal 32 karakter.');
+  }
+  return new TextEncoder().encode(value);
+};
 
 export async function createToken(username) {
   return new SignJWT({ username, role: 'admin' })
@@ -16,8 +22,9 @@ export async function verifyToken(token) {
 }
 
 export function checkCredentials(username, password) {
-  const expectedUser = process.env.APP_USERNAME || 'admin';
-  const expectedPass = process.env.APP_PASSWORD || 'admin';
+  const expectedUser = process.env.APP_USERNAME;
+  const expectedPass = process.env.APP_PASSWORD;
+  if (!expectedUser || !expectedPass) return false;
   return username === expectedUser && password === expectedPass;
 }
 
