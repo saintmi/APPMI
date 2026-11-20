@@ -1,0 +1,37 @@
+name: APPMI quality gates
+
+on:
+  push:
+    branches:
+      - develop/production-readiness
+  pull_request:
+    branches:
+      - develop/production-readiness
+
+permissions:
+  contents: read
+
+concurrency:
+  group: appmi-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: TypeScript and production build
+        run: npm run build
+      - name: ESLint
+        run: npm run lint
+      - name: Unit and regression tests
+        run: npm test -- --reporter=verbose
