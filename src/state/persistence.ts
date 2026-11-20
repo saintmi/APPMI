@@ -34,14 +34,16 @@ export const persistensiDexie: Persistensi = {
     // collections after the clear/bulkPut sequence.
     await db.transaction(
       'rw',
-      db.settings,
-      db.umat,
-      db.kk,
-      db.peristiwa,
-      db.riwayatPindahAlamat,
-      db.auditLog,
-      db.penanda,
-      db.keputusanDuplikat,
+      [
+        db.settings,
+        db.umat,
+        db.kk,
+        db.peristiwa,
+        db.riwayatPindahAlamat,
+        db.auditLog,
+        db.penanda,
+        db.keputusanDuplikat,
+      ],
       async () => {
         await db.settings.put({ id: KUNCI, payload: s.settings } as never);
         await db.umat.clear();
