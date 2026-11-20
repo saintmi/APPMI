@@ -433,7 +433,7 @@ Seluruh pekerjaan berikutnya harus memperbarui dokumen kanonis ini. Dokumen lama
 - Branch appmi-development-2026-11-20 (br-billowing-cherry-a11u5dsk) terverifikasi ready, bukan default, parent Production, dan berisi schema public dengan tabel APPMI termasuk umat, kk, peristiwa, lampiran, audit_log, dan emergency_backups.
 - Pemeriksaan ini bersifat katalog/read-only; belum menjalankan migrasi atau menulis data.
 
-**Bukti/commit pembaruan v1.2:** akan dicatat setelah commit pembaruan dokumen ini selesai.
+**Bukti/commit pembaruan v1.2:** `eb216c6d7262da3877561e485293ce67b0892bcd` (pembaruan audit binary workbook dan Vercel Preview).
 
 **Risiko dan pekerjaan P0 tersisa**
 1. Siapkan konfigurasi Preview yang terisolasi ke Neon Development (DATABASE_URL dan secret non-production) setelah endpoint/credential dev diperoleh melalui jalur aman. Jangan menyalin secret Production ke Preview.
