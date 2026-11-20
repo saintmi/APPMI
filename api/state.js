@@ -1,4 +1,4 @@
-import { sql, ensureSchema } from './_lib/db.js';
+import { sql, assertSchemaReady } from './_lib/db.js';
 import { verifyToken, getBearerToken } from './_lib/auth.js';
 import { setCors, handleOptions } from './_lib/cors.js';
 import * as M from './_lib/mappers.js';
@@ -98,7 +98,12 @@ export default async function handler(req, res) {
     return;
   }
 
-  await ensureSchema();
+  try {
+    await assertSchemaReady();
+  } catch {
+    res.status(503).json({ error: 'Skema database belum siap. Migrasi terkontrol diperlukan sebelum layanan digunakan.' });
+    return;
+  }
 
   if (req.method === 'GET') {
     try {
