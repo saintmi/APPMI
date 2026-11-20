@@ -273,8 +273,10 @@ export default function Impor() {
 
           if (aksiUmat === 'LEWATI') {
             dilewati += 1;
-            if (sourceId) idUmatSumber.set(sourceId, existing.id);
-            if (item.id) idUmatSumber.set(item.id, existing.id);
+            if (existing) {
+              if (sourceId) idUmatSumber.set(sourceId, existing.id);
+              if (item.id) idUmatSumber.set(item.id, existing.id);
+            }
             continue;
           }
 
