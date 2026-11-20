@@ -859,3 +859,36 @@ Pemilik memutuskan fitur LLM/Gemini **dinonaktifkan sementara** karena belum dib
 **Status**
 - Revisi kode konflik dan konsistensi snapshot: diterapkan, menunggu backtest.
 - P0–P6: masih terbuka; tidak ada klaim bebas regresi atau siap produksi.
+
+### v1.19 — 20 November 2026 — Audit workbook portable dan hardening storage
+
+**P3 — Manifest workbook**
+- `scripts/audit-template.mjs` tidak lagi menunjuk path lokal `D:/APPMI/...`; script menerima path workbook sebagai argumen dan menghasilkan manifest JSON machine-readable.
+- Manifest mencatat semua sheet (termasuk hidden), nama/urutan/part, dimensi, jumlah row/cell/formula, data validation, merge cells, conditional formatting, hyperlinks, tables, drawings, auto-filter, protection, page setup, print options, defined names, charts, pivot tables, external links, dan daftar part ZIP.
+- Penambahan `tests/workbook-manifest.test.ts` menguji fixture resmi `public/template/Form_Statistik_Umat.xlsx`, jumlah 17 sheet, nama unik, worksheet part, dan metadata struktural.
+- Commits: `0b04c091182291902a085d06ef1cdc6e0a147c15`, `ed0068d465317e6bd12a41e4617704f847bdd4da`.
+- Status: belum ada hasil Vitest untuk tes baru; manifest belum dianggap lulus sebelum workflow test berjalan. Tes ini mengaudit struktur OOXML, belum memetakan seluruh header/kolom/formula bisnis ke model event.
+
+**P2/P5 — Hardening signed object storage**
+- `api/storage/presign.js` sebelumnya menerima bucket dan key dari client, sehingga token pengguna yang valid dapat meminta URL presigned untuk bucket/key arbitrary sesuai izin IAM.
+- Bucket kini ditentukan server melalui `AWS_BUCKET`; key dibentuk server-side dari username JWT dan objectId terbatas; MIME upload dibatasi PDF/JPEG/PNG/WebP; URL tetap berumur 300 detik.
+- Ditambahkan `tests/api-storage-presign.test.ts` untuk namespace pemilik dan penolakan objectId traversal/path.
+- Commits: `eee5ff07416ce8518505bca31d91e6565e80c1a0`, `8acee29f935c92543ae3e62773877ceee6f8aae3`.
+- Status: unit test dan integrasi object storage belum diverifikasi; caller produksi dan metadata ownership/storage_objects perlu audit sebelum mengaktifkan alur upload ini.
+
+**Pemeriksaan build yang tersedia**
+- Deployment `aa4a987bbf244343f518e1b69a6b2bec43977384` berstatus READY. Itu mencakup UI rekonsiliasi konflik, bukan penambahan manifest dan storage security setelahnya.
+- Deployment untuk commit `ed0068d` sempat BUILDING; deployment commit `8acee29` masih QUEUED pada pemeriksaan terakhir.
+- GitHub Actions/Vitest/ESLint penuh belum dapat dikonfirmasi pada SHA terbaru. Tidak ada klaim test lulus.
+
+**Blocker yang belum ditutup**
+- P0: request-time DDL pada `/api/state` dan `/api/emergency`; isolasi Preview/Development belum dibuktikan dari environment aktif; migration 0001 belum mencakup keseluruhan schema runtime; restore drill DB belum dilakukan.
+- P1: konflik sudah punya UI pemilihan snapshot dan CAS, tetapi belum UAT multi-tab; belum ada field-level merge; rollback fisik Dexie belum diuji dengan IndexedDB runtime; PostgreSQL concurrency/rollback belum integration-tested.
+- P2: registry dokumen sakramental, provenance per-field, OCR kategori dokumen, human review, dan storage metadata lifecycle belum tersedia end-to-end.
+- P3: manifest test baru ditambahkan; seluruh 17 sheet belum terpetakan/terisi, dan round-trip Excel/LibreOffice belum diuji.
+- P4: UAT semua role/layar dan workflow masih terbuka.
+- P5: rate limiting login, session revocation, audit access, CORS/CSRF, dependency triage, redaction, dan review data pribadi dalam repo masih perlu audit. Keputusan pemilik bahwa repository Public sementara tetap dihormati; jangan commit data pribadi mentah baru.
+- P6: belum ada full regression pada SHA final, release sign-off, atau go/no-go.
+
+**Batas kendali**
+- Tidak ada query mutasi DB, migrasi, perubahan `main`, Production deployment, atau Production DB.
