@@ -9,7 +9,7 @@ const db = vi.hoisted(() => ({
 }));
 vi.mock('../api/_lib/db.js', () => db);
 
-import { buildAuthCookie, checkCredentials, createToken, revokeToken, verifyToken } from '../api/_lib/auth.js';
+import { buildAuthCookie, catatLoginGagal, checkCredentials, createToken, hapusLoginGagal, periksaBatasLogin, revokeToken, verifyToken } from '../api/_lib/auth.js';
 
 describe('database-backed authentication sessions', () => {
   beforeEach(() => {
@@ -56,6 +56,30 @@ describe('database-backed authentication sessions', () => {
   it('compares credentials without variable-length timingSafeEqual input', () => {
     expect(checkCredentials('test-admin', 'test-password')).toBe(true);
     expect(checkCredentials('test-admin', 'wrong')).toBe(false);
+  });
+
+  it('hashes login identity and never stores raw IP in throttle key', async () => {
+    const req = { headers: { 'x-real-ip': '203.0.113.10' } };
+    const result = await periksaBatasLogin(req, 'Test-Admin');
+    expect(result.blocked).toBe(false);
+    expect(result.keyHash).toMatch(/^[a-f0-9]{64}$/);
+    expect(result.keyHash).not.toContain('203.0.113.10');
+    expect(db.sql.mock.calls.at(-1)?.[0].join('')).toContain('auth_login_attempts');
+  });
+
+  it('returns retry metadata for a blocked identity', async () => {
+    db.sql.mockResolvedValueOnce([{ blocked_until: '2026-11-20T15:00:00Z', retry_after: 600 }]);
+    const result = await periksaBatasLogin({ headers: { 'x-real-ip': '203.0.113.11' } }, 'test-admin');
+    expect(result).toEqual({ blocked: true, retryAfter: 600 });
+  });
+
+  it('increments failures atomically and can clear a successful identity', async () => {
+    db.sql.mockResolvedValueOnce([{ blocked_until: '2026-11-20T15:00:00Z', retry_after: 900 }]);
+    const result = await catatLoginGagal('a'.repeat(64));
+    expect(result.blocked).toBe(true);
+    expect(db.sql.mock.calls.at(-1)?.[0].join('')).toContain('ON CONFLICT');
+    await hapusLoginGagal('a'.repeat(64));
+    expect(db.sql.mock.calls.at(-1)?.[0].join('')).toContain('DELETE FROM auth_login_attempts');
   });
 
   it('limits cookie lifetime to the eight-hour server session', () => {
