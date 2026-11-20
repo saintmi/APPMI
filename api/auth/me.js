@@ -2,7 +2,7 @@ import { verifyToken, getBearerToken, clearAuthCookie } from '../_lib/auth.js';
 import { setCors, handleOptions } from '../_lib/cors.js';
 
 export default async function handler(req, res) {
-  setCors(res);
+  setCors(res, req);
   if (handleOptions(req, res)) return;
   if (req.method !== 'GET') {
     res.status(405).json({ error: 'Method not allowed' });
