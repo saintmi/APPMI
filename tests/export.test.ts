@@ -83,8 +83,8 @@ describe('Fase2 ekspor template', () => {
   it('cache REKAP sama dengan computeRekap', async () => {
     const rekap = computeRekap(UMAT, PERISTIWA, SET);
     expect(rekap.find((r) => r.label === 'Total Jiwa Aktif')?.nilai).toBe(1);
-    // Input is byte-for-byte the same scenario as beforeAll; reuse its output.
-    const zo = await JSZip.loadAsync(eksporStandar);
+    const out = await patchTemplate(tplBuffer(), UMAT, KK, SET);
+    const zo = await JSZip.loadAsync(out);
     const ss = parseSharedStrings(await zo.file('xl/sharedStrings.xml')!.async('text'));
     const rx = await zo.file('xl/worksheets/sheet15.xml')!.async('text');
     expect(readCellText(rx, ss, 'C5')).toBe('1');
@@ -92,10 +92,8 @@ describe('Fase2 ekspor template', () => {
 
   it('kolom Status ditulis dari status turunan peristiwa', async () => {
     const resolved = terapkanStatus(UMAT, PERISTIWA, SET.tanggalAcuan);
-    // Fixture already contains the derived statuses; prove this before reusing
-    // the standard export, so this test still guards the status derivation path.
-    expect(resolved).toEqual(UMAT);
-    const zo = await JSZip.loadAsync(eksporStandar);
+    const out = await patchTemplate(tplBuffer(), resolved, KK, SET);
+    const zo = await JSZip.loadAsync(out);
     const ss = parseSharedStrings(await zo.file('xl/sharedStrings.xml')!.async('text'));
     const ux = await zo.file('xl/worksheets/sheet4.xml')!.async('text');
     expect(readCellText(ux, ss, 'K2')).toBe('Aktif');
