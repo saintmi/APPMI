@@ -150,7 +150,7 @@ export default function AppShell() {
             judul={siap ? (breadcrumbs[breadcrumbs.length - 1]?.label ?? 'APPMI') : 'Pengaturan Lingkungan'}
             deskripsi={siap ? undefined : 'Atur nama lingkungan dan daftar KUB sebelum menggunakan fitur lain.'}
           />
-          {!siap && rute.layar !== 'pengaturan' && rute.layar !== 'cadangan' && rute.layar !== 'llm' ? (
+          {!siap && rute.layar !== 'pengaturan' && rute.layar !== 'cadangan' ? (
             <div className="empty-state">
               <h2 className="empty-state__title">Nama lingkungan belum diatur</h2>
               <p className="empty-state__body">
