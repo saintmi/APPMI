@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.0**
+- Versi dokumen: **1.2**
 - Tanggal: **20 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -401,3 +401,43 @@ Dokumen berikut bukan lagi referensi kerja terpisah:
 - `docs/plan.md` v1.3 — rancangan awal dan konteks historis.
 
 Seluruh pekerjaan berikutnya harus memperbarui dokumen kanonis ini. Dokumen lama hanya dipertahankan sebagai arsip agar jejak keputusan tidak hilang; jangan membuat atau mengelola salinan spesifikasi paralel baru.
+
+
+### v1.2 — 20 November 2026 — Audit binary workbook dan pemetaan Vercel Preview
+
+**Status fase:** P0 Berjalan (belum lulus).
+
+**Audit binary workbook — dua file diperiksa langsung**
+- Form Statistik Umat (1).xlsx dipakai sebagai template pembanding dan Statistik_Umat_Kasri_2026-11-20.xlsx sebagai workbook ekspor/audit.
+- Keduanya memiliki 17 sheet yang sama dan urutan sama; sheet LIST tersembunyi.
+- Kedua workbook memiliki 13 Excel Tables, 8.414 formula, 15 data validations, 21 merged ranges, 1 chart, 0 image, 0 defined name, dan 0 external link.
+- Keduanya mengaktifkan fullCalcOnLoad=True; formula cache/recalculation tetap harus diuji dengan Excel atau LibreOffice sebelum acceptance.
+- Template DATA KK memiliki 11 kolom (A1:K501); workbook ekspor memiliki 12 kolom (A1:L501) dengan kolom tambahan KUB.
+- Template DATA UMAT memiliki 26 kolom (A1:Z2001); workbook ekspor memiliki 27 kolom (A1:AA2001) dengan kolom tambahan KUB.
+- Template memiliki kapasitas 500 baris data KK dan 2.000 baris data Umat; sebagian besar sheet event memiliki tabel hingga 1.000 baris data. KOMUNI PERTAMA dan PERMINYAKAN SUCI memiliki dimensi aktual 220 baris, tetapi tabel terdefinisi sampai baris 1001; perlu diperiksa lebih lanjut apakah ini disengaja/terformat parsial.
+- Sheet event yang memiliki tabel: BAPTIS, DITERIMA MASUK, MUTASI, PINDAH AGAMA, KOMUNI PERTAMA, PERKAWINAN GEREJANI, PEMBUBARAN, PERMINYAKAN SUCI, KEMATIAN, dan SEMINARI BIARA. Pemetaan kolom harus mengikuti header eksplisit masing-masing sheet.
+- Validasi dropdown merujuk ke sheet LIST. DATA UMAT memiliki beberapa validasi yang cakupannya hanya sel baris 2 (B2 dan H2), bukan seluruh rentang; perlu dikonfirmasi apakah cacat template atau desain yang disengaja.
+- REKAP LINGKUNGAN memiliki 19 kolom, tabel A4:S104, dan formula rekap; REKAP DETAIL memiliki 49 formula; DASHBOARD memiliki 48 formula dan 1 chart.
+- Tidak ditemukan named range, gambar, atau external workbook link. Print area dan print-title tidak didefinisikan pada workbook yang diperiksa.
+- Audit ini membaca struktur workbook, bukan memvalidasi seluruh nilai personal satu per satu. Workbook ekspor tetap hanya bukti audit, bukan sumber impor/overwrite database.
+
+**Vercel environment mapping — metadata tanpa membuka nilai secret**
+- Project appmi terhubung ke repo saintmi/APPMI; deployment terbaru yang ditemukan berasal dari branch develop/production-readiness, commit 9472759e9d6fae4a38a61ceefef26e228f830e3d, status READY.
+- Daftar environment berisi 55 variabel. Sebanyak 50 variabel hanya ditargetkan ke Production; 5 variabel konfigurasi S3/AWS ditargetkan ke Preview dan Production.
+- Tidak ditemukan variabel Preview untuk DATABASE_URL, VITE_USE_NEON, AUTH_SECRET, APP_USERNAME, atau APP_PASSWORD. Pemeriksaan branch-specific Preview juga tidak mengembalikan variabel.
+- Dengan demikian, belum ada bukti bahwa Preview telah dikonfigurasi untuk memakai Neon Development. Deployment READY bukan bukti konfigurasi database Preview aman/benar.
+- Tidak ada perubahan environment variable yang dilakukan. Nilai secret tidak dibaca atau dicetak.
+- Folder workflow GitHub Actions pada path .github/workflows tidak ditemukan melalui endpoint direktori yang diperiksa; status CI belum dapat dinyatakan. Perlu verifikasi ulang melalui tree repo sebelum menyimpulkan tidak ada workflow.
+
+**Neon Development**
+- Branch appmi-development-2026-11-20 (br-billowing-cherry-a11u5dsk) terverifikasi ready, bukan default, parent Production, dan berisi schema public dengan tabel APPMI termasuk umat, kk, peristiwa, lampiran, audit_log, dan emergency_backups.
+- Pemeriksaan ini bersifat katalog/read-only; belum menjalankan migrasi atau menulis data.
+
+**Bukti/commit pembaruan v1.2:** akan dicatat setelah commit pembaruan dokumen ini selesai.
+
+**Risiko dan pekerjaan P0 tersisa**
+1. Siapkan konfigurasi Preview yang terisolasi ke Neon Development (DATABASE_URL dan secret non-production) setelah endpoint/credential dev diperoleh melalui jalur aman. Jangan menyalin secret Production ke Preview.
+2. Jalankan build, lint, unit/integration baseline di runner yang dapat mengakses repo; deployment READY bukan pengganti test suite.
+3. Verifikasi restore snapshot ke branch non-production, bukan hanya keberadaan snapshot.
+4. Cocokkan seluruh struktur template dengan implementasi exporter dan audit kapasitas/formula secara rinci; perbaiki cakupan validasi B2/H2 hanya setelah kontrak template dipastikan.
+5. Lengkapi audit schema/index/constraint dan review security sebelum implementasi P1.
