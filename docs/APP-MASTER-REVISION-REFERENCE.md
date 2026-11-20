@@ -333,7 +333,7 @@ Snapshot ini adalah snapshot restorasi Neon, **bukan** dump database di GitHub. 
 - Fitur registry dokumen/OCR gerejawi, status admin, dan full event-sheet export belum dinyatakan selesai.
 - Workbook event export masih kosong pada baseline; implementasi dan tes P0–P5 masih harus dilakukan.
 
-**Commit dokumen:** akan dicatat setelah file ini dibuat dan diverifikasi di GitHub.
+**Commit awal dokumen kanonis:** `4719ecea59f7c09803f88d1d4d82a053bca83500`. Setelah pembaruan fase berikutnya, SHA commit pembaruan dicatat pada entri versi terkait.
 
 ### Template catatan untuk setiap pembaruan fase
 Untuk setiap versi berikutnya, tambahkan:
