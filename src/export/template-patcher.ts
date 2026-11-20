@@ -447,11 +447,11 @@ export async function patchTemplate(
   zip.file('xl/workbook.xml', newWb);
   if (sharedStringAdditions.length > 0) {
     const additionsXml = sharedStringAdditions.join('');
-    if (/<\\/sst\\s*>/.test(ssXml)) ssXml = ssXml.replace(/<\\/sst\\s*>/, additionsXml + '</sst>');
+    if (/<\/sst\s*>/.test(ssXml)) ssXml = ssXml.replace(/<\/sst\s*>/, additionsXml + '</sst>');
     else ssXml += additionsXml;
     const addedCount = sharedStringAdditions.length;
-    ssXml = ssXml.replace(/count="(\\d+)"/, (_a, count) => `count="${parseInt(count, 10) + addedCount}"`);
-    ssXml = ssXml.replace(/uniqueCount="(\\d+)"/, (_a, count) => `uniqueCount="${parseInt(count, 10) + addedCount}"`);
+    ssXml = ssXml.replace(/count="(\d+)"/, (_a, count) => `count="${parseInt(count, 10) + addedCount}"`);
+    ssXml = ssXml.replace(/uniqueCount="(\d+)"/, (_a, count) => `uniqueCount="${parseInt(count, 10) + addedCount}"`);
   }
   zip.file('xl/sharedStrings.xml', ssXml);
   return await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
