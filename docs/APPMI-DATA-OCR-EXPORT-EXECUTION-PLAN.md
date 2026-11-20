@@ -187,3 +187,13 @@ Empat dokumen tambahan telah diperiksa secara visual dan diregistrasikan: satu N
 - Status pipeline: 161 DISCOVERED, 14 NEEDS_REVIEW, 3 CATEGORY_MISMATCH. Semua OCR dan proposal tetap PENDING/NEEDS_CONFIRMATION; tidak ada promosi otomatis ke canonical.
 - Gap database: 78 Umat, 417 peristiwa; 311 tanpa tanggal dan 311 tanpa keterangan. Rincian pada audit/KUB1-DATA-EVENT-GAP-REPORT-2026-11-21.md.
 - OCR penuh 178 gambar dan ekstraksi KK.rar belum selesai.
+
+
+### Batch OCR Komuni dan Krisma KUB 1
+
+- OCR visual tambahan: 4 dokumen Komuni Pertama dan 3 dokumen Krisma.
+- Akumulasi: 178 dokumen terdaftar; 155 kandidat field OCR; 30 kandidat pencocokan dokumen–Umat; 28 proposal peristiwa (14 PENDING, 14 NEEDS_CONFIRMATION).
+- Status pipeline: 155 DISCOVERED, 20 NEEDS_REVIEW, 3 CATEGORY_MISMATCH.
+- Canonical tetap 78 Umat dan 417 Peristiwa. Tidak ada promosi otomatis.
+- Gap canonical: 311 baris tanpa tanggal dan 311 tanpa keterangan; rinci per jenis dalam audit/KUB1-DATA-EVENT-GAP-REPORT-2026-11-21.md.
+- Belum selesai: OCR seluruh gambar, 3 mismatch, ekstraksi KK.rar, review manusia dan rekonsiliasi event.
