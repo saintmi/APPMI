@@ -196,7 +196,7 @@ describe('Backtest — deteksi kolom DATA UMAT', () => {
     expect(target).toContain('agama');
     expect(target).toContain('status');
     expect(target).toContain('KUB');
-    expect(target).toContain('idKK');
+    expect(target).toContain('id');
     console.log('Peta kolom:', detUmat.pemetaan.map((p) => `${p.header}→${p.target}(${p.keyakinan})`).join('; '));
   });
 
