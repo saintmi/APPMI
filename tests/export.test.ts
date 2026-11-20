@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { beforeAll, describe, it, expect } from 'vitest';
 import JSZip from 'jszip';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,6 +25,11 @@ const KK: Kk[] = [{ id: 'KK0001', nomorKK: '1', namaKepalaKeluarga: 'Lahang Anyi
 const BOLEH: Set<string> = new Set(['xl/sharedStrings.xml', 'xl/workbook.xml', 'xl/worksheets/sheet4.xml', 'xl/worksheets/sheet3.xml', 'xl/worksheets/sheet15.xml', 'xl/tables/table1.xml', 'xl/tables/table2.xml']);
 
 describe('Fase2 ekspor template', () => {
+  // Reuse one standard workbook for assertions that inspect identical output.
+  let eksporStandar: Uint8Array;
+  beforeAll(async () => {
+    eksporStandar = await patchTemplate(tplBuffer(), UMAT, KK, SET);
+  }, 180_000);
   it('lapis-a: ekspor kosong hanya ubah daftar putih', async () => {
     const out = await patchTemplate(tplBuffer(), [], [], SET);
     const zt = await JSZip.loadAsync(fs.readFileSync(TPL));
@@ -38,7 +43,7 @@ describe('Fase2 ekspor template', () => {
     }
   }, 180_000);
   it('sel input tertulis, rumus dipertahankan', async () => {
-    const out = await patchTemplate(tplBuffer(), UMAT, KK, SET);
+    const out = eksporStandar;
     const zo = await JSZip.loadAsync(out);
     const ss = parseSharedStrings(await zo.file('xl/sharedStrings.xml')!.async('text'));
     const ux = await zo.file('xl/worksheets/sheet4.xml')!.async('text');
