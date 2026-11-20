@@ -3,6 +3,13 @@ import { getToken } from '../auth/auth.ts';
 
 let revision: number | null = null;
 
+export class StateConflictError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'StateConflictError';
+  }
+}
+
 function readRevision(res: Response): number | null {
   const raw = res.headers.get('ETag');
   if (raw === null) return null;
@@ -78,7 +85,10 @@ export const persistensiNeon = {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      if (res.status === 409) revision = null;
+      if (res.status === 409) {
+        revision = null;
+        throw new StateConflictError(err.error || 'Data berubah di perangkat lain. Simpanan lokal perlu ditinjau.');
+      }
       throw new Error(err.error || `Gagal menyimpan data backend (${res.status}).`);
     }
     revision = readRevision(res) ?? expectedRevision + 1;
