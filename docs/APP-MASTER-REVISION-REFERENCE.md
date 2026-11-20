@@ -819,3 +819,43 @@ Pemilik memutuskan fitur LLM/Gemini **dinonaktifkan sementara** karena belum dib
 **Status**
 - P0–P6 tetap terbuka sesuai inventory v1.16.
 - Tidak ada perubahan database, migrasi, `main`, atau Production.
+
+### v1.18 — 20 November 2026 — Revisi konsistensi lokal dan rekonsiliasi konflik
+
+**Perubahan yang diterapkan pada branch kerja**
+1. `src/state/persistence.ts`:
+   - Penulisan delapan object store tetap berada dalam satu transaksi read-write.
+   - Pembacaan snapshot kini juga menggunakan satu transaksi readonly atas delapan object store agar tidak menghasilkan gabungan state lintas waktu ketika tab lain menulis.
+   - Commit: `043634c8907f3c625ffb95a2fdf200de5ac8b68f`.
+2. `tests/persistence-atomic.test.ts`:
+   - Menambahkan assertion bahwa pembacaan snapshot memakai satu transaksi readonly.
+   - Mock transaction mengembalikan hasil callback agar pengujian mengikuti semantik hasil transaksi.
+   - Commit: `f685104d7b6e9ebd79bc0168ec673965864b4aca`.
+3. `src/state/remotePersistence.ts` dan `src/state/autoSave.ts`:
+   - Menambahkan operasi penyimpanan snapshot rekonsiliasi dengan revision server yang baru dibaca. Penulisan tetap menggunakan If-Match/CAS; perubahan server yang terjadi sesudah pembacaan akan ditolak sebagai konflik baru.
+   - Menambahkan adopsi revision server saat pengguna secara eksplisit memilih snapshot server.
+   - Autosave hanya dibuka kembali setelah langkah rekonsiliasi berhasil.
+   - Commits: `23847377b1b94342513b089d35187c0894cf999c`, `29b98130baf92f2d67b4c217d2061da48edcbe83`, `63132fec2fd35a63f1fc9fb3c977a92a057f04c9`.
+4. `src/ui/screens/Cadangan.tsx`:
+   - Menambahkan panel rekonsiliasi yang membaca snapshot lokal dan server, menampilkan ringkasan jumlah data, menyediakan unduhan kedua snapshot, dan meminta konfirmasi eksplisit untuk memilih server atau mengganti server dengan lokal.
+   - Pilihan mengganti server memakai revision check; konflik baru memerlukan pembacaan ulang. Tidak ada auto-merge atau overwrite diam-diam.
+   - Commit: `c89fac66ad4ed67abd1770e69f6b09b7f577eb34`, disempurnakan pada `aa4a987bbf244343f518e1b69a6b2bec43977384`.
+
+**Status backtest**
+- Deployment Vercel `4f4c516641e29a33a5c667c63b083e16ec7f62ae` berstatus READY; ini membuktikan build pada revisi sebelumnya, bukan perubahan v1.18.
+- Deployment untuk commit `aa4a987bbf244343f518e1b69a6b2bec43977384` masih BUILDING pada pemeriksaan terakhir. Belum ada bukti hasil build akhir untuk keseluruhan perubahan rekonsiliasi.
+- GitHub Actions run untuk push commit terbaru belum dapat diverifikasi melalui endpoint workflow yang tersedia. Build Vercel tidak menjalankan keseluruhan Vitest/ESLint.
+- Belum ada hasil Vitest penuh setelah perubahan transaksi readonly dan UI rekonsiliasi.
+- Integration test IndexedDB nyata dan PostgreSQL concurrency/rollback tetap belum dilakukan.
+
+**Risiko dan blocker yang tetap terbuka**
+- P0 request-time DDL masih aktif. Migrasi belum dapat dipindahkan secara aman tanpa membuktikan Preview/Development env dan menjaga Production yang belum dimigrasikan.
+- Restore drill Development belum dibuktikan.
+- Conflict UI kini tersedia, tetapi belum lulus UAT multi-tab/concurrent-writer. Pemilihan lokal/server bukan merge field-level; pengguna harus mengunduh dan memeriksa kedua snapshot sebelum memilih.
+- Atomic Dexie read/write telah diperkuat, tetapi rollback fisik tetap memerlukan integration test IndexedDB.
+- Workbook 17 sheet, OCR, lifecycle dokumen, seluruh event/domain workflow, UAT semua layar, security review, dependency triage dan final P6 acceptance masih terbuka.
+- Tidak ada perubahan database, `main`, Production deployment, atau Production DB.
+
+**Status**
+- Revisi kode konflik dan konsistensi snapshot: diterapkan, menunggu backtest.
+- P0–P6: masih terbuka; tidak ada klaim bebas regresi atau siap produksi.
