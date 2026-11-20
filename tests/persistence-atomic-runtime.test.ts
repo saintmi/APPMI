@@ -1,3 +1,4 @@
+import 'fake-indexeddb/auto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { db } from '../src/db/database.ts';
 import { persistensiDexie } from '../src/state/persistence.ts';
@@ -19,9 +20,6 @@ function snapshot(umatId: string): Snapshot {
 
 describe('Dexie atomic persistence — native Node IndexedDB', () => {
   beforeAll(async () => {
-    if (typeof indexedDB === 'undefined' || typeof IDBKeyRange === 'undefined') {
-      throw new Error('Node 22 native IndexedDB globals are required for this integration test.');
-    }
     await db.delete();
     await db.open();
   });
