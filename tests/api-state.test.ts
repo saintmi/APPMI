@@ -87,8 +87,8 @@ describe('api/state snapshot validation', () => {
     (malformed.umat[0] as { lampiran?: unknown }).lampiran = {};
     expect(validateSnapshot(malformed)).toMatch(/harus berupa array/);
     const duplicate = snapshot();
-    duplicate.kk[0] = { id: 'KK-1', lampiran: [{ id: 'L-1', nama: 'a.pdf', tipe: 'application/pdf' }] } as never;
-    duplicate.umat[0] = { id: 'U-1', idKK: 'KK-1', lampiran: [{ id: 'L-1', nama: 'b.pdf', tipe: 'application/pdf' }] } as never;
+    duplicate.kk[0] = { id: 'KK-1', lampiran: [{ id: 'L-1', nama: 'a.pdf', tipe: 'application/pdf', sumber: 'lokal', ukuran: 10, data: new ArrayBuffer(10) }] } as never;
+    duplicate.umat[0] = { id: 'U-1', idKK: 'KK-1', lampiran: [{ id: 'L-1', nama: 'b.pdf', tipe: 'application/pdf', sumber: 'lokal', ukuran: 10, data: new ArrayBuffer(10) }] } as never;
     expect(validateSnapshot(duplicate)).toMatch(/ID lampiran duplikat/);
   });
   it('rejects non-array collections and oversized payload collections', () => {
