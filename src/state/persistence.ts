@@ -11,15 +11,33 @@ const KUNCI = 'utama';
 
 export const persistensiDexie: Persistensi = {
   async muat(): Promise<Snapshot | null> {
-    const row = await db.settings.get(KUNCI);
+    // Read every object store under one readonly transaction so callers never
+    // receive a mixed snapshot while another tab is committing a write.
+    const [row, umat, kk, peristiwa, riwayat, audit, penanda, keputusan] =
+      await db.transaction(
+        'r',
+        [
+          db.settings,
+          db.umat,
+          db.kk,
+          db.peristiwa,
+          db.riwayatPindahAlamat,
+          db.auditLog,
+          db.penanda,
+          db.keputusanDuplikat,
+        ],
+        async () => Promise.all([
+          db.settings.get(KUNCI),
+          db.umat.toArray(),
+          db.kk.toArray(),
+          db.peristiwa.toArray(),
+          db.riwayatPindahAlamat.toArray(),
+          db.auditLog.toArray(),
+          db.penanda.toArray(),
+          db.keputusanDuplikat.toArray(),
+        ]),
+      );
     if (!row) return null;
-    const umat = await db.umat.toArray();
-    const kk = await db.kk.toArray();
-    const peristiwa = await db.peristiwa.toArray();
-    const riwayat = await db.riwayatPindahAlamat.toArray();
-    const audit = await db.auditLog.toArray();
-    const penanda = await db.penanda.toArray();
-    const keputusan = await db.keputusanDuplikat.toArray();
     return {
       settings: (row as unknown as { payload: Snapshot['settings'] }).payload ?? null,
       umat, kk, peristiwa, riwayat, audit, penanda,
