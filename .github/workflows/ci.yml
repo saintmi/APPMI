@@ -53,7 +53,7 @@ jobs:
         run: npm run build
       - name: ESLint
         run: npm run lint
-      - name: Dependency vulnerability triage (non-blocking)
+      - name: Dependency vulnerability gate (high and critical block)
         shell: bash
         run: |
           npm audit --json > "$RUNNER_TEMP/npm-audit.json" || true
@@ -62,6 +62,10 @@ jobs:
             const report = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
             const metadata = report.metadata?.vulnerabilities ?? {};
             console.log("Dependency vulnerability summary:", JSON.stringify(metadata));
+            if ((metadata.high ?? 0) > 0 || (metadata.critical ?? 0) > 0) {
+              console.error("High/Critical dependency vulnerabilities must be resolved before acceptance.");
+              process.exitCode = 1;
+            }
             for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
               const via = (item.via ?? []).map((entry) =>
                 typeof entry === "string" ? entry : entry.title
@@ -76,5 +80,13 @@ jobs:
               }));
             }
           ' "$RUNNER_TEMP/npm-audit.json"
+      - name: Generate workbook manifest evidence
+        run: node scripts/audit-template.mjs public/template/Form_Statistik_Umat.xlsx --expected-sheets=17 --out="$RUNNER_TEMP/appmi-workbook-manifest.json"
+      - name: Upload workbook manifest evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: appmi-workbook-manifest
+          path: ${{ runner.temp }}/appmi-workbook-manifest.json
+          if-no-files-found: error
       - name: Unit and regression tests
         run: npm test -- --reporter=verbose
