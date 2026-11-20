@@ -7,7 +7,6 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import JSZip from 'jszip';
 import fs from 'node:fs';
 import path from 'node:path';
-import path from 'node:path';
 import { deteksiKolomDenganLLM, konversiBarisKeUmat, konversiBarisKeKk, type DeteksiHasil } from '../src/import/detector.ts';
 import type { Umat } from '../src/engine/types.ts';
 
