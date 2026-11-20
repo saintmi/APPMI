@@ -12,6 +12,10 @@ export interface Settings {
   tanggalAcuan: Tanggal;  // 31/12/2026
 }
 
+export type KategoriDokumen = 'KTP' | 'KK' | 'KARTU_BAPTIS' | 'KOMUNI_PERTAMA' | 'KRISMA' | 'PERKAWINAN' | 'LAINNYA';
+export type StatusVerifikasiDokumen = 'MENUNGGU' | 'TERVERIFIKASI' | 'PERLU_REVISI';
+export type SumberDataDokumen = 'UNGGAH' | 'SCAN_OCR' | 'IMPOR';
+
 export interface Lampiran {
   id: string;             // L<timestamp>
   nama: string;           // nama file asli
@@ -21,6 +25,14 @@ export interface Lampiran {
   idDrive?: string;       // diisi saat integrasi Google Drive versi depan
   diunggahPada: string;   // ISO timestamp
   data: ArrayBuffer;      // isi file, tersimpan di IndexedDB (Dexie)
+  kategoriDokumen?: KategoriDokumen;
+  statusVerifikasi?: StatusVerifikasiDokumen;
+  confidenceOcr?: number;
+  sumberData?: SumberDataDokumen;
+  sha256?: string;
+  catatanVerifikasi?: string;
+  diverifikasiOleh?: string;
+  diverifikasiPada?: string;
 }
 
 export interface Kk {
