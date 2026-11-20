@@ -14,6 +14,7 @@ import {
 import { useAplikasi, snapshotDari } from '../state/store.ts';
 import type { Snapshot } from '../state/store.ts';
 import { validateSnapshot } from '../state/snapshot-validation.js';
+import { serializeSnapshot, deserializeSnapshot } from '../state/snapshot-serialization.ts';
 import { persistensiDexie } from '../state/persistence.ts';
 
 export interface StatusBackup {
@@ -87,7 +88,7 @@ export const useBackup = create<BackupState>((set, get) => ({
       const st = useAplikasi.getState();
       if (!st.settings?.namaLingkungan) { set({ errorTerakhir: 'Nama lingkungan belum diatur.' }); return; }
       const snapshot = snapshotDari(st);
-      const teks = JSON.stringify(snapshot);
+      const teks = serializeSnapshot(snapshot);
       const terkompresi = await kompresi(teks);
       const hasil = await enkripsiSnapshot(terkompresi, sandi);
       const paket = JSON.stringify({ versi: 1, salt: hasil.salt, data: hasil.data });
@@ -124,7 +125,7 @@ export const useBackup = create<BackupState>((set, get) => ({
       const paket = JSON.parse(unescape(encodeURIComponent(atob(konten)))) as { versi: number; salt: string; data: string };
       const terkompresi = await dekripsiSnapshot({ salt: paket.salt, data: paket.data }, sandi);
       const teks = await dekompresi(terkompresi);
-      const data: unknown = JSON.parse(teks);
+      const data: unknown = deserializeSnapshot(teks);
       const validationError = validateSnapshot(data);
       if (validationError) throw new Error('Cadangan Git ditolak: ' + validationError);
       await persistensiDexie.simpan(data as never);
