@@ -10,8 +10,9 @@ import Field from '../components/Field.tsx';
 export default function LLM() {
   const app = useAplikasi();
   const llm = useLLM();
+  const muatDariBackend = useLLM((state) => state.muatDariBackend);
   const st = llm.statusLengkap();
-  useEffect(() => { void llm.muatDariBackend(); }, []);
+  useEffect(() => { void muatDariBackend(); }, [muatDariBackend]);
   const [pesan, setPesan] = useState('');
   const [labelBaru, setLabelBaru] = useState('');
   const [nilaiBaru, setNilaiBaru] = useState('');
