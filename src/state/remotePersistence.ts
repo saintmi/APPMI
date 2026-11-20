@@ -6,7 +6,7 @@ let revision: number | null = null;
 function readRevision(res: Response): number | null {
   const raw = res.headers.get('ETag');
   if (raw === null) return null;
-  const value = Number(raw.replace(/^\"|\"$/g, ''));
+  const value = Number(raw.replace(/^"|"$/g, ''));
   return Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
 
