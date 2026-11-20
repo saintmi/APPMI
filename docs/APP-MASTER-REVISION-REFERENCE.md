@@ -2,11 +2,11 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.14**
-- Tanggal: **20 November 2026**
+- Versi dokumen: **1.15**
+- Tanggal: **21 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
-- Status: **Aktif — Fase P0 sedang berjalan; implementasi lanjutan belum dinyatakan selesai**
+- Status: **Aktif — prioritas OCR/database/ekspor ditetapkan; implementasi dan acceptance masih berjalan**
 - Pemilik keputusan: pemilik aplikasi
 
 > **Instruksi wajib untuk setiap sesi kerja:** baca dokumen ini terlebih dahulu. Jangan meminta pengguna mengulang keputusan yang sudah tercatat di sini. Setiap fase penting yang selesai harus memperbarui dokumen ini (nomor versi, tanggal, perubahan, commit, hasil tes, bukti, dan sisa pekerjaan) sebelum berpindah ke fase berikutnya. Dokumen ini menggantikan dokumen spesifikasi revisi tambahan yang sebelumnya dibuat.
@@ -941,3 +941,97 @@ Pemilik memutuskan fitur LLM/Gemini **dinonaktifkan sementara** karena belum dib
 **P6 — Acceptance**
 - Acceptance matrix dan regression akhir harus ditandatangani setelah TypeScript/build, ESLint, high/critical audit, workbook manifest, seluruh Vitest, serta backtest integritas selesai pada SHA yang sama.
 - Tidak ada deployment yang dijalankan. `main`, Production deployment, dan Production DB tetap tidak disentuh.
+
+
+---
+
+## Catatan revisi 1.15 — 21 November 2026
+### Prioritas operasional terbaru: OCR dokumen KUB, kelengkapan database, dan ekspor 17 sheet
+
+Catatan ini memperjelas urutan kerja aktif dan mengikat seluruh revisi berikutnya. Ini bukan perubahan sumber kebenaran data atau penggantian keputusan terdahulu.
+
+#### Urutan prioritas wajib
+
+**Prioritas 1 — Inventarisasi dan OCR seluruh dokumen KUB 1–4**
+- Proses seluruh dokumen yang tersedia pada setiap folder KUB, termasuk KK, KTP, Surat Baptis/Permandian, Komuni Pertama, Krisma, Nikah Gereja, Nikah Sipil, serta dokumen pendukung lain seperti Surat Kematian.
+- OCR utama untuk pekerjaan ekstraksi ini dilakukan melalui pembacaan visual dokumen oleh ChatGPT, bukan mengandalkan OCR bawaan APPMI yang kualitasnya belum memadai. OCR bawaan aplikasi boleh tetap dipakai sebagai alat bantu/komparasi, bukan sumber final.
+- Setiap dokumen harus diklasifikasikan berdasarkan isi visualnya. Nama file dan nama folder hanya petunjuk awal, bukan bukti jenis dokumen.
+- Hasil OCR dicatat sebagai kandidat/proposal, dengan field yang tidak terbaca ditandai tidak terbaca/tidak tersedia; dilarang mengarang atau melengkapi dengan asumsi.
+- Pertahankan gambar/file asli. Setiap hasil harus memiliki referensi file, KUB, kategori hasil klasifikasi, halaman, status OCR, dan status verifikasi.
+- Kerjakan per batch yang dapat diaudit dan dilanjutkan (resume); catat jumlah ditemukan, diproses, gagal dibaca, duplikat, salah klasifikasi, perlu review, dan selesai diverifikasi.
+
+**Prioritas 2 — Rekonsiliasi dan pelengkapan database**
+- Cocokkan hasil OCR dengan database Development yang sudah ada; database tetap sumber data canonical dan nilai non-kosong yang telah diverifikasi tidak boleh ditimpa.
+- Gunakan KK/KTP sebagai bukti identitas dan alat pencocokan; jangan menganggap keduanya sebagai bukti peristiwa sakramental.
+- Lengkapi data Umat/KK dan event Baptis, Komuni Pertama, Krisma, Nikah Gereja, Nikah Sipil sesuai bukti dokumen dan model domain.
+- Nikah Gereja dan Nikah Sipil harus dapat menghubungkan kedua pasangan. Dokumen yang menyebut lebih dari satu orang tidak boleh dipaksa menjadi satu record individu.
+- Tidak ada auto-link hanya berdasarkan kemiripan nama. Kandidat yang ambigu, konflik tanggal/nama, atau kualitas scan rendah masuk antrean konfirmasi.
+- Hasil OCR baru menjadi fakta canonical setelah proses review/approval. Nilai yang berbeda dengan data existing dicatat sebagai konflik; data existing dipertahankan sampai ada keputusan koreksi yang sah.
+- Target penyelesaian adalah seluruh dokumen sumber memiliki status akhir yang jelas, bukan memaksakan semua dokumen menghasilkan record bila bukti tidak cukup.
+
+**Prioritas 3 — Ekspor Excel seluruh 17 sheet**
+- Setelah rekonsiliasi data utama selesai, pastikan menu Ekspor menghasilkan seluruh data eligible dari database ke seluruh sheet template yang relevan.
+- Sheet peristiwa tidak boleh kosong bila database memiliki event yang valid dan sesuai kontrak sheet.
+- Petakan seluruh kolom berdasarkan header/manifest workbook; pertahankan formula, validasi, tabel, named ranges, hidden LIST, chart/drawing, dan struktur OOXML.
+- Sheet PETUNJUK dan LIST dipertahankan sebagai konten template kecuali manifest menyatakan ada kolom input bisnis.
+- Ekspor harus memuat seluruh record eligible, tanpa truncation, duplikasi, atau orphan relation. Jika kapasitas template tidak cukup, tampilkan error terukur dan jangan membuang record diam-diam.
+- Lakukan rekonsiliasi jumlah dan identitas record DB vs workbook, termasuk kedua pasangan untuk data perkawinan.
+
+**Prioritas 4 — Revisi aplikasi lainnya**
+- Setelah Prioritas 1–3 selesai dan dibuktikan dengan audit/backtest, lanjutkan blocker aplikasi lainnya sesuai fase P0–P6, termasuk UI, persistensi, keamanan, sinkronisasi, backup/restore, aksesibilitas, dan regresi.
+- Optimasi durasi yang tidak mengurangi presisi bukan prioritas sebelum seluruh blocker fungsional utama ditutup.
+- Deployment tetap di luar cakupan sampai ada otorisasi eksplisit.
+
+#### Temuan pilot klasifikasi visual — 21 November 2026
+
+Pembacaan sampel awal menunjukkan ketidaksesuaian antara label folder/nama file dan isi dokumen visual pada beberapa sampel: satu file dalam folder Baptis tampak berupa kartu Komuni; satu file dalam folder Krisma tampak berupa dokumen perkawinan; dan satu file dalam folder Nikah Gereja tampak berupa dokumen Nikah Sipil. Karena itu:
+1. klasifikasi wajib dilakukan dari isi dokumen, bukan hanya path;
+2. simpan dua atribut terpisah: `source_folder_category` dan `verified_document_category`;
+3. bila keduanya berbeda, tandai `CATEGORY_MISMATCH` untuk audit, tanpa memindahkan atau mengubah file sumber secara otomatis;
+4. jangan menganggap nama file sebagai identitas resmi bila isi dokumen tidak mendukungnya.
+
+Satu sampel Surat Baptis terbaca secara visual sebagai dokumen lama bertipe ketikan; hasil pembacaan tersebut masih berstatus **OCR pilot — belum diverifikasi petugas**. Belum ada klaim bahwa seluruh 789 berkas telah di-OCR atau bahwa data telah ditulis ke database.
+
+#### Definisi status pipeline per dokumen
+
+Gunakan status terpisah yang dapat dihitung:
+- `DISCOVERED` — file ditemukan dalam inventaris;
+- `READY_FOR_OCR` — format dapat diproses;
+- `OCR_IN_PROGRESS` — sedang dibaca;
+- `OCR_DONE` — kandidat hasil ekstraksi tersedia;
+- `LOW_QUALITY` — kualitas gambar/teks tidak memadai;
+- `CATEGORY_MISMATCH` — klasifikasi isi berbeda dari folder/nama;
+- `DUPLICATE_SOURCE` — checksum sama dengan file lain;
+- `NEEDS_REVIEW` — perlu verifikasi manusia;
+- `APPROVED` — hasil telah disetujui;
+- `REJECTED` — hasil OCR ditolak, file sumber tetap disimpan;
+- `LINKED_TO_CANONICAL` — telah ditautkan ke record canonical;
+- `CONFLICT` — terdapat perbedaan dengan data canonical;
+- `FAILED` — gagal diproses dengan alasan yang dicatat.
+
+Status file, status OCR, status review, dan status relasi canonical jangan digabung menjadi satu boolean.
+
+#### Pengendalian mutu dan acceptance prioritas
+
+- 100% file inventaris memiliki status pipeline; tidak ada file yang hilang diam-diam.
+- 100% kandidat OCR memiliki jejak sumber file dan halaman/area bila dapat ditentukan.
+- Tidak ada data OCR yang belum disetujui masuk ke data canonical.
+- Tidak ada overwrite otomatis terhadap nilai database yang telah terisi.
+- Semua mismatch kategori, duplikasi, konflik, dan hasil berkualitas rendah terhitung dan dapat ditinjau.
+- Jumlah dokumen tidak disamakan dengan jumlah umat atau jumlah event.
+- Seluruh 17 sheet diperiksa terhadap template; setiap sheet diberi status: dipertahankan, diisi data, dihitung formula, atau tidak berlaku.
+- Ekspor dinyatakan lulus hanya setelah rekonsiliasi record per sheet, validasi relasi, pemeriksaan formula/OOXML, dan pembukaan workbook tanpa repair warning.
+- Final acceptance harus menyebut jumlah dokumen per status, jumlah record canonical yang ditambah/diperbarui, konflik terbuka, hasil ekspor per sheet, dan hasil regresi pada commit SHA yang sama.
+
+#### Status pelaksanaan pada saat catatan dibuat
+
+- Inventaris metadata awal: 789 file di folder KUB 1–4; angka ini masih perlu direkonsiliasi ulang terhadap HEAD branch terkini sebelum batch ingest.
+- OCR pilot visual: telah dicoba pada beberapa sampel; ditemukan indikasi salah klasifikasi folder pada beberapa sampel.
+- OCR massal: **belum selesai**.
+- Rekonsiliasi database dari hasil OCR: **belum dimulai sebagai batch terverifikasi**.
+- Pemetaan ekspor seluruh 17 sheet: temuan source awal tersedia; implementasi dan acceptance penuh **belum selesai**.
+- Tidak boleh mengubah status di atas menjadi selesai tanpa bukti yang dapat diperiksa.
+
+#### Catatan perubahan keputusan metode OCR
+
+Instruksi pemilik aplikasi tanggal 21 November 2026: kualitas OCR internal APPMI tidak memadai untuk pekerjaan ini; pembacaan visual ChatGPT menjadi metode OCR utama yang diminta. Pelaksanaan dilakukan bertahap dengan hasil OCR sebagai proposal yang dapat diverifikasi. Batasan alat, kualitas scan, atau volume yang belum diproses harus dicatat secara eksplisit; jangan mengklaim pekerjaan massal selesai bila belum benar-benar dilakukan.
