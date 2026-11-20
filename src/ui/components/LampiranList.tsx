@@ -17,16 +17,19 @@ export interface LampiranListProps {
 export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranListProps) {
   const st = useAplikasi();
   const [memuat, setMemuat] = useState(false);
+  const [pesan, setPesan] = useState('');
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
     setMemuat(true);
+    setPesan('');
     try {
       await st.unggahLampiran(entitas, idEntitas, f);
       e.target.value = '';
+      setPesan('Lampiran berhasil ditambahkan.');
     } catch (err) {
-      console.error('Gagal mengunggah lampiran', err);
+      setPesan(err instanceof Error ? err.message : 'Gagal mengunggah lampiran.');
     } finally {
       setMemuat(false);
     }
@@ -67,10 +70,13 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
           <input
             className="field__control"
             type="file"
+            accept=".pdf,.jpg,.jpeg,.png,.webp"
             onChange={handleFile}
             disabled={memuat}
           />
         </Field>
+
+        {pesan && <p className={pesan.includes('berhasil') ? 'msg-ok' : 'msg-error'} role="status">{pesan}</p>}
 
         {lampiran.length === 0 ? (
           <p className="muted" style={{ textAlign: 'center', padding: 16 }}>
