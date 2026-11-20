@@ -5,7 +5,7 @@
 import type { JenisPeristiwa, Kk, Peristiwa, Umat } from '../engine/types.ts';
 import { type LLMRouter } from '../llm/router.ts';
 
-export type JenisSheet = 'umat' | 'kk' | 'peristiwa';
+export type JenisSheet = 'umat' | 'kk' | 'peristiwa' | 'unknown';
 
 export interface KolomCandidate {
   header: string;           // teks header asli di berkas
@@ -141,7 +141,7 @@ export function deteksiKolom(sheet: { nama: string; baris: { nomor: number; sel:
     }
 
     // Jika masih rendah, coba dari pola isi
-    if (keyakinan === 'rendah' || !target) {
+    if (jenisSheet !== 'unknown' && (keyakinan === 'rendah' || !target)) {
       const dariPolai = deteksiDariPolai(nilaiContoh.map((v) => v ?? ''), jenisSheet);
       if (dariPolai) {
         target = dariPolai;
@@ -242,7 +242,7 @@ export async function deteksiKolomDenganLLM(
   settings: { namaLingkungan: string; daftarKUB: string[]; tanggalAcuan: string },
 ): Promise<DeteksiHasil> {
   const dasar = deteksiKolom(sheet, jenisSheet);
-  if (!llm || !llm.konfigurasi.diaktifkan) {
+  if (jenisSheet === 'unknown' || !llm || !llm.konfigurasi.diaktifkan) {
     return dasar;
   }
 
@@ -324,7 +324,7 @@ export function klasifikasiSheet(namaSheet: string): JenisSheet {
   if (upper === 'DATA UMAT') return 'umat';
   if (upper === 'DATA KK') return 'kk';
   if (sheetKeJenisPeristiwa(namaSheet)) return 'peristiwa';
-  return 'umat'; // default: treats as umat-compatible
+  return 'unknown'; // default: treats as umat-compatible
 }
 
 /**
