@@ -21,6 +21,20 @@ function hitungStatus(kunci: LLMKunci[], router: LLMRouter | null, diaktifkan: b
   };
 }
 
+interface LLMBackendKey {
+  label: string;
+  nilai: string;
+  aktif?: boolean;
+  istirahatSampai?: number;
+  pemakaianHariIni?: number;
+  galatTerakhir?: string | null;
+}
+
+interface LLMBackendResponse {
+  settings?: { diaktifkan?: boolean; modeHanyaStruktur?: boolean; tingkat?: LLMKonfigurasi['tingkat'] } | null;
+  kunci?: LLMBackendKey[];
+}
+
 interface LLMState {
   konfigurasi: LLMKonfigurasi;
   kunci: LLMKunci[];
@@ -91,7 +105,7 @@ export const useLLM = create<LLMState>((set, get) => ({
     try {
       const res = await fetch('/api/llm', { credentials: 'include' });
       if (!res.ok) return;
-      const body = await res.json();
+      const body = await res.json() as LLMBackendResponse;
       if (body.settings) {
         const cfg = {
           ...JSON.parse(JSON.stringify(KONFIGURASI_DEFAULT)),
@@ -103,7 +117,7 @@ export const useLLM = create<LLMState>((set, get) => ({
         set({ konfigurasi: cfg });
       }
       if (Array.isArray(body.kunci)) {
-        const kunci = body.kunci.map((k: any) => ({
+        const kunci = body.kunci.map((k) => ({
           label: k.label,
           nilai: k.nilai,
           aktif: k.aktif !== false,
