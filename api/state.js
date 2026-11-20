@@ -1,7 +1,55 @@
-﻿import { sql, ensureSchema } from './_lib/db.js';
+import { sql, ensureSchema } from './_lib/db.js';
 import { verifyToken, getBearerToken } from './_lib/auth.js';
 import { setCors, handleOptions } from './_lib/cors.js';
 import * as M from './_lib/mappers.js';
+
+
+const MAX_RECORDS_PER_COLLECTION = 10000;
+
+export function validateSnapshot(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return 'Format snapshot tidak valid.';
+  }
+  const collections = ['kk', 'umat', 'peristiwa', 'riwayat', 'riwayatPindahAlamat', 'audit', 'auditLog', 'penanda', 'keputusanDuplikat'];
+  for (const key of collections) {
+    if (value[key] !== undefined && !Array.isArray(value[key])) {
+      return `Field ${key} harus berupa array.`;
+    }
+    if ((value[key]?.length ?? 0) > MAX_RECORDS_PER_COLLECTION) {
+      return `Jumlah record ${key} melebihi batas.`;
+    }
+  }
+  const uniqueIds = (rows, key, label) => {
+    const seen = new Set();
+    for (const row of rows ?? []) {
+      const id = row?.[key];
+      if (typeof id !== 'string' || !id.trim()) return `ID ${label} wajib berupa teks dan tidak boleh kosong.`;
+      if (seen.has(id)) return `ID duplikat pada ${label}: ${id}.`;
+      seen.add(id);
+    }
+    return null;
+  };
+  for (const [rows, key, label] of [
+    [value.kk, 'id', 'KK'], [value.umat, 'id', 'Umat'],
+    [value.peristiwa, 'id', 'Peristiwa'], [value.riwayat ?? value.riwayatPindahAlamat, 'id', 'Riwayat'],
+    [value.penanda, 'id', 'Penanda'], [value.keputusanDuplikat, 'idPasangan', 'Keputusan duplikat'],
+  ]) {
+    const error = uniqueIds(rows, key, label);
+    if (error) return error;
+  }
+  const kkIds = new Set((value.kk ?? []).map(row => row.id));
+  const umatIds = new Set((value.umat ?? []).map(row => row.id));
+  for (const row of value.umat ?? []) {
+    if (row.idKK && !kkIds.has(row.idKK)) return `Relasi Umat→KK tidak ditemukan untuk Umat ${row.id}.`;
+  }
+  for (const row of [...(value.peristiwa ?? []), ...(value.riwayat ?? value.riwayatPindahAlamat ?? [])]) {
+    if (row.idUmat && !umatIds.has(row.idUmat)) return `Relasi record→Umat tidak ditemukan untuk record ${row.id}.`;
+  }
+  if (value.settings !== undefined && (value.settings === null || typeof value.settings !== 'object' || Array.isArray(value.settings))) {
+    return 'Field settings harus berupa objek.';
+  }
+  return null;
+}
 
 export default async function handler(req, res) {
   setCors(res);
@@ -11,9 +59,7 @@ export default async function handler(req, res) {
   if (!token) { res.status(401).json({ error: 'Belum login.' }); return; }
   try { await verifyToken(token); } catch { res.status(401).json({ error: 'Token tidak valid.' }); return; }
 
-  await ensureSchema();
-
-  if (req.method === 'GET') {
+  if (req.method !== 'GET' && req.method !== 'PUT') {\n    res.status(405).json({ error: 'Method not allowed' });\n    return;\n  }\n\n  await ensureSchema();\n\n  if (req.method === 'GET') {
     try {
       const settingsRows = await sql`SELECT * FROM settings WHERE id = 1`;
       const kkRows = await sql`SELECT * FROM kk ORDER BY id`;
@@ -62,6 +108,11 @@ export default async function handler(req, res) {
   if (req.method === 'PUT') {
     const body = req.body || {};
     const value = body.data ?? body;
+    const validationError = validateSnapshot(value);
+    if (validationError) {
+      res.status(400).json({ error: validationError });
+      return;
+    }
     try {
       const queries = [];
       queries.push(sql`DELETE FROM lampiran`);
@@ -91,7 +142,21 @@ export default async function handler(req, res) {
         queries.push(sql`INSERT INTO riwayat_pindah_alamat (id, id_umat, tanggal, alamat_lama, kub_lama, alamat_baru, kub_baru, updated_at) VALUES (${r.id}, ${r.idUmat ? r.idUmat : null}, ${r.tanggal ?? ''}, ${r.alamatLama ?? ''}, ${r.KUBLama ?? ''}, ${r.alamatBaru ?? ''}, ${r.KUBBaru ?? ''}, now())`);
       }
       for (const a of value?.audit ?? value?.auditLog ?? []) {
-        queries.push(sql`INSERT INTO audit_log (waktu, aksi, entitas, id_entitas, sebelum, sesudah) VALUES (${a.waktu ?? ''}, ${a.aksi ?? ''}, ${a.entitas ?? ''}, ${a.idEntitas ?? ''}, ${a.sebelum == null ? null : JSON.stringify(a.sebelum)}::jsonb, ${a.sesudah == null ? null : JSON.stringify(a.sesudah)}::jsonb)`);
+        // Append-only and idempotent for repeated autosave snapshots. Never delete
+        // existing audit history when the client sends a partial/stale snapshot.
+        queries.push(sql`INSERT INTO audit_log (waktu, aksi, entitas, id_entitas, sebelum, sesudah)
+          SELECT ${a.waktu ?? ''}, ${a.aksi ?? ''}, ${a.entitas ?? ''}, ${a.idEntitas ?? ''},
+            ${a.sebelum == null ? null : JSON.stringify(a.sebelum)}::jsonb,
+            ${a.sesudah == null ? null : JSON.stringify(a.sesudah)}::jsonb
+          WHERE NOT EXISTS (
+            SELECT 1 FROM audit_log existing
+            WHERE existing.waktu = ${a.waktu ?? ''}
+              AND existing.aksi = ${a.aksi ?? ''}
+              AND existing.entitas = ${a.entitas ?? ''}
+              AND existing.id_entitas = ${a.idEntitas ?? ''}
+              AND existing.sebelum IS NOT DISTINCT FROM ${a.sebelum == null ? null : JSON.stringify(a.sebelum)}::jsonb
+              AND existing.sesudah IS NOT DISTINCT FROM ${a.sesudah == null ? null : JSON.stringify(a.sesudah)}::jsonb
+          )`);
       }
       for (const p of value?.penanda ?? []) {
         queries.push(sql`INSERT INTO penanda (id, jenis, pesan, entitas, id_entitas, aktif, updated_at) VALUES (${p.id}, ${p.jenis}, ${p.pesan ?? ''}, ${p.entitas ?? ''}, ${p.idEntitas ?? ''}, ${p.aktif ?? true}, now())`);
@@ -116,5 +181,4 @@ export default async function handler(req, res) {
     }
   }
 
-  res.status(405).json({ error: 'Method not allowed' });
 }
