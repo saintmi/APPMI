@@ -65,6 +65,14 @@ function fromSerializable(raw: unknown): Snapshot {
 
 async function bacaSnapshotServer(): Promise<SnapshotKonflikServer> {
   const res = await fetch('/api/state', { headers: authHeaders(), credentials: 'include' });
+  if (res.status === 204) {
+    const emptyRevision = readRevision(res);
+    if (emptyRevision === null) throw new Error('Versi data server tidak tersedia. Snapshot konflik tidak dapat dibandingkan.');
+    return {
+      snapshot: { settings: null, umat: [], kk: [], peristiwa: [], riwayat: [], audit: [], penanda: [], keputusanDuplikat: [], indeksUndo: -1 },
+      revision: emptyRevision,
+    };
+  }
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error || `Gagal membaca versi server (${res.status}).`);

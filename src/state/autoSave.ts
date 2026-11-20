@@ -1,14 +1,13 @@
 // ============================================================================
- // Simpan otomatis + pemuatan awal + penanganan kegagalan (Fase 3/7)
- // Debounce 500 ms setelah perubahan data. Saat IndexedDB gagal, simpan
- // salinan darurat ke localStorage dan tunda ulang.
- // ============================================================================
+// Simpan otomatis + pemuatan awal + penanganan kegagalan (Fase 3/7)
+// Debounce 500 ms setelah perubahan data. Saat IndexedDB gagal, simpan
+// salinan darurat ke localStorage dan tunda ulang.
+// ============================================================================
 
 import { useAplikasi, snapshotDari, type AplikasiState } from './store.ts';
 import { persistensiDexie } from './persistence.ts';
-import { persistensiNeon, StateConflictError, type SnapshotKonflikServer } from './remotePersistence.ts';
+import { persistensiNeon, StateConflictError } from './remotePersistence.ts';
 import { isAuthenticated } from '../auth/auth.ts';
-import type { Snapshot } from './store.ts';
 
 export function persistensiAktif() {
   return isAuthenticated() ? persistensiNeon : persistensiDexie;
@@ -23,6 +22,7 @@ let generasiData = 0;
 let konflikTertahan = false;
 
 let onEmergency: (() => void) | null = null;
+
 
 export function onSimpanDarurat(cb: () => void) {
   onEmergency = cb;
@@ -40,6 +40,10 @@ function simpanDarurat(s: unknown) {
   if (onEmergency) onEmergency();
 }
 
+/**
+ * Hanya perubahan DATA yang memicu penyimpanan. Perubahan status simpan,
+ * filter layar, pesan, dan dialog tidak boleh memicu siklus baru.
+ */
 function dataBerubah(state: AplikasiState, prev: AplikasiState): boolean {
   return (
     state.settings !== prev.settings ||
@@ -57,7 +61,8 @@ function simpanSetelahTunda() {
   if (timer !== undefined) window.clearTimeout(timer);
   timer = window.setTimeout(async () => {
     timer = undefined;
-    if (sedangMenyimpan || konflikTertahan) return;
+    if (sedangMenyimpan) return; // finally akan menjadwalkan ulang bila ada perubahan baru
+    if (konflikTertahan) return;
     const generasiSaatMulai = generasiData;
     const st = useAplikasi.getState();
     if (!st.settings) return;
@@ -72,19 +77,16 @@ function simpanSetelahTunda() {
     } catch (err) {
       gagalBerturut += 1;
       console.error('[persistensi] gagal menyimpan', err);
-      const konflik = err instanceof StateConflictError;
-      // Ketika 409 terjadi, simpan kondisi store TERKINI, bukan hanya payload
-      // yang dikirim sebelum request. Perubahan pengguna selama request harus ikut diamankan.
-      const snapshotCadangan: Snapshot = konflik ? snapshotDari(useAplikasi.getState()) : s;
-      await persistensiDexie.simpan(snapshotCadangan).catch(() => undefined);
-      simpanDarurat(snapshotCadangan);
+      await persistensiDexie.simpan(s).catch(() => undefined);
+      simpanDarurat(s);
       const pesan = err instanceof Error ? err.message : String(err);
-      if (konflik) {
+      if (err instanceof StateConflictError) {
         konflikTertahan = true;
-        useAplikasi.getState().tandaiStatus('gagal', `Konflik versi data. Salinan lokal terbaru telah dicadangkan; data server tidak diubah. Tinjau kedua versi sebelum melanjutkan. (${pesan})`);
+        st.tandaiStatus('gagal', `Konflik versi data. Perubahan lokal telah disimpan sebagai cadangan pemulihan. Jangan muat ulang sebelum konflik ditinjau. (${pesan})`);
       } else if (gagalBerturut >= MAKS_GAGAL) {
-        useAplikasi.getState().tandaiStatus('gagal', 'Penyimpanan lokal gagal berulang. Simpan cadangan manual segera.');
+        st.tandaiStatus('gagal', 'Penyimpanan lokal gagal berulang. Simpan cadangan manual segera.');
       } else {
+        // coba lagi dengan jeda terbatas
         const jeda = Math.min(2000 * gagalBerturut, 8000);
         timer = window.setTimeout(simpanSetelahTunda, jeda);
       }
@@ -95,9 +97,11 @@ function simpanSetelahTunda() {
   }, 500);
 }
 
+
 export function aktifkanAutoSimpan() {
   useAplikasi.subscribe((state, prev) => {
-    if (sedangMuat || !dataBerubah(state, prev)) return;
+    if (sedangMuat) return;
+    if (!dataBerubah(state, prev)) return;
     generasiData += 1;
     if (konflikTertahan) return;
     state.tandaiStatus('ada-perubahan');
@@ -105,15 +109,22 @@ export function aktifkanAutoSimpan() {
   });
 }
 
-/**
- * Mengambil dua sisi konflik untuk ditampilkan/dibandingkan.
- * Tidak melakukan merge, tidak memuat salah satu sisi ke store, dan tidak menulis server.
- */
-export async function ambilPaketKonflik(): Promise<{ lokal: Snapshot | null; server: SnapshotKonflikServer }> {
-  if (!konflikTertahan) throw new Error('Tidak ada konflik persistensi yang sedang ditahan.');
-  const [lokal, server] = await Promise.all([
-    persistensiDexie.muat(),
-    persistensiNeon.muatUntukRekonsiliasi(),
-  ]);
-  return { lokal, server };
+export async function muatAplikasi(): Promise<void> {
+  sedangMuat = true;
+  try {
+    if (!isAuthenticated()) return;
+    const remote = await persistensiNeon.muat();
+    if (remote) {
+      useAplikasi.getState().muatDariSnapshot(remote);
+    } else {
+      // Auto-migrate existing local IndexedDB data into Neon on first login.
+      const local = await persistensiDexie.muat();
+      if (local && (local.umat.length || local.kk.length || local.settings)) {
+        await persistensiNeon.simpan(local);
+        useAplikasi.getState().muatDariSnapshot(local);
+      }
+    }
+  } finally {
+    sedangMuat = false;
+  }
 }
