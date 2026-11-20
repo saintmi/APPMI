@@ -1,7 +1,7 @@
 import { sql, assertSchemaReady } from './_lib/db.js';
 import { verifyToken, getBearerToken } from './_lib/auth.js';
 import { setCors, handleOptions } from './_lib/cors.js';
-import { validateSnapshot } from './state.js';
+import { validateSnapshot } from '../src/state/snapshot-validation.js';
 
 export default async function handler(req, res) {
   setCors(res, req);
