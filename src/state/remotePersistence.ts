@@ -20,17 +20,17 @@ function base64ToArrayBuffer(b64: string): ArrayBuffer {
   return bytes.buffer;
 }
 
-function toSerializable(s: Snapshot): any {
-  const clone: any = JSON.parse(JSON.stringify(s, (_key, value) => {
+function toSerializable(s: Snapshot): unknown {
+  const clone: unknown = JSON.parse(JSON.stringify(s, (_key, value: unknown) => {
     if (value instanceof ArrayBuffer) return { __type: 'ArrayBuffer', data: arrayBufferToBase64(value) };
     return value;
   }));
   return clone;
 }
 
-function fromSerializable(raw: any): Snapshot {
+function fromSerializable(raw: unknown): Snapshot {
   const text = JSON.stringify(raw);
-  const parsed = JSON.parse(text, (_key, value) => {
+  const parsed: unknown = JSON.parse(text, (_key, value: unknown) => {
     if (value && typeof value === 'object' && value.__type === 'ArrayBuffer' && typeof value.data === 'string') {
       return base64ToArrayBuffer(value.data);
     }
