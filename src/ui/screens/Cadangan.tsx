@@ -9,6 +9,7 @@ import { persistensiDexie } from '../../state/persistence.ts';
 import { persistensiNeon, simpanSnapshotRekonsiliasi, tetapkanRevisionRekonsiliasi } from '../../state/remotePersistence.ts';
 import type { Snapshot } from '../../state/store.ts';
 import { useBackup } from '../../backup/backup';
+import { validateSnapshot } from '../../state/snapshot-validation.js';
 import type { KonfigurasiGit, VersiGit } from '../../backup/git';
 import Field from '../components/Field.tsx';
 
@@ -137,8 +138,10 @@ export default function Cadangan({ st }: { st: AplikasiState }) {
   const pulihkanDariFile = async (file: File) => {
     try {
       const teks = await file.text();
-      const data = JSON.parse(teks);
-      await persistensiAktif().simpan(data);
+      const data: unknown = JSON.parse(teks);
+      const validationError = validateSnapshot(data);
+      if (validationError) throw new Error('Cadangan ditolak: ' + validationError);
+      await persistensiAktif().simpan(data as Snapshot);
       st.muatDariSnapshot(data);
       st.tampilkanPesan('Data pulih dari file cadangan.', 'ok');
     } catch (err) {
