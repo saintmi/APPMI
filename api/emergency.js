@@ -1,4 +1,4 @@
-import { sql, ensureSchema } from './_lib/db.js';
+import { sql, assertSchemaReady } from './_lib/db.js';
 import { verifyToken, getBearerToken } from './_lib/auth.js';
 import { setCors, handleOptions } from './_lib/cors.js';
 
@@ -10,7 +10,12 @@ export default async function handler(req, res) {
   let payload;
   try { payload = await verifyToken(token); } catch { res.status(401).json({ error: 'Token tidak valid.' }); return; }
   const username = payload?.username || null;
-  await ensureSchema();
+  try {
+    await assertSchemaReady();
+  } catch {
+    res.status(503).json({ error: 'Skema database belum siap. Migrasi terkontrol diperlukan sebelum layanan digunakan.' });
+    return;
+  }
 
   if (req.method === 'GET') {
     try {
