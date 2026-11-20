@@ -64,7 +64,7 @@ describe('Fase2 ekspor template', () => {
     expect(readCellText(rx, ss, 'B5')).toBe('1');
   }, 180_000);
   it('lapis-b: struktur KUB lengkap', async () => {
-    const out = await patchTemplate(tplBuffer(), UMAT, KK, SET);
+    const out = eksporStandar;
     const zo = await JSZip.loadAsync(out);
     const ux = await zo.file('xl/worksheets/sheet4.xml')!.async('text');
     const kx = await zo.file('xl/worksheets/sheet3.xml')!.async('text');
