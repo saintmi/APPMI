@@ -146,3 +146,12 @@ export async function simpanSnapshotRekonsiliasi(
   revision = revisionServer;
   await persistensiNeon.simpan(snapshot);
 }
+
+
+/** Mengadopsi revision server setelah pengguna secara eksplisit memilih snapshot server. */
+export function tetapkanRevisionRekonsiliasi(revisionServer: number): void {
+  if (!Number.isSafeInteger(revisionServer) || revisionServer < 0) {
+    throw new Error('Revision server untuk rekonsiliasi tidak valid.');
+  }
+  revision = revisionServer;
+}
