@@ -308,7 +308,7 @@ export const useAplikasi = create<AplikasiState>((set, get) => ({
     if (!file.size || file.size > batasUkuran) {
       return Promise.reject(new Error('Ukuran file harus lebih dari 0 dan tidak boleh melebihi 15 MB.'));
     }
-    if (!tipeDiizinkan.has(file.type) && !ekstensiDiizinkan.has(ekstensi)) {
+    if (file.type ? !tipeDiizinkan.has(file.type) : !ekstensiDiizinkan.has(ekstensi)) {
       return Promise.reject(new Error('Format lampiran harus PDF, JPG, PNG, atau WebP.'));
     }
     const state = get();
@@ -324,7 +324,7 @@ export const useAplikasi = create<AplikasiState>((set, get) => ({
         const lampiran: Lampiran = {
           id: 'L' + (globalThis.crypto?.randomUUID?.() ?? (Date.now() + '-' + Math.random().toString(36).slice(2))),
           nama: file.name,
-          tipe: file.type,
+          tipe: file.type || ({ pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[ekstensi] ?? 'application/octet-stream'),
           ukuran: file.size,
           sumber: 'lokal',
           idDrive: undefined,
