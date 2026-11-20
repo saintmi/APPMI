@@ -5,7 +5,7 @@ const db = vi.hoisted(() => {
     vi.fn((parts: TemplateStringsArray, ...values: unknown[]) => ({ text: Array.from(parts).join('?'), values })),
     { transaction: vi.fn(async () => undefined) },
   );
-  return { sql, ensureSchema: vi.fn(async () => undefined) };
+  return { sql, assertSchemaReady: vi.fn(async () => true) };
 });
 
 vi.mock('../api/_lib/db.js', () => db);
@@ -105,7 +105,8 @@ describe('api/state PUT audit preservation', () => {
   beforeEach(() => {
     db.sql.mockClear();
     db.sql.transaction.mockClear();
-    db.ensureSchema.mockClear();
+    db.assertSchemaReady.mockReset();
+    db.assertSchemaReady.mockResolvedValue(true);
   });
 
   it('rejects invalid snapshots without starting a transaction', async () => {
@@ -146,6 +147,20 @@ describe('api/state PUT audit preservation', () => {
     const res = responseMock();
     await handler({ method: 'PATCH', headers: {} } as never, res as never);
     expect(res.status).toHaveBeenCalledWith(405);
-    expect(db.ensureSchema).not.toHaveBeenCalled();
+    expect(db.assertSchemaReady).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('api/state schema readiness gate', () => {
+  it('returns 503 without executing data queries when schema is not migrated', async () => {
+    db.sql.mockClear();
+    db.sql.transaction.mockClear();
+    db.assertSchemaReady.mockRejectedValueOnce(new Error('missing settings.tema'));
+    const res = responseMock();
+    await handler({ method: 'GET', headers: {} } as never, res as never);
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(db.sql).not.toHaveBeenCalled();
+    expect(db.sql.transaction).not.toHaveBeenCalled();
   });
 });
