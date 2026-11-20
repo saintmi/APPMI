@@ -317,7 +317,7 @@ export default function Impor() {
             existing.tanggal === event.tanggal &&
             existing.keterangan === event.keterangan
           );
-          if (putuskanAksiImpor(modeImpor, duplicate) === 'LEWATI') {
+          if (modeImpor !== 'tambah' && duplicate) {
             dilewati += 1;
             continue;
           }
