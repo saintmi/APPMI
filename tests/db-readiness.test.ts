@@ -20,7 +20,7 @@ describe('database schema readiness gate', () => {
     expect(db.sql).toHaveBeenCalledTimes(2);
     for (const call of db.sql.mock.calls) {
       const query = call[0].join('');
-      expect(query).not.toMatch(/CREATE|ALTER|DROP|TRUNCATE|INSERT|UPDATE|DELETE/i);
+      expect(query).not.toMatch(/\b(?:CREATE|ALTER|DROP|TRUNCATE|INSERT|UPDATE|DELETE)\b/i);
       expect(query).toMatch(/information_schema|to_regclass/i);
     }
   });
