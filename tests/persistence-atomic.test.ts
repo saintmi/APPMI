@@ -82,6 +82,15 @@ describe('persistensi Dexie atomic snapshot', () => {
     }
   });
 
+  it('does not discard legacy records when the settings row is absent', async () => {
+    db.settings.get.mockResolvedValueOnce(undefined);
+    db.umat.toArray.mockResolvedValueOnce([{ id: 'U-legacy' }]);
+    const loaded = await persistensiDexie.muat();
+    expect(loaded).not.toBeNull();
+    expect(loaded?.settings).toBeNull();
+    expect(loaded?.umat).toEqual([{ id: 'U-legacy' }]);
+  });
+
   it('propagates a failed write so IndexedDB can abort the transaction', async () => {
     db.umat.bulkPut.mockRejectedValueOnce(new Error('quota exceeded'));
     await expect(persistensiDexie.simpan(snapshot())).rejects.toThrow('quota exceeded');
