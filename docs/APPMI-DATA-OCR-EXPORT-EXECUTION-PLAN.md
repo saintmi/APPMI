@@ -149,3 +149,14 @@ ChatGPT visual reading menjadi metode OCR utama untuk pekerjaan ekstraksi ini ka
 ### Pelaporan kemajuan wajib
 
 Untuk setiap batch, catat: jumlah file ditemukan, siap diproses, selesai dibaca, gagal/low quality, duplikat, mismatch kategori, perlu review, disetujui, ditolak, berhasil ditautkan ke canonical, serta konflik terbuka. Laporkan jumlah dokumen terpisah dari jumlah umat dan jumlah event. Jangan menyatakan seluruh database lengkap hanya berdasarkan jumlah file atau jumlah OCR selesai.
+
+
+### Hasil batch OCR awal — 21 November 2026
+
+- Registry OCR per dokumen dan per field telah ditambahkan melalui migrasi 0005 dan diterapkan pada Neon Development.
+- Batch pertama membaca 4 dokumen dari KUB 1: masing-masing satu sampel Baptis, Komuni Pertama, Krisma, dan Nikah Sipil.
+- Tersimpan 27 kandidat field OCR. Semua masih `PENDING` dan seluruh dokumen `NEEDS_REVIEW`.
+- Satu sampel Krisma memiliki ketidaksesuaian nama file dengan identitas yang tercetak. Tidak dilakukan auto-link.
+- Jumlah data canonical setelah batch tetap: Umat 314, KK 95, Peristiwa 2.001. Tidak ada data canonical yang diubah.
+- Registry baru berisi 4 dokumen dan 27 kandidat OCR; belum ada hasil yang disetujui petugas.
+- Batch ini adalah pilot operasional, bukan OCR massal. Tahap berikutnya adalah memperluas pembacaan ke dokumen lain KUB 1, kemudian KUB 2–4, sambil melanjutkan audit matching dan review.
