@@ -25,7 +25,7 @@ export async function panggilGemini(opts: OpsiPanggilan): Promise<string> {
 }
 
 export function ekstraksiJSON(teks: string): unknown {
-  const bersih = teks.replace(/^```json\\s*/, '').replace(/```\\s*$/, '').trim();
+  const bersih = teks.replace(/^```json\s*/, '').replace(/```\s*$/, '').trim();
   const mulai = bersih.indexOf('{');
   const akhir = bersih.lastIndexOf('}');
   if (mulai < 0 || akhir < 0) throw new Error('Tidak ada objek JSON dalam respons');
