@@ -231,7 +231,7 @@ describe('Backtest — deteksi kolom DATA KK', () => {
   it('kolom KK utama terdeteksi', () => {
     const target = detKk.pemetaan.map((p) => p.target);
     expect(target).toContain('namaKepalaKeluarga');
-    expect(target).toContain('idKK');
+    expect(target).toContain('id');
     expect(target).toContain('alamat');
     console.log('Peta KK:', detKk.pemetaan.map((p) => `${p.header}→${p.target}(${p.keyakinan})`).join('; '));
   });
