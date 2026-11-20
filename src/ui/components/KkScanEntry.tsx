@@ -163,6 +163,15 @@ export default function KkScanEntry({ idKK, onSelesai }: KkScanEntryProps) {
       (k) => k.nomorKK === baru.nomorKK && k.namaKepalaKeluarga === baru.namaKepalaKeluarga,
     )?.id;
     if (!idBaru) throw new Error('KK baru tidak ditemukan setelah dibuat.');
+    if (file) {
+      await st.unggahLampiran('kk', idBaru, file, {
+        kategoriDokumen: 'KK',
+        sumberData: 'SCAN_OCR',
+        confidenceOcr: ocrResult?.confidence,
+        catatanVerifikasi: ocrResult ? 'Hasil OCR menunggu verifikasi manual.' : 'Data dimasukkan manual dari PDF; perlu verifikasi.',
+      });
+    }
+    await persistensiAktif().simpan(snapshotDari(useAplikasi.getState()));
     return idBaru;
   };
 
@@ -170,7 +179,12 @@ export default function KkScanEntry({ idKK, onSelesai }: KkScanEntryProps) {
     setMemuat(true);
     try {
       if (file) {
-        await st.unggahLampiran('kk', idTarget, file);
+        await st.unggahLampiran('kk', idTarget, file, {
+          kategoriDokumen: 'KK',
+          sumberData: 'SCAN_OCR',
+          confidenceOcr: ocrResult?.confidence,
+          catatanVerifikasi: ocrResult ? 'Hasil OCR menunggu verifikasi manual.' : 'Data dimasukkan manual dari PDF; perlu verifikasi.',
+        });
       }
       st.ubahKk(idTarget, {
         nomorKK: form.nomorKK.trim(),
