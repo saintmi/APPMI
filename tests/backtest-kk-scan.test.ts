@@ -4,7 +4,7 @@
 // serta alur gabung/buat-baru dari scan.
 // ============================================================================
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { ocrKk } from '../src/ocr/ocr-service.ts';
 
 const KK_TEKS_BAIK = `PROVINSI JAWA TIMUR
@@ -49,14 +49,6 @@ ALAMAT
 DS. SIDOMULYO RT 02 RW 04`;
 
 describe('OCR KK — parsing teks hasil scan', () => {
-  beforeAll(async () => {
-    await ocrKk.init();
-  });
-
-  afterAll(async () => {
-    await ocrKk.terminate();
-  });
-
   it('mengambil nomor KK 16 digit dari teks bersih', () => {
     const hasil = ocrKk['parseKkText'](KK_TEKS_BAIK);
     expect(hasil.nomorKK).toBe('3522012304560001');
