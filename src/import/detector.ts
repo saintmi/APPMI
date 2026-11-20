@@ -126,14 +126,21 @@ export function deteksiKolom(sheet: { nama: string; baris: { nomor: number; sel:
     const targetOrder = jenisSheet === 'peristiwa'
       ? ['idUmat', ...Object.keys(SINONIM).filter((target) => target !== 'idUmat')]
       : Object.keys(SINONIM).filter((target) => target !== 'idUmat');
-    for (const t of targetOrder) {
-      const c = hitungKeyakinan(headerText, t);
-      if (c.keyakinan === 'tinggi') {
-        terbaik = { target: t, keyakinan: c.keyakinan, alasan: c.alasan };
-        break;
-      }
-      if (c.keyakinan === 'sedang' && !terbaik) {
-        terbaik = { target: t, keyakinan: c.keyakinan, alasan: c.alasan };
+    // "ID KK" is the primary key on a DATA KK sheet, but a foreign
+    // key on DATA UMAT. Keep the meaning dependent on the sheet type.
+    const headerNormalized = normalisasiTeks(headerText);
+    if (jenisSheet === 'kk' && ['id kk', 'id keluarga'].includes(headerNormalized)) {
+      terbaik = { target: 'id', keyakinan: 'tinggi', alasan: 'ID keluarga pada sheet DATA KK adalah primary key.' };
+    } else {
+      for (const t of targetOrder) {
+        const c = hitungKeyakinan(headerText, t);
+        if (c.keyakinan === 'tinggi') {
+          terbaik = { target: t, keyakinan: c.keyakinan, alasan: c.alasan };
+          break;
+        }
+        if (c.keyakinan === 'sedang' && !terbaik) {
+          terbaik = { target: t, keyakinan: c.keyakinan, alasan: c.alasan };
+        }
       }
     }
 
