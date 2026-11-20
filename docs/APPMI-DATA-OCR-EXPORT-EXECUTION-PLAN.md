@@ -121,3 +121,31 @@ Setiap proposal menunjukkan preview, field, confidence dan sumber halaman. Low c
 - Seluruh 17 sheet diperiksa; seluruh sheet relevan terisi saat ada data sumber dan sheet template/non-input dipertahankan.
 - Workbook berisi semua data eligible dari DB, tidak ada truncation atau orphan FK tersembunyi.
 - Pengujian dan bukti final direkam pada SHA yang sama.
+
+
+---
+
+## Addendum pelaksanaan — 21 November 2026
+
+Dokumen ini mengikuti prioritas terbaru pada `docs/APP-MASTER-REVISION-REFERENCE.md` v1.15. Urutan operasional yang wajib diikuti:
+
+1. Inventarisasi ulang file pada HEAD branch terkini, lalu OCR visual ChatGPT per batch untuk semua dokumen KUB 1–4.
+2. Klasifikasikan isi dokumen secara visual. Catat kategori folder dan kategori hasil pemeriksaan sebagai dua nilai berbeda. Nama/path tidak menjadi bukti jenis dokumen.
+3. Rekonsiliasi usulan OCR dengan database Development. Pertahankan data canonical yang sudah ada; field yang berkonflik harus ditandai dan tidak ditimpa otomatis.
+4. Lengkapi data Umat/KK dan event Baptis, Komuni, Krisma, Nikah Gereja, dan Nikah Sipil setelah verifikasi. Hubungkan kedua pasangan pada dokumen perkawinan.
+5. Setelah kelengkapan database dibuktikan, revisi ekspor agar seluruh data eligible mengisi semua sheet yang relevan dari 17 sheet template.
+6. Lanjutkan blocker aplikasi lainnya sampai full audit, backtest, regression, dan final acceptance.
+
+### Temuan awal yang harus menjadi aturan pipeline
+
+Pilot visual pada beberapa sampel menemukan label folder tidak selalu sesuai isi dokumen: sampel dalam folder Baptis tampak sebagai kartu Komuni, sampel dalam folder Krisma tampak sebagai dokumen perkawinan, dan sampel dalam folder Nikah Gereja tampak sebagai dokumen Nikah Sipil. Karena itu setiap file wajib melewati klasifikasi visual; mismatch dicatat sebagai `CATEGORY_MISMATCH` dan file sumber tidak diubah.
+
+Satu sampel Surat Baptis telah dibaca secara visual sebagai pilot, tetapi hasilnya belum diverifikasi petugas. Tidak ada klaim OCR massal telah selesai, tidak ada data hasil OCR pilot yang ditulis sebagai fakta canonical, dan belum ada batch rekonsiliasi database yang dinyatakan lulus.
+
+### Metode OCR yang diminta pemilik
+
+ChatGPT visual reading menjadi metode OCR utama untuk pekerjaan ekstraksi ini karena OCR internal APPMI dinilai belum memadai. OCR aplikasi hanya alat bantu/komparasi. Hasil ChatGPT tetap merupakan kandidat ekstraksi yang wajib memiliki referensi sumber dan melewati review sebelum masuk database canonical.
+
+### Pelaporan kemajuan wajib
+
+Untuk setiap batch, catat: jumlah file ditemukan, siap diproses, selesai dibaca, gagal/low quality, duplikat, mismatch kategori, perlu review, disetujui, ditolak, berhasil ditautkan ke canonical, serta konflik terbuka. Laporkan jumlah dokumen terpisah dari jumlah umat dan jumlah event. Jangan menyatakan seluruh database lengkap hanya berdasarkan jumlah file atau jumlah OCR selesai.
