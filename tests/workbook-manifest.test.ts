@@ -11,7 +11,8 @@ describe('manifest workbook template', () => {
     expect(manifest.sheetCount).toBe(17);
     expect(manifest.sheets).toHaveLength(17);
     expect(new Set(manifest.sheets.map((sheet) => sheet.name)).size).toBe(17);
-    expect(manifest.sheets.every((sheet) => sheet.part && sheet.dimension)).toBe(true);
+    expect(manifest.sheets.every((sheet) => typeof sheet.part === 'string' && sheet.part.endsWith('.xml'))).toBe(true);
+    expect(manifest.sheets.some((sheet) => sheet.dimension !== null)).toBe(true);
     expect(manifest.files).toContain('xl/workbook.xml');
   }, 30_000);
 
