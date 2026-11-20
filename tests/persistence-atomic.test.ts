@@ -19,7 +19,8 @@ const db = vi.hoisted(() => {
   const tables = [settings, umat, kk, peristiwa, riwayatPindahAlamat, auditLog, penanda, keputusanDuplikat];
   const transaction = vi.fn(async (...args: unknown[]) => {
     const work = args[args.length - 1];
-    if (typeof work === 'function') await (work as () => Promise<void>)();
+    if (typeof work === 'function') return await (work as () => Promise<unknown>)();
+    return undefined;
   });
   return { settings, umat, kk, peristiwa, riwayatPindahAlamat, auditLog, penanda, keputusanDuplikat, tables, transaction };
 });
@@ -66,6 +67,16 @@ describe('persistensi Dexie atomic snapshot', () => {
     }
     expect(db.umat.bulkPut).toHaveBeenCalledWith([{ id: 'U-1' }]);
     expect(db.kk.bulkPut).toHaveBeenCalledWith([{ id: 'KK-1' }]);
+  });
+
+  it('reads all stores in one readonly transaction', async () => {
+    db.settings.get.mockResolvedValueOnce({ id: 'utama', payload: null });
+    const loaded = await persistensiDexie.muat();
+
+    expect(db.transaction).toHaveBeenCalledTimes(1);
+    expect(db.transaction).toHaveBeenCalledWith('r', db.tables, expect.any(Function));
+    expect(loaded).not.toBeNull();
+    for (const table of db.tables) expect(table.toArray).toHaveBeenCalledTimes(1);
   });
 
   it('propagates a failed write so IndexedDB can abort the transaction', async () => {
