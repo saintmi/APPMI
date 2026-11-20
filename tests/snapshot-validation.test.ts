@@ -38,11 +38,20 @@ describe('shared snapshot restore validation', () => {
     expect(validateSnapshot(invalid)).toMatch(/Data biner lampiran/);
   });
 
+  it('rejects attachment metadata whose declared size differs from the binary payload', () => {
+    const invalid = validSnapshot();
+    invalid.umat[0].lampiran = [{
+      id: 'L-1', nama: 'scan.pdf', tipe: 'application/pdf',
+      sumber: 'lokal', ukuran: 20, data: new ArrayBuffer(10),
+    }];
+    expect(validateSnapshot(invalid)).toMatch(/tidak cocok/);
+  });
+
   it('rejects snapshots whose aggregate attachment payload exceeds the API-safe budget', () => {
     const invalid = validSnapshot();
     invalid.umat[0].lampiran = [
-      { id: 'L-1', nama: 'a.pdf', tipe: 'application/pdf', sumber: 'lokal', ukuran: 1_500_000, data: new ArrayBuffer(1) },
-      { id: 'L-2', nama: 'b.pdf', tipe: 'application/pdf', sumber: 'lokal', ukuran: 1_100_000, data: new ArrayBuffer(1) },
+      { id: 'L-1', nama: 'a.pdf', tipe: 'application/pdf', sumber: 'lokal', ukuran: 1_500_000, data: new ArrayBuffer(1_500_000) },
+      { id: 'L-2', nama: 'b.pdf', tipe: 'application/pdf', sumber: 'lokal', ukuran: 1_100_000, data: new ArrayBuffer(1_100_000) },
     ];
     expect(validateSnapshot(invalid)).toMatch(/Total lampiran snapshot/);
   });
