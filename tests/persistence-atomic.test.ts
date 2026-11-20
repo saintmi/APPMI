@@ -54,7 +54,7 @@ describe('persistensi Dexie atomic snapshot', () => {
     expect(db.transaction).toHaveBeenCalledTimes(1);
     expect(db.transaction).toHaveBeenCalledWith(
       'rw',
-      ...db.tables,
+      db.tables,
       expect.any(Function),
     );
     for (const table of db.tables) {
