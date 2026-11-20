@@ -130,3 +130,19 @@ export const persistensiNeon = {
     revision = readRevision(res) ?? expectedRevision + 1;
   },
 };
+
+
+/**
+ * Menyimpan snapshot pilihan pengguna setelah layar rekonsiliasi membaca
+ * revision server terbaru. CAS tetap aktif; writer lain akan menghasilkan 409.
+ */
+export async function simpanSnapshotRekonsiliasi(
+  snapshot: Snapshot,
+  revisionServer: number,
+): Promise<void> {
+  if (!Number.isSafeInteger(revisionServer) || revisionServer < 0) {
+    throw new Error('Revision server untuk rekonsiliasi tidak valid.');
+  }
+  revision = revisionServer;
+  await persistensiNeon.simpan(snapshot);
+}
