@@ -172,7 +172,8 @@ export default function Impor() {
           }
           const existing = modeImpor === 'tambah' ? undefined : cariKkAda(sourceId, sourceNumber);
 
-          if (modeImpor === 'lengkapi') {
+          const aksiKk = putuskanAksiImpor(modeImpor, Boolean(existing));
+          if (aksiKk === 'LENGKAPI') {
             if (!existing) {
               dilewati += 1;
               peringatan.push(`KK "${item.namaKepalaKeluarga}" dilewati: tidak ada pasangan KK yang dapat dipastikan.`);
@@ -195,7 +196,7 @@ export default function Impor() {
             continue;
           }
 
-          if (modeImpor === 'lewati' && existing) {
+          if (aksiKk === 'LEWATI') {
             dilewati += 1;
             if (sourceId) idKkSumber.set(sourceId, existing.id);
             if (item.id) idKkSumber.set(item.id, existing.id);
@@ -242,8 +243,9 @@ export default function Impor() {
           }
           item.idKK = resolvedKk;
           const existing = modeImpor === 'tambah' ? undefined : cariUmatAda(sourceId, item.nama, item.tanggalLahir);
+          const aksiUmat = putuskanAksiImpor(modeImpor, Boolean(existing));
 
-          if (modeImpor === 'lengkapi') {
+          if (aksiUmat === 'LENGKAPI') {
             if (!existing) {
               dilewati += 1;
               peringatan.push(`Umat "${item.nama}" dilewati: tidak ada pasangan ID/nama-tanggal lahir yang unik.`);
@@ -269,7 +271,7 @@ export default function Impor() {
             continue;
           }
 
-          if (modeImpor === 'lewati' && existing) {
+          if (aksiUmat === 'LEWATI') {
             dilewati += 1;
             if (sourceId) idUmatSumber.set(sourceId, existing.id);
             if (item.id) idUmatSumber.set(item.id, existing.id);
@@ -309,7 +311,7 @@ export default function Impor() {
             existing.tanggal === event.tanggal &&
             existing.keterangan === event.keterangan
           );
-          if (modeImpor !== 'tambah' && duplicate) {
+          if (putuskanAksiImpor(modeImpor, duplicate) === 'LEWATI') {
             dilewati += 1;
             continue;
           }
