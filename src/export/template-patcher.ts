@@ -454,7 +454,9 @@ export async function patchTemplate(
     ssXml = ssXml.replace(/uniqueCount="(\d+)"/, (_a, count) => `uniqueCount="${parseInt(count, 10) + addedCount}"`);
   }
   zip.file('xl/sharedStrings.xml', ssXml);
-  return await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+  // Level 1 keeps ZIP/OOXML output fully DEFLATE-compatible while reducing CPU cost.
+  // Workbook content is verified by the export regression suite after re-opening the ZIP.
+  return await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 1 } });
 }
 
 
