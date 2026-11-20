@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.6**
+- Versi dokumen: **1.9**
 - Tanggal: **20 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -555,3 +555,40 @@ Pemilik memutuskan fitur LLM/Gemini **dinonaktifkan sementara** karena belum dib
 - Source, regresi, dan catatan kanonis diperbarui pada commit revisi v1.8.
 - Hasil CI untuk commit ini harus dilihat dari run GitHub Actions yang tepat; build/lint tidak disamakan dengan seluruh acceptance aplikasi.
 - `main`, Production DB, dan deployment Production tidak disentuh.
+
+
+### v1.9 — 20 November 2026 — CI v1.8 selesai dan terverifikasi
+
+**Status tahap 1:** LULUS untuk quality gates CI pada commit v1.8. Ini bukan final acceptance aplikasi atau penutupan P0.
+
+**Commit dan run yang diverifikasi**
+- Branch: `develop/production-readiness`.
+- Commit yang diuji: `a054abb5269701069ff3c4b2a98f716ffe2ea9ea` — `fix(persistence): validate snapshot records and attachments`.
+- GitHub Actions run: [44736405211](https://github.com/saintmi/APPMI/actions/runs/44736405211).
+- Status run: `completed`; conclusion: `success`.
+- Job `quality`: seluruh langkah selesai dengan `success`.
+
+**Hasil quality gates**
+- Node.js: 22.23.5; npm 10.9.9.
+- `npm ci`: selesai.
+- `npm run build`: lulus (TypeScript dan Vite production build).
+- `npm run lint`: lulus.
+- `npm test -- --reporter=verbose`: lulus.
+- Vitest: **12 test files passed, 2 skipped**; **82 tests passed, 19 skipped, 0 failed** (total terhitung 101).
+- Tes `tests/api-state.test.ts` mencakup snapshot valid, penolakan payload parsial, duplikasi ID, relasi yatim, record null/primitif, lampiran malformed/duplikat, batas collection, audit append-only, stale revision, dan If-Match wajib.
+- Tes `tests/llm-disabled.test.ts` lulus: route lama diarahkan ke Beranda dan API mengembalikan HTTP 410 tanpa autentikasi/database.
+- Dua file tes yang skipped dan 19 tes skipped tetap merupakan batas cakupan CI; fixture privat workbook/scan tidak tersedia di runner. Karena itu hasil ini bukan bukti backtest fixture privat atau runtime/production acceptance.
+
+**Peringatan/risiko yang tercatat, bukan kegagalan gate**
+- `npm ci` melaporkan 16 kerentanan dependency (1 low, 13 moderate, 2 high). Belum dilakukan `npm audit fix --force`; perlu triase terpisah agar versi dependency tidak berubah secara destruktif.
+- Build memberi peringatan bundle JavaScript utama sekitar 575.75 kB, ineffective dynamic import untuk `src/state/persistence.ts`, dan peringatan deprecation Node/Actions. Tidak menyebabkan CI gagal.
+- Test suite berjalan sekitar 379.64 detik; seluruh test yang dieksekusi lulus.
+
+**Dampak dan batas perubahan**
+- Tahap ini hanya memverifikasi commit v1.8; tidak ada source runtime atau data database yang diubah.
+- Tidak ada migrasi/penulisan Development DB dalam tahap CI ini.
+- `main`, Production deployment, dan Production DB tidak disentuh.
+- P0 tetap **Berjalan**, karena Preview isolation, pemindahan request-time DDL, uji restore, dan beberapa verifikasi arsitektur/operasional belum selesai. P1–P6 tetap mengikuti status pada peta fase.
+- Tahap berikutnya sesuai urutan kerja adalah tahap 2: pemulihan konflik persistensi 409 yang mempertahankan snapshot lokal dan server secara terpisah tanpa auto-merge/overwrite.
+
+**Commit pembaruan dokumen v1.9:** dicatat setelah commit dokumen ini dibuat dan didorong ke branch kerja.
