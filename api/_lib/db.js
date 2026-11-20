@@ -31,7 +31,10 @@ export async function assertSchemaReady() {
         ('user_sessions', 'id'), ('user_sessions', 'username'), ('user_sessions', 'token_hash'),
         ('user_sessions', 'expires_at'), ('user_sessions', 'revoked_at'),
         ('auth_login_attempts', 'key_hash'), ('auth_login_attempts', 'attempts'),
-        ('auth_login_attempts', 'window_started_at'), ('auth_login_attempts', 'blocked_until')
+        ('auth_login_attempts', 'window_started_at'), ('auth_login_attempts', 'blocked_until'),
+        ('lampiran', 'kategori_dokumen'), ('lampiran', 'status_verifikasi'), ('lampiran', 'confidence_ocr'),
+        ('lampiran', 'sumber_data'), ('lampiran', 'sha256'), ('lampiran', 'catatan_verifikasi'),
+        ('lampiran', 'diverifikasi_oleh'), ('lampiran', 'diverifikasi_pada')
       ) AS required(table_name, column_name)
       WHERE NOT EXISTS (
         SELECT 1 FROM information_schema.columns c
