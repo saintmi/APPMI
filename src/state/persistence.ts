@@ -29,20 +29,36 @@ export const persistensiDexie: Persistensi = {
   },
 
   async simpan(s: Snapshot): Promise<void> {
-    await db.settings.put({ id: KUNCI, payload: s.settings } as never);
-    await db.umat.clear();
-    if (s.umat.length) await db.umat.bulkPut(s.umat);
-    await db.kk.clear();
-    if (s.kk.length) await db.kk.bulkPut(s.kk);
-    await db.peristiwa.clear();
-    if (s.peristiwa.length) await db.peristiwa.bulkPut(s.peristiwa);
-    await db.riwayatPindahAlamat.clear();
-    if (s.riwayat.length) await db.riwayatPindahAlamat.bulkPut(s.riwayat);
-    await db.auditLog.clear();
-    if (s.audit.length) await db.auditLog.bulkPut(s.audit);
-    await db.penanda.clear();
-    if (s.penanda.length) await db.penanda.bulkPut(s.penanda);
-    await db.keputusanDuplikat.clear();
-    if (s.keputusanDuplikat.length) await db.keputusanDuplikat.bulkPut(s.keputusanDuplikat);
+    // All stores form one logical snapshot. A single IndexedDB transaction
+    // prevents a tab crash/quota error from leaving a mixture of old and new
+    // collections after the clear/bulkPut sequence.
+    await db.transaction(
+      'rw',
+      db.settings,
+      db.umat,
+      db.kk,
+      db.peristiwa,
+      db.riwayatPindahAlamat,
+      db.auditLog,
+      db.penanda,
+      db.keputusanDuplikat,
+      async () => {
+        await db.settings.put({ id: KUNCI, payload: s.settings } as never);
+        await db.umat.clear();
+        if (s.umat.length) await db.umat.bulkPut(s.umat);
+        await db.kk.clear();
+        if (s.kk.length) await db.kk.bulkPut(s.kk);
+        await db.peristiwa.clear();
+        if (s.peristiwa.length) await db.peristiwa.bulkPut(s.peristiwa);
+        await db.riwayatPindahAlamat.clear();
+        if (s.riwayat.length) await db.riwayatPindahAlamat.bulkPut(s.riwayat);
+        await db.auditLog.clear();
+        if (s.audit.length) await db.auditLog.bulkPut(s.audit);
+        await db.penanda.clear();
+        if (s.penanda.length) await db.penanda.bulkPut(s.penanda);
+        await db.keputusanDuplikat.clear();
+        if (s.keputusanDuplikat.length) await db.keputusanDuplikat.bulkPut(s.keputusanDuplikat);
+      },
+    );
   },
 };
