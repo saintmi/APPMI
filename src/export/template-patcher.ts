@@ -294,14 +294,22 @@ export async function patchTemplate(
     fileByName[smm[1]] = t.startsWith('xl/') ? t : 'xl/' + t;
   }
   let ssXml = await zip.file('xl/sharedStrings.xml')!.async('text');
+  // Parse shared strings once. Re-parsing the full XML for every new value made
+  // export cost grow quadratically as the workbook accumulated more records.
+  const sharedStringValues = parseSharedStrings(ssXml);
   const cache = new Map<string, number>();
+  sharedStringValues.forEach((value, index) => {
+    if (!cache.has(value)) cache.set(value, index);
+  });
+  let nextSharedStringIndex = sharedStringValues.length;
+  const sharedStringAdditions: string[] = [];
   const intern = (t: string): number => {
     const hit = cache.get(t);
     if (hit !== undefined) return hit;
-    const r = getOrAddSharedString(ssXml, t);
-    ssXml = r.xml;
-    cache.set(t, r.idx);
-    return r.idx;
+    const idx = nextSharedStringIndex++;
+    cache.set(t, idx);
+    sharedStringAdditions.push(`<si><t>${xmlEscape(t)}</t></si>`);
+    return idx;
   };
   const idxKUB = intern('KUB');
   const idxLing = intern(settings.namaLingkungan);
@@ -437,6 +445,14 @@ export async function patchTemplate(
   newWb = newWb.split("'DATA UMAT'!$A$1:$Z$2001").join("'DATA UMAT'!$A$1:$AA$2001");
   newWb = newWb.split("'DATA KK'!$A$1:$K$501").join("'DATA KK'!$A$1:$L$501");
   zip.file('xl/workbook.xml', newWb);
+  if (sharedStringAdditions.length > 0) {
+    const additionsXml = sharedStringAdditions.join('');
+    if (/<\\/sst\\s*>/.test(ssXml)) ssXml = ssXml.replace(/<\\/sst\\s*>/, additionsXml + '</sst>');
+    else ssXml += additionsXml;
+    const addedCount = sharedStringAdditions.length;
+    ssXml = ssXml.replace(/count="(\\d+)"/, (_a, count) => `count="${parseInt(count, 10) + addedCount}"`);
+    ssXml = ssXml.replace(/uniqueCount="(\\d+)"/, (_a, count) => `uniqueCount="${parseInt(count, 10) + addedCount}"`);
+  }
   zip.file('xl/sharedStrings.xml', ssXml);
   return await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
 }
