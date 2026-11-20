@@ -46,8 +46,15 @@ export default function KkScanEntry({ idKK, onSelesai }: KkScanEntryProps) {
     const f = e.target.files?.[0];
     if (!f) return;
     const tipe = f.type;
-    if (!tipe.startsWith('image/') && tipe !== 'application/pdf') {
-      setPesan('File harus berupa gambar (JPG/PNG) atau PDF.');
+    const ekstensi = f.name.toLowerCase().split('.').pop() ?? '';
+    const tipeDiizinkan = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
+    const ekstensiDiizinkan = new Set(['pdf', 'jpg', 'jpeg', 'png', 'webp']);
+    if (f.size <= 0 || f.size > 15 * 1024 * 1024) {
+      setPesan('Ukuran file harus lebih dari 0 dan maksimal 15 MB.');
+      return;
+    }
+    if (tipe ? !tipeDiizinkan.has(tipe) : !ekstensiDiizinkan.has(ekstensi)) {
+      setPesan('File harus berupa PDF, JPG, PNG, atau WebP.');
       return;
     }
     setFile(f);
@@ -182,7 +189,7 @@ export default function KkScanEntry({ idKK, onSelesai }: KkScanEntryProps) {
           Unggah scan Kartu Keluarga (JPG/PNG/PDF). Aplikasi akan membaca teks dari scan melalui OCR (bahasa Indonesia) dan mengisi formulir secara otomatis. Anda dapat mengedit sebelum disimpan.
         </p>
         <div className="card" style={{ textAlign: 'center', padding: 24 }}>
-          <input type="file" accept=".jpg,.jpeg,.png,.pdf" onChange={handleFile} style={{ marginBottom: 12 }} />
+          <input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={handleFile} style={{ marginBottom: 12 }} />
           <p className="muted">Pilih file scan Kartu Keluarga dari folder BERKAS UMAT KUB &gt; KK.</p>
         </div>
       </div>
