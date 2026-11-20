@@ -4,7 +4,7 @@
 // sebelum disimpan. Sistem mencari KK yang mirip untuk opsi merge.
 // ============================================================================
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAplikasi, snapshotDari } from '../../state/store.ts';
 import { persistensiAktif } from '../../state/autoSave.ts';
 import type { Kk } from '../../engine/types.ts';
@@ -40,6 +40,12 @@ export default function KkScanEntry({ idKK, onSelesai }: KkScanEntryProps) {
   const [pesan, setPesan] = useState('');
   const [cocokan, setCocokan] = useState<Array<{ kk: Kk; alasan: string }>>([]);
 
+  useEffect(() => {
+    return () => {
+      if (imageUrl) URL.revokeObjectURL(imageUrl);
+    };
+  }, [imageUrl]);
+
   const daftarKUB = st.settings?.daftarKUB ?? [];
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -63,6 +69,11 @@ export default function KkScanEntry({ idKK, onSelesai }: KkScanEntryProps) {
     setPesan('');
 
     cariMirip(f.name);
+    if (f.type === 'application/pdf' || ekstensi === 'pdf') {
+      setOcrResult(null);
+      setPesan('PDF disimpan sebagai lampiran. OCR otomatis hanya tersedia untuk gambar; silakan isi data secara manual.');
+      return;
+    }
     await jalankanOCR(f);
   };
 
@@ -219,7 +230,9 @@ export default function KkScanEntry({ idKK, onSelesai }: KkScanEntryProps) {
             <div className="card__title">Scan Kartu Keluarga</div>
           </div>
           <div className="card__body" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 420, background: 'var(--color-surface-muted)', border: '1px dashed var(--color-border)' }}>
-            {imageUrl ? (
+            {imageUrl && file?.type === 'application/pdf' ? (
+              <iframe src={imageUrl} title="Pratinjau PDF KK" style={{ width: '100%', height: 520, border: 0 }} />
+            ) : imageUrl ? (
               <img src={imageUrl} alt="Scan KK" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
             ) : (
               <p className="muted">Memuat scan…</p>
