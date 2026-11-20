@@ -3,7 +3,7 @@ import { verifyToken, getBearerToken } from './_lib/auth.js';
 import { setCors, handleOptions } from './_lib/cors.js';
 
 export default async function handler(req, res) {
-  setCors(res);
+  setCors(res, req);
   if (handleOptions(req, res)) return;
   const token = getBearerToken(req);
   if (!token) { res.status(401).json({ error: 'Belum login.' }); return; }
