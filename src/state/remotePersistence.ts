@@ -31,8 +31,11 @@ function toSerializable(s: Snapshot): unknown {
 function fromSerializable(raw: unknown): Snapshot {
   const text = JSON.stringify(raw);
   const parsed: unknown = JSON.parse(text, (_key, value: unknown) => {
-    if (value && typeof value === 'object' && value.__type === 'ArrayBuffer' && typeof value.data === 'string') {
-      return base64ToArrayBuffer(value.data);
+    if (value && typeof value === 'object') {
+      const record = value as Record<string, unknown>;
+      if (record.__type === 'ArrayBuffer' && typeof record.data === 'string') {
+        return base64ToArrayBuffer(record.data);
+      }
     }
     return value;
   });
