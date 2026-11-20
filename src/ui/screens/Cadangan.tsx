@@ -10,6 +10,7 @@ import { persistensiNeon, simpanSnapshotRekonsiliasi, tetapkanRevisionRekonsilia
 import type { Snapshot } from '../../state/store.ts';
 import { useBackup } from '../../backup/backup';
 import { validateSnapshot } from '../../state/snapshot-validation.js';
+import { serializeSnapshot, deserializeSnapshot } from '../../state/snapshot-serialization.ts';
 import type { KonfigurasiGit, VersiGit } from '../../backup/git';
 import Field from '../components/Field.tsx';
 
@@ -131,7 +132,7 @@ export default function Cadangan({ st }: { st: AplikasiState }) {
 
   const unduhJSON = async () => {
     try {
-      const blob = new Blob([JSON.stringify(snapshotDari(st), null, 2)], { type: 'application/json' });
+      const blob = new Blob([serializeSnapshot(snapshotDari(st))], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -149,7 +150,7 @@ export default function Cadangan({ st }: { st: AplikasiState }) {
   const pulihkanDariFile = async (file: File) => {
     try {
       const teks = await file.text();
-      const data: unknown = JSON.parse(teks);
+      const data: unknown = deserializeSnapshot(teks);
       const validationError = validateSnapshot(data);
       if (validationError) throw new Error('Cadangan ditolak: ' + validationError);
       await persistensiAktif().simpan(data as Snapshot);
