@@ -32,6 +32,21 @@ describe('shared snapshot restore validation', () => {
     expect(validateSnapshot(orphan)).toMatch(/Umat→KK/);
   });
 
+  it('rejects invalid document provenance, verification status and OCR confidence', () => {
+    const invalid = validSnapshot();
+    invalid.umat[0].lampiran = [{
+      id: 'L-1', nama: 'scan.pdf', tipe: 'application/pdf',
+      kategoriDokumen: 'DOKUMEN_TIDAK_DIKENAL',
+    }];
+    expect(validateSnapshot(invalid)).toMatch(/Kategori dokumen/);
+
+    const confidence = validSnapshot();
+    confidence.umat[0].lampiran = [{
+      id: 'L-2', nama: 'scan.pdf', tipe: 'application/pdf', confidenceOcr: 150,
+    }];
+    expect(validateSnapshot(confidence)).toMatch(/Confidence OCR/);
+  });
+
   it('rejects malformed attachment metadata and duplicate attachment IDs', () => {
     const malformed = validSnapshot();
     malformed.umat[0].lampiran = [{ id: 'L-1', nama: 'file.pdf' }];
