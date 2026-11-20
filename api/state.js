@@ -73,7 +73,8 @@ export default async function handler(req, res) {
         return;
       }
       res.setHeader('ETag', String(revision));
-      if (!settingsRows.length && kkRows.length === 0 && umatRows.length === 0) {
+      const allDataRows = [kkRows, umatRows, peristiwaRows, riwayatRows, auditRows, penandaRows, keputusanRows, lampiranRows];
+      if (!settingsRows.length && allDataRows.every((rows) => rows.length === 0)) {
         res.status(204).end(); return;
       }
       res.status(200).json({ data, revision, updatedAt: new Date().toISOString() }); return;
