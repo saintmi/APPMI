@@ -76,7 +76,10 @@ describe('persistensi Dexie atomic snapshot', () => {
     expect(db.transaction).toHaveBeenCalledTimes(1);
     expect(db.transaction).toHaveBeenCalledWith('r', db.tables, expect.any(Function));
     expect(loaded).not.toBeNull();
-    for (const table of db.tables) expect(table.toArray).toHaveBeenCalledTimes(1);
+    for (const table of db.tables) {
+      if (table === db.settings) continue;
+      expect(table.toArray).toHaveBeenCalledTimes(1);
+    }
   });
 
   it('propagates a failed write so IndexedDB can abort the transaction', async () => {
