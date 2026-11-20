@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.16.3**
+- Versi dokumen: **1.16.4**
 - Tanggal: **21 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -1135,3 +1135,15 @@ Empat dokumen tambahan telah melalui pembacaan/klasifikasi visual, tetapi field 
 - Baseline canonical tetap 78 Umat dan 417 Peristiwa; tidak ada perubahan canonical.
 - Laporan gap terbarui: audit/KUB1-DATA-EVENT-GAP-REPORT-2026-11-21.md.
 - OCR visual penuh 178 gambar belum selesai; arsip KK.rar belum diekstrak; seluruh proposal tetap menunggu review.
+
+
+### Addendum 1.16.4 — batch OCR Komuni dan Krisma KUB 1
+
+- OCR visual tambahan: 4 sertifikat Komuni Pertama dan 3 sertifikat Krisma.
+- Akumulasi Neon Development KUB 1: 178 dokumen terdaftar, 155 kandidat field OCR, 30 kandidat relasi dokumen–Umat, 28 proposal peristiwa.
+- Proposal peristiwa: 14 PENDING dan 14 NEEDS_CONFIRMATION.
+- Status dokumen: 155 DISCOVERED, 20 NEEDS_REVIEW, 3 CATEGORY_MISMATCH.
+- Data canonical tetap 78 Umat dan 417 Peristiwa; tidak ada promosi kandidat ke canonical.
+- Gap peristiwa: Baptis 32 tanggal kosong; Komuni 59; Krisma 58; Perkawinan Gerejani 6; Kematian 78; Perminyakan Suci 78. Total baris tanpa tanggal dan keterangan: 311 masing-masing.
+- Laporan terperbarui: audit/KUB1-DATA-EVENT-GAP-REPORT-2026-11-21.md.
+- OCR penuh, pemeriksaan arsip KK.rar, dan penyelesaian review masih belum tuntas.
