@@ -307,7 +307,7 @@ export const useAplikasi = create<AplikasiState>((set, get) => ({
     file: File,
     metadata: { kategoriDokumen?: KategoriDokumen; sumberData?: SumberDataDokumen; confidenceOcr?: number; catatanVerifikasi?: string } = {},
   ): Promise<void> {
-    const batasUkuran = 15 * 1024 * 1024;
+    const batasUkuran = 2 * 1024 * 1024;
     const ekstensi = file.name.toLowerCase().split('.').pop() ?? '';
     const tipeDiizinkan = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
     const ekstensiDiizinkan = new Set(['pdf', 'jpg', 'jpeg', 'png', 'webp']);
@@ -323,6 +323,12 @@ export const useAplikasi = create<AplikasiState>((set, get) => ({
       ? state.umat.some((item) => item.id === idEntitas)
       : state.kk.some((item) => item.id === idEntitas);
     if (!pemilikAda) throw new Error('Data pemilik lampiran tidak ditemukan.');
+    const totalLampiran = [...state.umat, ...state.kk]
+      .flatMap((item) => item.lampiran ?? [])
+      .reduce((total, item) => total + (Number(item.ukuran) || 0), 0);
+    if (totalLampiran + file.size > 2.5 * 1024 * 1024) {
+      throw new Error('Total lampiran lokal dibatasi 2,5 MB agar snapshot tetap aman dikirim ke server.');
+    }
 
     const data = await file.arrayBuffer();
     if (!globalThis.crypto?.subtle) throw new Error('Perangkat tidak mendukung pembuatan hash SHA-256 untuk lampiran.');
