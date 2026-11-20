@@ -200,9 +200,11 @@ export default function Impor() {
 
           if (aksiKk === 'LEWATI') {
             dilewati += 1;
-            if (sourceId) idKkSumber.set(sourceId, existing.id);
-            if (item.id) idKkSumber.set(item.id, kkTarget.id);
-            if (sourceNumber) idKkSumber.set(sourceNumber, kkTarget.id);
+            if (existing) {
+              if (sourceIdKey) idKkSumber.set(sourceIdKey, existing.id);
+              if (item.id) idKkSumber.set(item.id, existing.id);
+              if (sourceNumber) idKkSumber.set(sourceNumber, existing.id);
+            }
             continue;
           }
 
