@@ -158,15 +158,16 @@ export default function Impor() {
           const item = hasil.kk[indexHasil++];
           if (!item) continue;
           const sourceId = nilaiTarget(row, d.pemetaan, 'id');
+          const sourceIdKey = sourceId || item.id;
           const sourceNumber = nilaiTarget(row, d.pemetaan, 'nomorKK') || item.nomorKK;
           if (sourceNumber && idKkSumber.has(sourceNumber)) {
             dilewati += 1;
             peringatan.push(`Nomor KK sumber "${sourceNumber}" muncul lebih dari sekali; baris duplikat dilewati.`);
             continue;
           }
-          if (sourceId && idKkSumber.has(sourceId)) {
+          if (sourceIdKey && idKkSumber.has(sourceIdKey)) {
             dilewati += 1;
-            peringatan.push(`ID KK sumber "${sourceId}" muncul lebih dari sekali; baris duplikat dilewati.`);
+            peringatan.push(`ID KK sumber "${sourceIdKey}" muncul lebih dari sekali; baris duplikat dilewati.`);
             continue;
           }
           const existing = modeImpor === 'tambah' ? undefined : cariKkAda(sourceId, sourceNumber);
@@ -188,7 +189,7 @@ export default function Impor() {
               st.ubahKk(existing.id, bersih);
               diperbaruiKk += 1;
             } else dilewati += 1;
-            if (sourceId) idKkSumber.set(sourceId, existing.id);
+            if (sourceIdKey) idKkSumber.set(sourceIdKey, existing.id);
             if (item.id) idKkSumber.set(item.id, existing.id);
             if (sourceNumber) idKkSumber.set(sourceNumber, existing.id);
             continue;
@@ -207,7 +208,7 @@ export default function Impor() {
           const added = useAplikasi.getState().kk.find((record) => !before.has(record.id));
           if (!added) throw new Error('Gagal memperoleh ID KK yang baru dibuat.');
           totalKk += 1;
-          if (sourceId) idKkSumber.set(sourceId, added.id);
+          if (sourceIdKey) idKkSumber.set(sourceIdKey, added.id);
           if (item.id) idKkSumber.set(item.id, added.id);
           if (sourceNumber) idKkSumber.set(sourceNumber, added.id);
         }
