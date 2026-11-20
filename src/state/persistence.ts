@@ -37,7 +37,8 @@ export const persistensiDexie: Persistensi = {
           db.keputusanDuplikat.toArray(),
         ]),
       );
-    if (!row) return null;
+    if (!row && !umat.length && !kk.length && !peristiwa.length && !riwayat.length &&
+      !audit.length && !penanda.length && !keputusan.length) return null;
     return {
       settings: (row as unknown as { payload: Snapshot['settings'] }).payload ?? null,
       umat, kk, peristiwa, riwayat, audit, penanda,
