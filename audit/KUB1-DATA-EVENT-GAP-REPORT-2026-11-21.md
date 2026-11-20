@@ -31,7 +31,7 @@ Semua 178 gambar sudah didaftarkan pada `dokumen_sumber` berdasarkan path, hash,
 | CATEGORY_MISMATCH — isi berbeda dari folder | 3 |
 | **Total** | **178** |
 
-Kandidat OCR per field yang tersimpan: 56 field dari 7 dokumen yang sudah dibaca secara visual dan diekstrak field-nya. Beberapa dokumen lain sudah ditelaah visual untuk klasifikasi, tetapi belum diekstrak ke kandidat field. Semua hasil masih berstatus PENDING; belum ada yang disahkan menjadi data canonical.
+Kandidat OCR per field yang tersimpan: 56 field dari 7 dokumen yang sudah dibaca secara visual dan diekstrak field-nya. Selain itu telah dibuat 15 kandidat pencocokan dokumen-ke-Umat dan 14 proposal peristiwa berbasis dokumen; semuanya belum disahkan. Beberapa dokumen lain sudah ditelaah visual untuk klasifikasi, tetapi belum diekstrak ke kandidat field. Semua hasil masih berstatus PENDING; belum ada yang disahkan menjadi data canonical.
 
 Temuan duplikasi hash: sedikitnya 5 kelompok hash duplikat antar-path. Ini perlu ditangani sebagai salinan/duplikasi sumber, bukan dihitung sebagai bukti peristiwa tambahan.
 
@@ -87,3 +87,15 @@ Temuan duplikasi hash: sedikitnya 5 kelompok hash duplikat antar-path. Ini perlu
 ## 7. Verifikasi pasca-inventaris
 
 Jumlah tabel `dokumen_sumber` KUB 1: 178. Jumlah kandidat `dokumen_ocr_field`: 56. Jumlah canonical Umat/KK/Peristiwa tidak diubah oleh inventaris dan pilot OCR ini. Seluruh hasil OCR tetap menunggu review.
+
+
+## 8. Pemetaan kandidat ke database (belum canonical)
+
+Skema migrasi 0006 menambahkan `dokumen_umat_match` dan `dokumen_peristiwa_proposal`. Hasil awal:
+- 15 kandidat hubungan dokumen–Umat: 11 PENDING dan 4 NEEDS_CONFIRMATION.
+- 14 proposal peristiwa: 7 PENDING dan 7 NEEDS_CONFIRMATION.
+- Proposal mencakup Baptis, Komuni Pertama, Krisma, Perkawinan Gerejani, dan Perkawinan Sipil.
+- Seluruh kandidat memakai foreign key ke Umat yang sudah ada; kandidat dengan konflik tanggal lahir/nama pasangan tidak disahkan.
+- Tidak ada INSERT/UPDATE/DELETE ke tabel canonical `umat`, `kk`, atau `peristiwa` pada tahap ini.
+
+Proposal ini adalah daftar kerja untuk reviewer. Setelah disetujui, proses promosi ke tabel canonical harus memakai transaksi, audit log, idempotency, dan validasi duplikasi.
