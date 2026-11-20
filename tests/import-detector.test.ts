@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { klasifikasiSheet, deteksiKolom, deteksiKolomDenganLLM } from '../src/import/detector.ts';
+import { klasifikasiSheet, deteksiKolom, deteksiKolomDenganLLM, konversiBarisKeKk } from '../src/import/detector.ts';
 import type { LLMRouter } from '../src/llm/router.ts';
 
 describe('import sheet classification safety', () => {
@@ -31,6 +31,10 @@ describe('import sheet classification safety', () => {
     }, 'kk');
     expect(kk.pemetaan.find((p) => p.header === 'ID KK')?.target).toBe('idKK');
     expect(kk.pemetaan.find((p) => p.header === 'Nomor KK')?.target).toBe('nomorKK');
+    const converted = konversiBarisKeKk(kk.baris.slice(1), kk.pemetaan, {
+      namaLingkungan: 'Uji', daftarKUB: [], tanggalAcuan: '31/12/2026',
+    }, 1);
+    expect(converted.kk[0].id).toBe('KK00001');
 
     const event = deteksiKolom({
       nama: 'BAPTIS',
