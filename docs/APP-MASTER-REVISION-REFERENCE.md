@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.12**
+- Versi dokumen: **1.13**
 - Tanggal: **20 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -649,3 +649,23 @@ Pemilik memutuskan fitur LLM/Gemini **dinonaktifkan sementara** karena belum dib
 - Rincian 16 kerentanan sebelumnya belum tersedia secara per-paket. Langkah audit baru akan menyediakan rincian yang diperlukan untuk menentukan patch aman.
 - Dua file tes dan 19 tes yang skipped pada run sebelumnya tetap menjadi batas cakupan sampai fixture privat diganti dengan fixture sintetis atau dijalankan dalam lingkungan terkontrol.
 - Tidak ada perubahan `main`, Production deployment, atau database Production.
+
+
+### v1.13 — 20 November 2026 — Optimasi jalur ekspor (menunggu backtest)
+
+**Perubahan source**
+- Commit `ca0eddd8169fd843724115322284eff44b1aff90`: generator workbook memakai DEFLATE level 1 untuk mengurangi beban kompresi CPU. Format ZIP tetap DEFLATE; verifikasi isi workbook dilakukan dengan membuka kembali hasil ZIP dan memeriksa XML/sheet melalui tes ekspor.
+- Commit `f24b96203c725d1a5524ff0d29aa7a08ab0242a6`: dua pemanggilan `patchTemplate` yang memakai input identik dengan fixture standar dihapus dari tes. Tes REKAP memakai hasil ekspor standar; tes status terlebih dahulu memastikan `terapkanStatus(UMAT, PERISTIWA, tanggalAcuan)` menghasilkan fixture yang identik sebelum menggunakan hasil standar.
+- Skenario ekspor kosong, pemetaan ID dengan celah, dan relasi ID KK tetap menghasilkan workbook masing-masing; assertion khususnya tidak dihapus.
+
+**Status backtest dan batas acceptance**
+- Commit terbaru yang memuat perubahan tes: `f24b96203c725d1a5524ff0d29aa7a08ab0242a6`.
+- Pemeriksaan combined commit status pada saat pencatatan hanya menampilkan Vercel berstatus `pending`; belum ada hasil workflow GitHub Actions yang dapat diverifikasi melalui konektor untuk commit ini.
+- Karena itu belum ada bukti build, lint, seluruh Vitest, durasi baru, atau perbandingan output workbook sebelum/sesudah kompresi. Tidak boleh menyatakan “0 regresi” atau menutup acceptance sampai workflow pada commit terbaru selesai dan hasilnya diperiksa.
+- Jika CI lulus, bandingkan durasi Vitest dengan baseline 383,33 detik dan pastikan seluruh tes ekspor tetap lulus. Jika gagal, perbaiki penyebabnya dan jalankan ulang sebelum penutupan.
+
+**Batas kendali**
+- Seluruh perubahan hanya pada `develop/production-readiness`.
+- `main`, Production deployment, dan Production DB tidak disentuh.
+- Tidak ada upgrade dependency dan tidak ada perubahan data.
+- Tahap optimasi ekspor: **implementasi selesai; acceptance tertahan menunggu CI/backtest pada commit terbaru**.
