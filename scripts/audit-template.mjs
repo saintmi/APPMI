@@ -1,6 +1,7 @@
 import JSZip from 'jszip';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 function decodeXml(value = '') {
   return value.replace(/&amp;/g, '&').replace(/&lt;/g, '<')
@@ -122,7 +123,7 @@ export async function auditWorkbook(input, expectedSheets = null) {
   return manifest;
 }
 
-if (import.meta.url === new URL(process.argv[1] ? 'file://' + path.resolve(process.argv[1]) : import.meta.url).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const inputPath = process.argv[2];
   const expectedArg = process.argv.find((arg) => arg.startsWith('--expected-sheets='));
   const expected = expectedArg ? Number(expectedArg.split('=')[1]) : null;
