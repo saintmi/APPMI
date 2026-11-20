@@ -27,6 +27,7 @@ export function validateSnapshot(value) {
     }
   }
   const lampiranIds = new Set();
+  let totalLampiranBytes = 0;
   for (const [entity, rows] of [['KK', value.kk], ['Umat', value.umat]]) {
     for (const owner of rows) {
       if (owner.lampiran !== undefined && !Array.isArray(owner.lampiran)) {
