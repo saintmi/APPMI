@@ -1,0 +1,123 @@
+# APPMI — Rencana Eksekusi Kelengkapan Database, OCR, dan Ekspor Excel
+
+Tanggal: 21 November 2026  
+Branch kerja: `develop/production-readiness`  
+Basis kode yang diaudit: `7ba27fc169f41095ec60e7ff35ef884370a510a7`
+
+## Sasaran tahap
+
+1. Mempertahankan seluruh data Umat/KK yang sudah diverifikasi petugas sebagai data canonical.
+2. Menginventarisasi dan memproses dokumen dari folder KUB 1–4 melalui OCR lokal, tanpa mengubah sumber asli.
+3. Merekam hasil OCR sebagai proposal per field dengan provenance dan review manusia.
+4. Menghubungkan dokumen/peristiwa ke Umat yang benar tanpa auto-match berbasis kemiripan nama saja.
+5. Menghasilkan workbook template dengan seluruh 17 sheet yang relevan terisi, relasi valid, formula dan komponen OOXML dipertahankan.
+
+## Kebijakan data yang tidak boleh dilanggar
+
+- Database yang sedang digunakan adalah sumber data paling mutakhir dan otoritatif.
+- Nilai non-kosong yang telah dimasukkan/dikoreksi petugas tidak boleh ditimpa oleh OCR atau workbook.
+- OCR boleh mengusulkan nilai untuk field kosong; petugas harus menyetujui sebelum commit.
+- Perbedaan antara database dan dokumen menjadi konflik `PERLU_KONFIRMASI`, bukan overwrite.
+- Jangan membuat fakta sakramental/event dari nama file, asumsi, atau OCR yang belum disetujui.
+- Simpan file asli dan audit setiap koreksi, persetujuan, penolakan, serta pengaitan ulang.
+- Dokumen identitas/gerejawi tidak dikirim ke LLM/cloud eksternal secara default. Jangan commit data pribadi mentah, OCR raw text, atau dump database ke repository.
+- Tidak mengubah `main`, deployment Production, atau database Production. Gunakan hanya branch Neon Development yang telah dikunci di dokumen master.
+
+## Inventaris metadata sumber (branch kerja)
+
+Berdasarkan pohon Git pada 21 November 2026: 789 berkas di bawah folder empat KUB, termasuk arsip RAR dan folder tambahan tak terklasifikasi.
+
+| Kategori | KUB 1 | KUB 2 | KUB 3 | KUB 4 | Total |
+|---|---:|---:|---:|---:|---:|
+| KK | 25 | 36 | 15 | 37 | 113 |
+| KTP | 40 | 67 | 28 | 42 | 177 |
+| Surat Baptis | 53 | 83 | 36 | 58 | 230 |
+| Surat Komuni | 15 | 18 | 15 | 29 | 77 |
+| Surat Krisma | 19 | 19 | 14 | 28 | 80 |
+| Surat Nikah Gereja | 17 | 13 | 10 | 13 | 53 |
+| Surat Nikah Sipil | 9 | 7 | 4 | 4 | 24 |
+| Surat Kematian | 0 | 1 | 0 | 1 | 2 |
+| RAR | 1 | 1 | 1 | 1 | 4 |
+| Tambahan/tidak terklasifikasi | 0 | 29 | 0 | 0 | 29 |
+
+Jumlah di atas berasal dari metadata path dan ekstensi Git, bukan hasil pembacaan isi dokumen atau jumlah umat. Dokumen multi-halaman/multi-orang tetap satu berkas sumber dan harus dibedakan dari jumlah rekaman orang/event.
+
+## Audit kondisi implementasi yang mendasari rencana
+
+- `src/ui/screens/Ekspor.tsx` memanggil `patchTemplate(buffer, st.umat, st.kk, settings)`; `st.peristiwa` belum dikirim ke exporter.
+- `src/export/template-patcher.ts` menulis DATA UMAT, DATA KK, dan sel inti REKAP LINGKUNGAN; belum ada pemetaan isi sheet peristiwa pada jalur ekspor ini.
+- Model `Peristiwa` generik pada `src/engine/types.ts` belum memiliki field typed per sheet dan FK eksplisit untuk kedua pasangan perkawinan.
+- `Lampiran` telah punya kategori dasar, status verifikasi, confidence, sumber, SHA-256 dan reviewer; tetapi OCR raw result/per-field provenance dan lifecycle dokumen multi-orang belum menjadi registry end-to-end.
+- `src/ocr/ocr-service.ts` merupakan parser KK, bukan adapter OCR tervalidasi untuk Baptis, Komuni, Krisma, Nikah Gereja dan Nikah Sipil.
+- Template diketahui memiliki 17 sheet dan tes manifest memetakan kategori impor, tetapi ini belum membuktikan semua field bisnis dan ekspor runtime telah benar.
+
+## Rencana kerja berurutan
+
+### A. Baseline dan pemetaan canonical
+1. Konfirmasi head branch, perubahan terkini, satu branch Neon Development, dan backup baseline.
+2. Petakan semua field Umat, KK, Peristiwa, dokumen, penyimpanan file, dan relasi backend API/DB.
+3. Bangun manifest template 17 sheet dari workbook binary yang benar-benar dipakai runtime. Manifest memuat nama sheet, header, kolom input vs formula, tabel, validation, named ranges, hidden LIST, kapasitas, relasi, drawing/chart, print areas dan SHA template.
+4. Audit semua ID stabil, duplicate IDs, orphan FKs, records dan kapasitas. Hasil dihitung dari Development, tanpa mencatat identitas personal dalam log publik.
+
+### B. Model domain dan registry dokumen
+1. Definisikan typed event sesuai tiap worksheet; identitas event diturunkan dari Umat canonical.
+2. Definisikan relasi pernikahan ke Umat A dan Umat B; satu dokumen dapat menunjuk dua orang.
+3. Buat document registry dengan ID stabil, file/storage reference, checksum, ukuran, MIME, kategori, KUB/path relatif, page count bila tersedia, status, dan audit lifecycle.
+4. Simpan OCR result per field: raw candidate, normalized candidate, confidence, source location/page, extraction version, source document ID, review decision dan reviewer.
+5. Simpan file asli di object storage privat dengan metadata lifecycle terpisah dari snapshot state kecil. Tangani arsip RAR di pipeline ingest lokal terisolasi; validasi path traversal, ukuran, jumlah file dan jenis file.
+
+### C. OCR kategori dan antrean review
+Adapter dipisah per kategori. Field hanya diambil bila tercetak dan terbaca:
+- Baptis: nama penerima, tanggal/tempat baptis, gereja/paroki, nomor register, orang tua/wali jika tercetak.
+- Komuni: nama penerima, tanggal/tempat/pelaksanaan, paroki/gereja, nomor register bila ada.
+- Krisma: nama penerima, tanggal/tempat, gereja/paroki, nama uskup/pelayan jika tercetak, nomor register bila ada.
+- Nikah Gereja: kedua pasangan, tanggal/tempat, gereja/paroki, nomor register, saksi/pelayan bila tercetak.
+- Nikah Sipil: kedua pasangan, tanggal/tempat pencatatan, instansi penerbit, nomor akta/register.
+- KK/KTP: identitas utama untuk matching dan melengkapi field Umat/KK; tidak menjadi sumber overwrite atas database.
+
+Setiap proposal menunjukkan preview, field, confidence dan sumber halaman. Low confidence atau konflik masuk antrean; tidak ada auto-approve dan tidak ada auto-link hanya dari nama.
+
+### D. Integrasi data dan UI
+1. Import batch satu KUB/kategori per job dengan resume/retry dan idempotency berdasarkan checksum.
+2. Deteksi duplikasi berdasarkan checksum, nomor dokumen, kandidat identitas dan relasi; jangan hapus sumber.
+3. Review petugas: Terima, Koreksi, Tolak, Perlu Konfirmasi, Link Umat, Link kedua pasangan.
+4. Saat approval, isi field canonical yang kosong saja; bila field canonical berisi nilai berbeda, buat conflict record.
+5. Buat event canonical hanya setelah dokumen/event disetujui dan tanggal benar-benar tercantum/terkonfirmasi.
+6. Uji persistensi lokal, API, DB Development, reload, audit trail dan sinkronisasi.
+
+### E. Ekspor Excel seluruh sheet
+1. Patcher menggunakan manifest workbook, bukan koordinat tebakan.
+2. Ekspor seluruh data Umat, KK dan event yang masuk ke sheet template: BAPTIS, DITERIMA MASUK, MUTASI, PINDAH AGAMA, KOMUNI PERTAMA, PERKAWINAN GEREJANI, PEMBUBARAN, PERMINYAKAN SUCI, KEMATIAN, SEMINARI BIARA, serta REKAP LINGKUNGAN, REKAP DETAIL dan DASHBOARD.
+3. PETUNJUK dan LIST dipertahankan sebagai sheet template; tidak ditimpa data bisnis kecuali manifest menyatakan input.
+4. Map semua kolom berdasarkan header dan kontrak bisnis; rumus tidak pernah ditimpa.
+5. Relasi event -> Umat dan KK serta kedua pasangan nikah divalidasi. Identitas diturunkan dari Umat canonical.
+6. Rekap aplikasi dan workbook memakai definisi canonical yang sama.
+7. Validasi kapasitas sebelum menulis. Jika kapasitas terlampaui, gagalkan ekspor dengan rincian sheet, jumlah data, dan kapasitas; jangan truncate.
+8. Pertahankan tables, autofilter, validation, defined names, styles, hidden LIST, drawing/chart, relasi OOXML, hyperlinks, protection dan print areas.
+
+### F. Backtest dan acceptance
+- Synthetic fixtures untuk semua 5 kategori surat, KK dan KTP; gunakan fixture yang disamarkan/sintetis.
+- Multi-person document, marriage two-party link, duplicate file, duplicate candidate, low confidence, wrong KUB, unknown category, corrupted image, oversized file dan interrupted batch.
+- DB-wins conflict tests: field kosong dapat diusulkan; field terisi tidak berubah; konflik tercatat.
+- OCR approval -> canonical DB -> export -> re-import/round-trip untuk seluruh sheet.
+- Zero duplicate canonical IDs; zero hidden orphan FKs; zero unreviewed OCR values in canonical facts.
+- Formula/sheet/table/relationship integrity dan buka workbook melalui Excel/LibreOffice tanpa repair warning.
+- Vitest penuh, TypeScript build, ESLint, CI dan backtest integritas pada commit SHA yang sama.
+- Tidak menutup blocker/menyatakan final acceptance bila ada tes wajib gagal atau belum dijalankan.
+
+## Urutan prioritas
+1. P0: baseline data + manifest workbook + FK + template hash.
+2. P1: typed event & marriage relation.
+3. P2: registry dokumen + object storage lifecycle + OCR local + provenance/review.
+4. P3: all-sheet Excel export.
+5. P4: UI batch, review, reconciliation dan export summary.
+6. P5: E2E, regression, security, backup/restore dan UAT.
+7. P6: full audit, penutupan blocker, sign-off. Deployment tetap di luar cakupan hingga otorisasi terpisah.
+
+## Definisi selesai utama
+- Semua berkas sumber diinventarisasi dan setiap file memiliki status pipeline (belum diproses, diproses, gagal, duplikat, perlu review, terverifikasi/ditolak).
+- Tidak ada nilai hasil OCR yang masuk ke database canonical tanpa persetujuan petugas.
+- Semua dokumen yang disetujui terhubung ke Umat yang benar atau tetap terlihat sebagai kasus yang memerlukan penyelesaian.
+- Seluruh 17 sheet diperiksa; seluruh sheet relevan terisi saat ada data sumber dan sheet template/non-input dipertahankan.
+- Workbook berisi semua data eligible dari DB, tidak ada truncation atau orphan FK tersembunyi.
+- Pengujian dan bukti final direkam pada SHA yang sama.
