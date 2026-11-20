@@ -1,0 +1,116 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const db = vi.hoisted(() => {
+  const sql = Object.assign(
+    vi.fn((parts: TemplateStringsArray, ...values: unknown[]) => ({ text: Array.from(parts).join('?'), values })),
+    { transaction: vi.fn(async (_queries: unknown[]) => undefined) },
+  );
+  return { sql, ensureSchema: vi.fn(async () => undefined) };
+});
+
+vi.mock('../api/_lib/db.js', () => db);
+vi.mock('../api/_lib/auth.js', () => ({
+  verifyToken: vi.fn(async () => ({ username: 'test-admin' })),
+  getBearerToken: vi.fn(() => 'synthetic-test-token'),
+}));
+vi.mock('../api/_lib/cors.js', () => ({
+  setCors: vi.fn(),
+  handleOptions: vi.fn(() => false),
+}));
+vi.mock('../api/_lib/mappers.js', () => ({}));
+
+import handler, { validateSnapshot } from '../api/state.js';
+
+function snapshot() {
+  return {
+    settings: null,
+    kk: [{ id: 'KK-1' }],
+    umat: [{ id: 'U-1', idKK: 'KK-1' }],
+    peristiwa: [{ id: 'E-1', idUmat: 'U-1' }],
+    riwayat: [],
+    audit: [{ id: 1, waktu: '2026-11-20 10:00:00', aksi: 'UBAH', entitas: 'Umat', idEntitas: 'U-1', sebelum: null, sesudah: { nama: 'Uji' } }],
+    penanda: [],
+    keputusanDuplikat: [],
+    indeksUndo: 0,
+  };
+}
+
+function responseMock() {
+  const res: Record<string, unknown> = {};
+  res.status = vi.fn(() => res);
+  res.json = vi.fn(() => res);
+  res.end = vi.fn(() => res);
+  res.setHeader = vi.fn(() => res);
+  return res as { status: ReturnType<typeof vi.fn>; json: ReturnType<typeof vi.fn>; end: ReturnType<typeof vi.fn>; setHeader: ReturnType<typeof vi.fn> };
+}
+
+describe('api/state snapshot validation', () => {
+  it('accepts a complete snapshot with nullable settings', () => {
+    expect(validateSnapshot(snapshot())).toBeNull();
+  });
+
+  it('rejects a partial snapshot before any destructive operation', () => {
+    const value = snapshot();
+    delete (value as Partial<typeof value>).riwayat;
+    expect(validateSnapshot(value)).toMatch(/snapshot parsial ditolak/);
+  });
+
+  it('rejects duplicate primary identifiers', () => {
+    const value = snapshot();
+    value.umat.push({ id: 'U-1', idKK: 'KK-1' });
+    expect(validateSnapshot(value)).toMatch(/ID duplikat/);
+  });
+
+  it('rejects orphan Umat-to-KK relationships', () => {
+    const value = snapshot();
+    value.umat[0].idKK = 'KK-MISSING';
+    expect(validateSnapshot(value)).toMatch(/Umat→KK/);
+  });
+
+  it('rejects orphan event-to-Umat relationships', () => {
+    const value = snapshot();
+    value.peristiwa[0].idUmat = 'U-MISSING';
+    expect(validateSnapshot(value)).toMatch(/record→Umat/);
+  });
+
+  it('rejects non-array collections and oversized payload collections', () => {
+    const malformed = snapshot() as unknown as Record<string, unknown>;
+    malformed.umat = {};
+    expect(validateSnapshot(malformed)).toMatch(/harus berupa array/);
+    const oversized = snapshot();
+    oversized.audit = Array.from({ length: 10001 }, (_, i) => ({ id: i }));
+    expect(validateSnapshot(oversized)).toMatch(/melebihi batas/);
+  });
+});
+
+describe('api/state PUT audit preservation', () => {
+  beforeEach(() => {
+    db.sql.mockClear();
+    db.sql.transaction.mockClear();
+    db.ensureSchema.mockClear();
+  });
+
+  it('rejects invalid snapshots without starting a transaction', async () => {
+    const res = responseMock();
+    await handler({ method: 'PUT', headers: {}, body: { data: { umat: [] } } } as never, res as never);
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(db.sql.transaction).not.toHaveBeenCalled();
+  });
+
+  it('never schedules deletion of audit_log and appends audit entries idempotently', async () => {
+    const res = responseMock();
+    await handler({ method: 'PUT', headers: {}, body: { data: snapshot() } } as never, res as never);
+    expect(db.sql.transaction).toHaveBeenCalledTimes(1);
+    const queries = db.sql.transaction.mock.calls[0][0] as Array<{ text: string }>;
+    expect(queries.some(query => /DELETE\\s+FROM\\s+audit_log/i.test(query.text))).toBe(false);
+    expect(queries.some(query => /INSERT INTO audit_log/i.test(query.text) && /WHERE NOT EXISTS/i.test(query.text))).toBe(true);
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
+  it('rejects unsupported methods before schema initialization', async () => {
+    const res = responseMock();
+    await handler({ method: 'PATCH', headers: {} } as never, res as never);
+    expect(res.status).toHaveBeenCalledWith(405);
+    expect(db.ensureSchema).not.toHaveBeenCalled();
+  });
+});
