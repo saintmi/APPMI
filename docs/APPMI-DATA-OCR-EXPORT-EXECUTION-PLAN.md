@@ -160,3 +160,8 @@ Untuk setiap batch, catat: jumlah file ditemukan, siap diproses, selesai dibaca,
 - Jumlah data canonical setelah batch tetap: Umat 314, KK 95, Peristiwa 2.001. Tidak ada data canonical yang diubah.
 - Registry baru berisi 4 dokumen dan 27 kandidat OCR; belum ada hasil yang disetujui petugas.
 - Batch ini adalah pilot operasional, bukan OCR massal. Tahap berikutnya adalah memperluas pembacaan ke dokumen lain KUB 1, kemudian KUB 2–4, sambil melanjutkan audit matching dan review.
+
+
+### Perluasan batch inventaris visual KUB 1
+
+Empat dokumen tambahan telah diperiksa secara visual dan diregistrasikan: satu Nikah Gereja, satu dokumen folder Krisma yang isi sebenarnya Nikah Gereja, satu KTP, dan satu KK multi-anggota. Akumulasi registry menjadi 8 dokumen, dengan 1 mismatch kategori. Kandidat field OCR tetap 27 dari empat dokumen pada batch pertama; empat dokumen tambahan belum dihitung sebagai OCR field selesai karena belum ada kandidat field yang disimpan. Seluruh dokumen masih menunggu review. Data canonical tetap 314 Umat, 95 KK, 2.001 Peristiwa.
