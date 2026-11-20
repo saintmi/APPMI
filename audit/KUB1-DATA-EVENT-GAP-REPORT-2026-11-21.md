@@ -1,0 +1,89 @@
+# LAPORAN GAP DATA PERISTIWA — KUB 1
+
+Tanggal pemeriksaan: 21 November 2026  
+Target database: Neon Development APPMI  
+Status: temuan awal berbasis inventaris metadata dan agregasi database; bukan final acceptance.
+
+## 1. Ruang lingkup dan batasan
+
+Folder KUB 1 memuat 178 berkas gambar dalam tujuh kategori:
+| Kategori folder | Berkas |
+|---|---:|
+| KK | 25 |
+| KTP | 40 |
+| Surat Baptis | 53 |
+| Surat Komuni | 15 |
+| Surat Krisma | 19 |
+| Surat Nikah Gereja | 17 |
+| Surat Nikah Sipil | 9 |
+| **Total gambar** | **178** |
+
+Di root folder juga terdapat satu arsip `KK.rar` (sekitar 59 MB) dan `desktop.ini`. Arsip RAR belum diekstrak dan belum dihitung sebagai dokumen unik. Karena itu 178 adalah jumlah file gambar langsung pada tujuh folder, bukan jumlah akhir seluruh halaman/arsip sumber.
+
+Semua 178 gambar sudah didaftarkan pada `dokumen_sumber` berdasarkan path, hash, ukuran, dan kategori folder. Inventaris metadata tidak berarti seluruh gambar sudah di-OCR.
+
+## 2. Status pemrosesan OCR
+
+| Status | Dokumen |
+|---|---:|
+| DISCOVERED — baru metadata | 166 |
+| NEEDS_REVIEW — telah dibaca/ditelaah | 9 |
+| CATEGORY_MISMATCH — isi berbeda dari folder | 3 |
+| **Total** | **178** |
+
+Kandidat OCR per field yang tersimpan: 56 field dari 6 dokumen yang sudah dibaca secara visual dan diekstrak field-nya. Beberapa dokumen lain sudah ditelaah visual untuk klasifikasi, tetapi belum diekstrak ke kandidat field. Semua hasil masih berstatus PENDING; belum ada yang disahkan menjadi data canonical.
+
+Temuan duplikasi hash: sedikitnya 5 kelompok hash duplikat antar-path. Ini perlu ditangani sebagai salinan/duplikasi sumber, bukan dihitung sebagai bukti peristiwa tambahan.
+
+## 3. Baseline database KUB 1
+
+- Umat: 78
+- Total baris peristiwa: 417
+- Baris peristiwa tanpa tanggal: 311
+- Baris peristiwa tanpa keterangan: 311
+
+## 4. Gap per jenis peristiwa
+
+| Jenis peristiwa | Baris | Tanggal kosong | Keterangan kosong |
+|---|---:|---:|---:|
+| Baptis | 78 | 32 | 32 |
+| Komuni Pertama | 78 | 59 | 59 |
+| Krisma | 78 | 58 | 58 |
+| Perkawinan Gerejani | 25 | 6 | 5 |
+| Kematian | 78 | 78 | 78 |
+| Perminyakan Suci | 78 | 78 | 78 |
+| Mutasi Keluar | 1 | 0 | 0 |
+| Pindah Alamat | 1 | 0 | 1 |
+| **Total** | **417** | **311** | **311** |
+
+### Interpretasi
+
+1. Baris Baptis, Komuni Pertama, Krisma, Kematian, dan Perminyakan Suci masing-masing berjumlah 78, sama dengan jumlah Umat KUB 1. Pola ini mengindikasikan baris peristiwa dapat berupa placeholder per Umat. Baris tanpa tanggal/keterangan tidak boleh dianggap sebagai bukti sakramen atau kejadian.
+2. Kematian dan Perminyakan Suci: seluruh 78 baris tidak memiliki tanggal maupun keterangan. Status ini harus diperlakukan sebagai belum ada data, bukan berarti semua Umat mengalami peristiwa tersebut.
+3. Komuni Pertama dan Krisma: mayoritas baris belum memiliki tanggal/keterangan. Dokumen sakramen yang berupa riwayat multi-sakramen perlu dipisahkan menjadi kandidat peristiwa masing-masing.
+4. Perkawinan Gerejani: 25 baris untuk 78 Umat. Perlu validasi pasangan, tanggal, dan apakah kedua pasangan sudah terhubung pada data Umat; tidak boleh menyimpulkan 53 Umat lainnya belum menikah hanya dari ketiadaan baris.
+5. Pindah Alamat: satu baris dengan tanggal tetapi keterangan kosong; perlu melengkapi alamat asal/tujuan dan KUB asal/tujuan.
+6. Tidak ditemukan baris KUB 1 untuk Diterima Masuk, Mutasi, Pindah Agama, atau Seminari Biara. Ketiadaan ini belum tentu gap karena bisa memang tidak ada peristiwa; perlu konfirmasi pengurus.
+
+## 5. Risiko integritas yang ditemukan
+
+- Ada berkas yang berada pada folder kategori yang tidak sesuai dengan isi visual.
+- Ada beberapa kelompok file dengan SHA-1 identik lintas nama/kategori; satu kelompok memiliki tiga path.
+- KK multi-anggota harus diurai per individu, bukan satu orang per berkas.
+- Pernikahan menghubungkan dua Umat; jangan simpan sebagai satu peristiwa satu orang tanpa relasi pasangan yang eksplisit.
+- Nama file bukan kunci identitas. Pencocokan harus menggunakan kombinasi nama, tanggal/tempat lahir, orang tua, NIK jika relevan, dan bukti dokumen.
+- OCR belum diverifikasi petugas. Jangan melakukan auto-update terhadap tabel `umat`, `kk`, atau `peristiwa`.
+
+## 6. Rekomendasi tindakan
+
+1. Ekstrak dan audit isi `KK.rar`, lalu deduplikasi berdasarkan SHA-256.
+2. Selesaikan OCR visual per dokumen untuk seluruh 178 gambar; tandai dokumen buram/tidak terbaca.
+3. Review manusia terhadap kandidat field sebelum canonical mapping.
+4. Bangun rekonsiliasi per Umat untuk Baptis, Komuni Pertama, Krisma, Perkawinan Gerejani, Kematian, dan Perminyakan Suci.
+5. Untuk pernikahan, validasi dua pihak dan tanggal sipil/gerejawi secara terpisah.
+6. Isi hanya peristiwa yang didukung dokumen atau konfirmasi resmi. Pertahankan status belum diketahui bila bukti belum ada.
+7. Setelah review, buat laporan gap final yang memisahkan: dokumen tidak tersedia, dokumen belum terbaca, dokumen tidak cocok, peristiwa belum terdata, dan peristiwa tidak berlaku/tidak pernah terjadi.
+
+## 7. Verifikasi pasca-inventaris
+
+Jumlah tabel `dokumen_sumber` KUB 1: 178. Jumlah kandidat `dokumen_ocr_field`: 56. Jumlah canonical Umat/KK/Peristiwa tidak diubah oleh inventaris dan pilot OCR ini. Seluruh hasil OCR tetap menunggu review.
