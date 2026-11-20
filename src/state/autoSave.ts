@@ -128,3 +128,12 @@ export async function muatAplikasi(): Promise<void> {
     sedangMuat = false;
   }
 }
+
+
+/** Dipanggil hanya setelah pengguna menyelesaikan rekonsiliasi dan remote CAS berhasil. */
+export function konflikPersistensiTerselesaikan() {
+  konflikTertahan = false;
+  gagalBerturut = 0;
+  useAplikasi.getState().tandaiStatus('tersimpan');
+  simpanSetelahTunda();
+}
