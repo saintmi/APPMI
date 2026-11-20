@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const db = vi.hoisted(() => {
   const sql = Object.assign(
     vi.fn((parts: TemplateStringsArray, ...values: unknown[]) => ({ text: Array.from(parts).join('?'), values })),
-    { transaction: vi.fn(async (_queries: unknown[]) => undefined) },
+    { transaction: vi.fn(async () => undefined) },
   );
   return { sql, ensureSchema: vi.fn(async () => undefined) };
 });
