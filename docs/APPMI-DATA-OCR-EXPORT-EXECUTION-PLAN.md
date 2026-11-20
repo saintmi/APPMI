@@ -177,3 +177,13 @@ Empat dokumen tambahan telah diperiksa secara visual dan diregistrasikan: satu N
 - Laporan gap peristiwa: `audit/KUB1-DATA-EVENT-GAP-REPORT-2026-11-21.md`.
 - Baseline KUB 1: 78 Umat, 417 baris peristiwa; 311 tanpa tanggal dan 311 tanpa keterangan. Gap rinci ada pada laporan audit.
 - **Batas penting:** inventaris metadata selesai; OCR penuh seluruh 178 gambar dan ekstraksi arsip RAR belum selesai. Jangan menyatakan KUB 1 lengkap sampai OCR, review, rekonsiliasi peristiwa, dan pemeriksaan arsip tuntas.
+
+
+### Batch OCR lanjutan setelah akses repository privat pulih
+
+- Fetch repository privat, branch kerja, dan file gambar biner telah diuji berhasil.
+- Batch visual baru membaca 5 Surat Baptis dan 4 KTP; 71 field kandidat baru disimpan.
+- Akumulasi: 178 file gambar terdaftar, 127 field OCR, 24 kandidat relasi dokumen–Umat, 21 proposal peristiwa.
+- Status pipeline: 161 DISCOVERED, 14 NEEDS_REVIEW, 3 CATEGORY_MISMATCH. Semua OCR dan proposal tetap PENDING/NEEDS_CONFIRMATION; tidak ada promosi otomatis ke canonical.
+- Gap database: 78 Umat, 417 peristiwa; 311 tanpa tanggal dan 311 tanpa keterangan. Rincian pada audit/KUB1-DATA-EVENT-GAP-REPORT-2026-11-21.md.
+- OCR penuh 178 gambar dan ekstraksi KK.rar belum selesai.
