@@ -25,6 +25,10 @@ export interface Rute {
   tab?: string;
 }
 
+function decodeSegment(value: string): string {
+  try { return decodeURIComponent(value); } catch { return value; }
+}
+
 export function parseRute(hash: string): Rute {
   const s = hash.replace(/^#/, '');
   const segs = s.split('/').filter(Boolean);
@@ -34,9 +38,9 @@ export function parseRute(hash: string): Rute {
   const rute: Rute = { layar: layarValid.includes(layar as RuteLayar) ? (layar as RuteLayar) : 'beranda' };
   if (rute.layar === 'umat' || rute.layar === 'kk') {
     rute.id = segs[1];
-    if (segs[2]) rute.tab = decodeURIComponent(segs[2]);
+    if (segs[2]) rute.tab = decodeSegment(segs[2]);
   } else if (rute.layar === 'peristiwa' || rute.layar === 'penanda') {
-    rute.jenis = segs[1] ? decodeURIComponent(segs[1]) : undefined;
+    rute.jenis = segs[1] ? decodeSegment(segs[1]) : undefined;
   }
   return rute;
 }
