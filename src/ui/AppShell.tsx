@@ -27,7 +27,6 @@ import Perubahan from './screens/Perubahan.tsx';
 import Penanda from './screens/Penanda.tsx';
 import Duplikat from './screens/Duplikat.tsx';
 import Impor from './screens/Impor.tsx';
-import LLM from './screens/LLM.tsx';
 import ModeTabel from './screens/ModeTabel.tsx';
 
 export default function AppShell() {
@@ -187,7 +186,6 @@ function layarDariRute(r: Rute, st: AplikasiState): ReactNode {
     case 'beranda': return <Home />;
     case 'pengaturan': return <Settings />;
     case 'cadangan': return <Cadangan st={st} />;
-    case 'llm': return <LLM />;
     case 'modetabel': return <ModeTabel />;
     case 'umat': return r.id ? <KartuUmat id={r.id} tab={r.tab} /> : <Umat />;
     case 'kk': return r.id ? <KartuKK id={r.id} /> : <Kk />;

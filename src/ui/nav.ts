@@ -65,7 +65,6 @@ export const MENU: MenuGrup[] = [
     items: [
       { label: 'Pengaturan', rute: { layar: 'pengaturan' } },
       { label: 'Cadangan & Pulihkan', rute: { layar: 'cadangan' } },
-      { label: 'LLM (Gemini)', rute: { layar: 'llm' } },
     ],
   },
 ];

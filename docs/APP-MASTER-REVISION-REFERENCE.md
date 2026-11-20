@@ -491,3 +491,46 @@ Seluruh pekerjaan berikutnya harus memperbarui dokumen kanonis ini. Dokumen lama
 7. Restore snapshot masih belum diuji.
 
 **Batas keamanan:** tidak ada perubahan pada `main`, Production deployment, atau Production DB. Tidak ada secret atau data pribadi yang ditambahkan ke repository.
+
+
+---
+
+## 20. Pembaruan eksekusi 20 November 2026 — v1.7
+
+### 20.1 Keputusan fitur LLM
+
+Pemilik memutuskan fitur LLM/Gemini **dinonaktifkan sementara** karena belum dibutuhkan. Untuk mengurangi risiko dan mempercepat revisi:
+- Hapus tautan LLM dari navigasi aplikasi.
+- Route lama `#/llm` tidak lagi membuka layar LLM dan diarahkan ke Beranda.
+- API `/api/llm` mengembalikan HTTP 410 dan tidak mengakses database atau provider.
+- Tidak ada konfigurasi `LLM_ENCRYPTION_KEY` yang perlu dipasang selama fitur tetap mati.
+- Kode pendukung LLM boleh tetap berada di repository sebagai kode nonaktif; tidak boleh dipanggil dari alur frontend aktif.
+- Pengaktifan kembali memerlukan keputusan pemilik dan audit safety terpisah.
+
+### 20.2 Migrasi skema Development
+
+- Migrasi `0001_runtime_schema_reconciliation` ditambahkan di `db/migrations/` dan runner `scripts/db-migrate.js` dibatasi ke target Development serta branch Neon `br-billowing-cherry-a11u5dsk`.
+- Perubahan yang diterapkan bersifat aditif: kolom `settings` yang hilang dari baseline repo dan tabel pendukung aplikasi ditambahkan dengan `IF NOT EXISTS`; tidak ada operasi penghapusan atau pengubahan isi data umat.
+- Tabel ledger `schema_migrations` dibuat dan penanda versi dicatat. Checksum akan diadopsi runner pada eksekusi selanjutnya.
+- Pemeriksaan pasca-migrasi: Umat 314, KK 95, Peristiwa 2.001, audit_log 2, emergency_backups 18. Tidak ada perubahan jumlah data dibanding audit sebelum migrasi.
+- Pemindahan penuh DDL dari `ensureSchema()` di jalur request masih menjadi pekerjaan tersisa; migrasi ini belum menyelesaikan seluruh runtime-DDL debt.
+
+### 20.3 Backtest dan status bukti
+
+- Run `44727918948` pada commit `8e643b7` berhasil: build, lint, dan tes lulus; 74 passed, 19 skipped. Skipped terutama mencakup fixture workbook/scan privat yang tidak tersedia di CI.
+- Run berikutnya `44734348868` pada commit `4e7f7e1` belum memiliki kesimpulan final ketika pembaruan ini dibuat. Run tersebut tidak boleh diklaim lulus.
+- Perubahan setelah commit itu memicu run baru; hanya hasil run pada commit terbaru yang dapat menjadi bukti acceptance branch saat ini.
+
+### 20.4 File dan commit
+
+- Migrasi/runner: `db/migrations/0001_runtime_schema_reconciliation.sql`, `scripts/db-migrate.js`, dan script `db:migrate` di `package.json`.
+- LLM hardening yang kini nonaktif: `api/llm.js`, `api/_lib/llm-crypto.js`, `src/llm/client.ts`, `src/llm/store.ts`, `src/llm/types.ts`, `src/ui/screens/LLM.tsx`, serta tes enkripsi.
+- Branch kerja tetap `develop/production-readiness`; Production, `main`, dan deployment Production tidak disentuh.
+- Status penerimaan: **berjalan, bukan final**. Lanjutkan ke audit/revisi fitur inti aplikasi dan backtest tanpa menunggu konfigurasi LLM.
+
+### 20.5 Risiko terbuka
+
+1. Jalur runtime `ensureSchema()` masih melakukan DDL pada request dan perlu diganti dengan preflight/migration gate.
+2. Migrasi belum mempunyai checksum final yang diverifikasi oleh runner di Development.
+3. CI run terbaru belum final; tes dengan fixtures privat tetap memerlukan data sintetis atau pemeriksaan terpisah.
+4. Snapshot Production belum diuji restore. Tidak ada perubahan Production selama fase ini.

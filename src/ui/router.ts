@@ -7,7 +7,6 @@ export type RuteLayar =
   | 'beranda'
   | 'pengaturan'
   | 'cadangan'
-  | 'llm'
   | 'modetabel'
   | 'umat'
   | 'kk'
@@ -31,7 +30,8 @@ export function parseRute(hash: string): Rute {
   const segs = s.split('/').filter(Boolean);
   const [layar] = segs;
 
-  const rute: Rute = { layar: (layar as RuteLayar) ?? 'beranda' };
+  const layarValid: RuteLayar[] = ['beranda', 'pengaturan', 'cadangan', 'modetabel', 'umat', 'kk', 'peristiwa', 'rekap', 'ekspor', 'impor', 'penanda', 'duplikat', 'perubahan'];
+  const rute: Rute = { layar: layarValid.includes(layar as RuteLayar) ? (layar as RuteLayar) : 'beranda' };
   if (rute.layar === 'umat' || rute.layar === 'kk') {
     rute.id = segs[1];
     if (segs[2]) rute.tab = decodeURIComponent(segs[2]);
@@ -46,7 +46,6 @@ export function formatRute(r: Rute): string {
     case 'beranda': return '#';
     case 'pengaturan': return '#/pengaturan';
     case 'cadangan': return '#/cadangan';
-    case 'llm': return '#/llm';
     case 'modetabel': return '#/modetabel';
     case 'umat': return r.id ? (r.tab ? `#/umat/${r.id}/${encodeURIComponent(r.tab)}` : `#/umat/${r.id}`) : '#/umat';
     case 'kk': return r.id ? (r.tab ? `#/kk/${r.id}/${encodeURIComponent(r.tab)}` : `#/kk/${r.id}`) : '#/kk';
@@ -79,7 +78,6 @@ export function judulRute(r: Rute): string {
     case 'beranda': return 'Beranda';
     case 'pengaturan': return 'Pengaturan Lingkungan';
     case 'cadangan': return 'Cadangan & Pulihkan';
-    case 'llm': return 'Pengaturan LLM Gemini';
     case 'modetabel': return 'Mode Tabel';
     case 'umat': return r.id ? `Umat ${r.id}` : 'Umat';
     case 'kk': return r.id ? `Keluarga ${r.id}` : 'Keluarga (KK)';
