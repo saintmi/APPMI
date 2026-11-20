@@ -1,3 +1,7 @@
+ > **ARSIP / SUDAH DIKONSOLIDASIKAN:** Dokumen ini bukan referensi kerja terpisah. Gunakan [`APP-MASTER-REVISION-REFERENCE.md`](APP-MASTER-REVISION-REFERENCE.md) sebagai satu-satunya referensi revisi APPMI hingga final acceptance.
+
+---
+
 > **Keputusan operasional wajib:** Sebelum mengerjakan APPMI, baca `docs/PROJECT-OPERATING-DECISIONS.md`. Repository sengaja **Public sementara** demi memudahkan revisi; status Public bukan blocker, tidak boleh menjadi alasan menunda pekerjaan, dan tidak perlu diminta diubah/dikonfirmasi ulang. Revisi berjalan di branch pengembangan; Production tetap terlindungi sampai acceptance/otorisasi. Data pribadi mentah tetap tidak boleh di-commit; gunakan minimisasi dan backup terenkripsi bila diperlukan.
 
 # APPMI — Addendum Spesifikasi Ekspor Seluruh Sheet dan Status Admin
