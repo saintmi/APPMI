@@ -165,3 +165,15 @@ Untuk setiap batch, catat: jumlah file ditemukan, siap diproses, selesai dibaca,
 ### Perluasan batch inventaris visual KUB 1
 
 Empat dokumen tambahan telah diperiksa secara visual dan diregistrasikan: satu Nikah Gereja, satu dokumen folder Krisma yang isi sebenarnya Nikah Gereja, satu KTP, dan satu KK multi-anggota. Akumulasi registry menjadi 8 dokumen, dengan 1 mismatch kategori. Kandidat field OCR tetap 27 dari empat dokumen pada batch pertama; empat dokumen tambahan belum dihitung sebagai OCR field selesai karena belum ada kandidat field yang disimpan. Seluruh dokumen masih menunggu review. Data canonical tetap 314 Umat, 95 KK, 2.001 Peristiwa.
+
+
+### Inventaris metadata KUB 1 dan proposal pemetaan — 21 November 2026
+
+- 178 gambar dari tujuh folder telah didaftarkan ke Neon Development: KK 25, KTP 40, Baptis 53, Komuni 15, Krisma 19, Nikah Gereja 17, Nikah Sipil 9.
+- Root folder juga memuat `KK.rar` ±59 MB yang belum diekstrak; inventaris 178 belum final sampai isi arsip diperiksa.
+- Registry: 166 DISCOVERED, 9 NEEDS_REVIEW, 3 CATEGORY_MISMATCH; ditemukan 5 kelompok hash duplikat.
+- OCR visual menghasilkan 56 kandidat field dari 7 dokumen. 15 kandidat pencocokan dokumen-ke-Umat dan 14 proposal peristiwa telah disimpan pada tabel review.
+- Migrasi 0006 menambah `dokumen_umat_match` dan `dokumen_peristiwa_proposal`. Semua proposal belum disahkan dan tidak mengubah tabel canonical.
+- Laporan gap peristiwa: `audit/KUB1-DATA-EVENT-GAP-REPORT-2026-11-21.md`.
+- Baseline KUB 1: 78 Umat, 417 baris peristiwa; 311 tanpa tanggal dan 311 tanpa keterangan. Gap rinci ada pada laporan audit.
+- **Batas penting:** inventaris metadata selesai; OCR penuh seluruh 178 gambar dan ekstraksi arsip RAR belum selesai. Jangan menyatakan KUB 1 lengkap sampai OCR, review, rekonsiliasi peristiwa, dan pemeriksaan arsip tuntas.
