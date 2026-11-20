@@ -1,3 +1,7 @@
+> **ARSIP / SUDAH DIKONSOLIDASIKAN:** Dokumen ini bukan referensi kerja terpisah. Gunakan [`APP-MASTER-REVISION-REFERENCE.md`](APP-MASTER-REVISION-REFERENCE.md) sebagai satu-satunya referensi revisi APPMI hingga final acceptance.
+
+---
+
 # APPMI — Keputusan Operasional Proyek (WAJIB DIBACA)
 
 Tanggal pencatatan: 20 November 2026  
