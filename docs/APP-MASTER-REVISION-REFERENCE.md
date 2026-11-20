@@ -694,3 +694,23 @@ Pemilik memutuskan fitur LLM/Gemini **dinonaktifkan sementara** karena belum dib
 - Tidak ada klaim peningkatan performa atau acceptance baru dari tahap ini.
 - Fokus pengembangan kembali ke revisi fungsional yang masih terbuka.
 - Branch kerja tetap `develop/production-readiness`; `main`, Production deployment, dan Production DB tidak disentuh.
+
+### v1.15 — 20 November 2026 — Persistensi lokal atomik
+
+**Temuan**
+- `src/state/persistence.ts` sebelumnya menulis snapshot IndexedDB melalui rangkaian `put`, `clear`, dan `bulkPut` terpisah tanpa satu transaksi yang mencakup seluruh object store.
+- Jika tab tertutup, kuota habis, atau salah satu operasi gagal di tengah rangkaian, penyimpanan lokal berpotensi berisi campuran koleksi lama dan baru. Ini berisiko terutama saat snapshot lokal dipakai sebagai cadangan setelah konflik sinkronisasi.
+
+**Perubahan**
+- Commit `cb88e4d279bafc58a058a61b21cf82ec63762a4e`: seluruh penulisan Settings, Umat, KK, Peristiwa, Riwayat, Audit, Penanda, dan Keputusan Duplikat dibungkus dalam satu transaksi Dexie read-write.
+- Commit `a101a408f561c6ddb3f6e09424edb74610c498eb`: menambahkan tes bahwa semua object store ditulis dalam satu transaksi dan kegagalan operasi diteruskan agar transaksi dapat dibatalkan.
+
+**Status verifikasi**
+- Source dan tes sudah tercatat pada branch `develop/production-readiness`.
+- Hasil Vitest, build TypeScript/production, dan ESLint untuk commit tes terbaru **belum diverifikasi**. Perubahan belum boleh dinyatakan bebas regresi atau diterima sebelum quality gates selesai.
+- Tes ini memverifikasi batas transaksi dan propagasi error; rollback fisik IndexedDB tetap bergantung pada semantik transaksi Dexie/browser dan perlu integration test di runtime.
+
+**Batas kendali**
+- Tidak ada perubahan remote persistence, API, schema, Neon, `main`, atau Production deployment.
+- Optimasi waktu ekspor tetap ditunda sesuai keputusan pemilik.
+- Langkah berikutnya: verifikasi quality gates pada commit terbaru; setelah lulus, lanjutkan penanganan konflik sinkronisasi dan audit P0.
