@@ -136,6 +136,15 @@ describe('api/state PUT audit preservation', () => {
     expect(res.status).toHaveBeenCalledWith(409);
   });
 
+  it('rejects oversized snapshots before starting a transaction', async () => {
+    const value = snapshot();
+    value.umat[0].nama = 'x'.repeat(4 * 1024 * 1024 + 1);
+    const res = responseMock();
+    await handler({ method: 'PUT', headers: { 'if-match': '0' }, body: { data: value } } as never, res as never);
+    expect(res.status).toHaveBeenCalledWith(413);
+    expect(db.sql.transaction).not.toHaveBeenCalled();
+  });
+
   it('requires a revision header for writes', async () => {
     const res = responseMock();
     await handler({ method: 'PUT', headers: {}, body: { data: snapshot() } } as never, res as never);
