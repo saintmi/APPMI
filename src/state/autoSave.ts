@@ -4,11 +4,10 @@
 // salinan darurat ke localStorage dan tunda ulang.
 // ============================================================================
 
-import { useAplikasi, snapshotDari, type AplikasiState } from './store.ts';
+import { useAplikasi, snapshotDari, type AplikasiState, type Snapshot } from './store.ts';
 import { persistensiDexie } from './persistence.ts';
 import { persistensiNeon, StateConflictError } from './remotePersistence.ts';
 import { toSerializable } from './snapshot-serialization.ts';
-import type { Snapshot } from './store.ts';
 import { isAuthenticated } from '../auth/auth.ts';
 
 export function persistensiAktif() {
