@@ -115,7 +115,7 @@ export default function KkScanEntry({ idKK, onSelesai }: KkScanEntryProps) {
       }
 
       await st.unggahLampiran('kk', targetId, file);
-      await persistensiAktif().simpan(snapshotDari(st));
+      await persistensiAktif().simpan(snapshotDari(useAplikasi.getState()));
       setPesan('Scan tersimpan dan data KK diperbarui.');
       onSelesai?.();
     } catch (err) {
@@ -135,9 +135,10 @@ export default function KkScanEntry({ idKK, onSelesai }: KkScanEntryProps) {
       lampiran: [],
     };
     st.tambahKk(baru);
-    const idBaru = st.kk.find(
+    const idBaru = useAplikasi.getState().kk.find(
       (k) => k.nomorKK === baru.nomorKK && k.namaKepalaKeluarga === baru.namaKepalaKeluarga,
-    )!.id;
+    )?.id;
+    if (!idBaru) throw new Error('KK baru tidak ditemukan setelah dibuat.');
     return idBaru;
   };
 
@@ -153,7 +154,7 @@ export default function KkScanEntry({ idKK, onSelesai }: KkScanEntryProps) {
         alamat: form.alamat.trim(),
         KUB: form.KUB,
       });
-      await persistensiAktif().simpan(snapshotDari(st));
+      await persistensiAktif().simpan(snapshotDari(useAplikasi.getState()));
       setPesan('Scan dan data digabung dengan KK yang sudah ada.');
       onSelesai?.();
     } catch (err) {
