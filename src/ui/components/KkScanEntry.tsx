@@ -151,6 +151,12 @@ export default function KkScanEntry({ idKK, onSelesai }: KkScanEntryProps) {
       alamat: form.alamat.trim(),
       KUB: form.KUB,
       lampiran: [],
+      fileSumber: file?.name,
+      namaFileScan: file?.name,
+      ...(ocrResult ? { confidenceOcr: ocrResult.confidence } : {}),
+      catatanVerifikasi: ocrResult
+        ? 'Hasil OCR menunggu verifikasi manual.'
+        : 'Data dimasukkan manual dari PDF; perlu verifikasi.',
     };
     st.tambahKk(baru);
     const idBaru = useAplikasi.getState().kk.find(
@@ -171,6 +177,12 @@ export default function KkScanEntry({ idKK, onSelesai }: KkScanEntryProps) {
         namaKepalaKeluarga: form.namaKepalaKeluarga.trim(),
         alamat: form.alamat.trim(),
         KUB: form.KUB,
+        fileSumber: file?.name,
+        namaFileScan: file?.name,
+        ...(ocrResult ? { confidenceOcr: ocrResult.confidence } : {}),
+        catatanVerifikasi: ocrResult
+          ? 'Hasil OCR menunggu verifikasi manual.'
+          : 'Data dimasukkan manual dari PDF; perlu verifikasi.',
       });
       await persistensiAktif().simpan(snapshotDari(useAplikasi.getState()));
       setPesan('Scan dan data digabung dengan KK yang sudah ada.');
