@@ -13,7 +13,13 @@ export default async function handler(req, res) {
     res.status(401).json({ error: 'Username atau password salah.' });
     return;
   }
-  const token = await createToken(String(username));
+  let token;
+  try {
+    token = await createToken(String(username), req);
+  } catch {
+    res.status(503).json({ error: 'Layanan sesi belum siap. Silakan coba kembali.' });
+    return;
+  }
   res.setHeader('Set-Cookie', buildAuthCookie(token));
   res.status(200).json({ username: String(username) });
 }
