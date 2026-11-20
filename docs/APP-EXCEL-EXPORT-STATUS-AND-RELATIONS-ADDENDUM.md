@@ -1,3 +1,5 @@
+> **Keputusan operasional wajib:** Sebelum mengerjakan APPMI, baca `docs/PROJECT-OPERATING-DECISIONS.md`. Repository sengaja **Public sementara** demi memudahkan revisi; status Public bukan blocker, tidak boleh menjadi alasan menunda pekerjaan, dan tidak perlu diminta diubah/dikonfirmasi ulang. Revisi berjalan di branch pengembangan; Production tetap terlindungi sampai acceptance/otorisasi. Data pribadi mentah tetap tidak boleh di-commit; gunakan minimisasi dan backup terenkripsi bila diperlukan.
+
 # APPMI — Addendum Spesifikasi Ekspor Seluruh Sheet dan Status Admin
 Tanggal: 20 November 2026
 Branch: develop/production-readiness
