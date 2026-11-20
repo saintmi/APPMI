@@ -1,0 +1,84 @@
+# KUB 2 — OCR, Rekonsiliasi, dan Gap Data Peristiwa
+Tanggal: 21 November 2026
+Branch kerja: develop/production-readiness
+Database: Neon Development branch br-billowing-cherry-a11u5dsk
+
+## 1. Inventaris sumber
+
+Inventaris GitHub menemukan 272 gambar/dokumen pada direktori KUB 2 dan satu arsip KK 33.193.142 byte (KKKUB2.rar). Arsip belum diekstrak. Dengan demikian jumlah entri sumber jika arsip dihitung adalah 273.
+
+| Folder | File |
+|---|---:|
+| KK | 36 |
+| KTP | 67 |
+| Surat Baptis | 83 |
+| Surat Kematian | 1 |
+| Surat Komuni | 18 |
+| Surat Krisma | 19 |
+| Surat Nikah Gereja | 13 |
+| Surat Nikah Sipil | 7 |
+| Folder tambahan `file` (belum diklasifikasi) | 28 |
+| **Total gambar/dokumen** | **272** |
+| Arsip KKKUB2.rar | 1 |
+
+Semua 272 gambar sudah dimasukkan ke registry `dokumen_sumber` KUB 2. Hash blob GitHub disimpan sebagai checksum sumber; ID registry dibuat unik per path agar file duplikat yang memiliki blob sama tidak bentrok. File di folder `file` diberi kategori `TIDAK_TERKLASIFIKASI`, bukan dipaksa masuk kategori berdasarkan nama. Sebagian file bernama Copy tampak sebagai kandidat duplikat dan perlu pemeriksaan hash/isi.
+
+## 2. OCR visual yang sudah dilakukan (pilot awal)
+
+Empat dokumen berhasil dibaca visual pada batch awal; dua dokumen lain memerlukan percobaan ulang karena image payload tidak dapat dirender. Hasil OCR yang dicatat:
+
+1. **Andreas Jodi Prayogo** — file berada pada folder Surat Baptis tetapi isi sebenarnya Sertifikat Komuni Pertama. Tanggal 10 Juni 2007, Gereja Katolik St. Martinus Lanud Balikpapan / Paroki St. Klemens I Sepinggan; pelayan RP Felix Sumardjono MSF. Nama cocok dengan master Umat UM00080. Proposal KOMUNI PERTAMA disimpan PENDING agar dicek terhadap canonical event.
+2. **Christian Hadiyanto** — satu lembar gabungan Kutipan Buku Permandian dan catatan Krisma. Baptis 10 Oktober 1971; Krisma 29 September 1991; Paroki St. Petrus & Paulus Balikpapan; nomor Buku II/745. Nama dan orang tua pada dokumen tercatat sebagai kandidat. Namun tanggal lahir dokumen 27 September 1971 berbeda dengan master Umat UM00103 (28 Agustus 1972). Karena DB-wins, dokumen NEEDS_REVIEW dan tidak dibuat relasi/event otomatis.
+3. **Leony Aurelia Joan Salem** — Sertifikat Komuni Pertama, 18 Juni 2017, Paroki St. Klemens I; pelayan P. Agustinus Doni Tupen MSF. Subjek anak belum ditemukan sebagai Umat canonical KUB 2, sehingga tidak dihubungkan ke Umat ayah hanya berdasarkan nama keluarga.
+4. **Antonius Ary Prasetyo dan Hanggana Raras Widiasakti** — Testimonium Matrimonii, perkawinan gerejani 21 Maret 2024 di St. Paulus Miki, Salatiga. Kedua nama cocok dengan master UM00087 dan UM00088. Event canonical UM00087 sudah mencatat tanggal dan pasangan yang sama. Proposal ditandai APPROVED; tidak dibuat event duplikat.
+
+Total kandidat field OCR yang tersimpan: 29. Kandidat relasi dokumen–Umat: 3. Proposal peristiwa: 2 (1 PENDING, 1 APPROVED). Semua field OCR tetap PENDING untuk review, kecuali status proposal perkawinan yang sudah direkonsiliasi dengan canonical.
+
+## 3. Status registry
+
+| Status | Jumlah |
+|---|---:|
+| DISCOVERED | 268 |
+| NEEDS_REVIEW | 3 |
+| CATEGORY_MISMATCH | 1 |
+| **Total** | **272** |
+
+Satu mismatch teridentifikasi: file Baptis Andreas Jodi Prayogo sebenarnya Sertifikat Komuni Pertama. Tiga dokumen sudah melalui OCR visual dan menunggu review identitas/field; satu proposal perkawinan telah disetujui setelah dibandingkan dengan canonical.
+
+## 4. Gap data canonical KUB 2
+
+Database memuat 109 Umat dan 576 baris Peristiwa.
+
+| Jenis peristiwa | Total | Tanggal kosong | Keterangan kosong |
+|---|---:|---:|---:|
+| Baptis | 107 | 54 | 62 |
+| Diterima Masuk | 1 | 1 | 1 |
+| Kematian | 107 | 106 | 106 |
+| Komuni Pertama | 107 | 87 | 89 |
+| Krisma | 107 | 78 | 83 |
+| Mutasi | 1 | 1 | 1 |
+| Perkawinan Gerejani | 37 | 6 | 8 |
+| Perminyakan Suci | 107 | 107 | 107 |
+| Pindah Agama | 1 | 1 | 1 |
+| Seminari/Biara | 1 | 1 | 1 |
+
+Kolom kosong adalah gap kelengkapan pencatatan, bukan bukti bahwa semua umat mengalami atau wajib mengalami setiap peristiwa. Kematian dan Perminyakan Suci khususnya harus diperlakukan sebagai peristiwa berbasis bukti, bukan diisi massal.
+
+## 5. Aturan rekonsiliasi
+
+- Tanggal peristiwa dengan pembacaan visual >80% dapat disetujui otomatis hanya jika identitas subjek/pasangan cocok dengan master.
+- Database Umat hasil OCR KK yang telah diverifikasi manual adalah sumber kebenaran identitas (DB-wins).
+- Konflik nama, tanggal/tempat lahir, orang tua, atau pasangan masuk NEEDS_REVIEW; tidak mengubah master Umat.
+- Tidak auto-link berdasarkan nama saja.
+- Tidak membuat event canonical ganda. Jika canonical sudah memuat event yang sama, proposal ditandai APPROVED sebagai rekonsiliasi tanpa insert baru.
+
+## 6. Pekerjaan tersisa untuk KUB 2
+
+- OCR visual 268 dokumen yang masih DISCOVERED.
+- Ekstraksi dan pemeriksaan arsip KKKUB2.rar (33 MB), sebagai sumber identitas utama yang sebelumnya sudah diverifikasi manual oleh pemilik data.
+- OCR dan klasifikasi 28 dokumen pada folder `file`, termasuk pengecekan salinan Copy/duplikat.
+- Memproses 67 KTP dan 36 KK untuk mendukung verifikasi identitas/relasi keluarga.
+- OCR 83 surat Baptis, 18 Komuni, 19 Krisma, 13 Nikah Gereja, 7 Nikah Sipil, dan 1 Surat Kematian.
+- Memeriksa semua proposal terhadap canonical event dan menyiapkan gap per Umat.
+
+**Status keseluruhan: KUB 2 baru inventarisasi lengkap dan pilot OCR; belum selesai.** Tidak ada identitas canonical yang diubah. Semua operasi dilakukan pada Neon Development, bukan Production.
