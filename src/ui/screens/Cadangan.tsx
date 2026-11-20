@@ -4,7 +4,10 @@
 
 import { useState } from 'react';
 import { snapshotDari, type AplikasiState } from '../../state/store.ts';
-import { persistensiAktif } from '../../state/autoSave.ts';
+import { konflikPersistensiTerselesaikan, persistensiAktif } from '../../state/autoSave.ts';
+import { persistensiDexie } from '../../state/persistence.ts';
+import { persistensiNeon, simpanSnapshotRekonsiliasi } from '../../state/remotePersistence.ts';
+import type { Snapshot } from '../../state/store.ts';
 import { useBackup } from '../../backup/backup';
 import type { KonfigurasiGit, VersiGit } from '../../backup/git';
 import Field from '../components/Field.tsx';
@@ -15,6 +18,92 @@ export default function Cadangan({ st }: { st: AplikasiState }) {
   const [sandi, setSandi] = useState('');
   const [versi, setVersi] = useState<VersiGit[]>([]);
   const [memuatVersi, setMemuatVersi] = useState(false);
+  const [snapshotLokal, setSnapshotLokal] = useState<Snapshot | null>(null);
+  const [snapshotServer, setSnapshotServer] = useState<Snapshot | null>(null);
+  const [revisionServer, setRevisionServer] = useState<number | null>(null);
+  const [memuatKonflik, setMemuatKonflik] = useState(false);
+
+  const periksaKonflik = async () => {
+    setMemuatKonflik(true);
+    try {
+      const [lokal, server] = await Promise.all([
+        persistensiDexie.muat(),
+        persistensiNeon.muatUntukRekonsiliasi(),
+      ]);
+      if (!lokal) throw new Error('Snapshot lokal tidak ditemukan; tidak aman melakukan rekonsiliasi.');
+      setSnapshotLokal(lokal);
+      setSnapshotServer(server.snapshot);
+      setRevisionServer(server.revision);
+      st.tampilkanPesan('Snapshot lokal dan server berhasil dibaca. Pilih secara eksplisit versi yang akan dipertahankan.', 'ok');
+    } catch (err) {
+      st.tampilkanPesan('Gagal membaca snapshot konflik: ' + (err instanceof Error ? err.message : String(err)), 'galat');
+    } finally {
+      setMemuatKonflik(false);
+    }
+  };
+
+  const unduhSnapshot = (snapshot: Snapshot, nama: string) => {
+    const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nama;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const gunakanServer = async () => {
+    if (!snapshotServer) return;
+    const ya = await st.mintaKonfirmasi({
+      judul: 'Gunakan snapshot server?',
+      pesan: 'Snapshot lokal aktif akan diganti dengan salinan server yang baru saja dibaca. Unduh snapshot lokal terlebih dahulu jika masih diperlukan.',
+      labelKonfirmasi: 'Gunakan versi server',
+      tone: 'berbahaya',
+    });
+    if (!ya) return;
+    try {
+      await persistensiDexie.simpan(snapshotServer);
+      st.muatDariSnapshot(snapshotServer);
+      konflikPersistensiTerselesaikan();
+      setSnapshotLokal(null);
+      setSnapshotServer(null);
+      setRevisionServer(null);
+      st.tampilkanPesan('Versi server dipulihkan ke perangkat. Sinkronisasi dilanjutkan.', 'ok');
+    } catch (err) {
+      st.tampilkanPesan('Gagal menerapkan snapshot server: ' + (err instanceof Error ? err.message : String(err)), 'galat');
+    }
+  };
+
+  const gunakanLokal = async () => {
+    if (!snapshotLokal || revisionServer === null) return;
+    const ya = await st.mintaKonfirmasi({
+      judul: 'Ganti snapshot server dengan versi lokal?',
+      pesan: 'Snapshot server akan diganti secara atomik melalui revision check. Jika server berubah lagi, operasi ditolak dan kedua snapshot harus dibaca ulang. Unduh snapshot server terlebih dahulu jika diperlukan.',
+      labelKonfirmasi: 'Ganti server dengan versi lokal',
+      tone: 'berbahaya',
+    });
+    if (!ya) return;
+    try {
+      await simpanSnapshotRekonsiliasi(snapshotLokal, revisionServer);
+      await persistensiDexie.simpan(snapshotLokal);
+      st.muatDariSnapshot(snapshotLokal);
+      konflikPersistensiTerselesaikan();
+      setSnapshotLokal(null);
+      setSnapshotServer(null);
+      setRevisionServer(null);
+      st.tampilkanPesan('Snapshot lokal berhasil disimpan ke server dengan revision check.', 'ok');
+    } catch (err) {
+      if (err instanceof Error && err.name === 'StateConflictError') {
+        setSnapshotServer(null);
+        setRevisionServer(null);
+        st.tampilkanPesan('Server berubah lagi saat rekonsiliasi. Muat ulang perbandingan sebelum memilih.', 'galat');
+      } else {
+        st.tampilkanPesan('Rekonsiliasi gagal: ' + (err instanceof Error ? err.message : String(err)), 'galat');
+      }
+    }
+  };
 
   const simpanManual = async () => {
     try {
@@ -135,6 +224,44 @@ export default function Cadangan({ st }: { st: AplikasiState }) {
             </button>
             <span className="muted">WebCrypto: {status.webCrypto ? 'ya' : 'tidak'}</span>
           </div>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card__header">
+          <div className="card__title">Rekonsiliasi Konflik Sinkronisasi</div>
+        </div>
+        <div className="card__body">
+          <p className="muted">
+            Jika sinkronisasi berhenti karena HTTP 409, baca kedua snapshot terlebih dahulu. Tidak ada penggabungan otomatis. Unduh salinan yang ingin dipertahankan sebelum memilih satu sumber.
+          </p>
+          <button className="btn btn--primary" onClick={periksaKonflik} disabled={memuatKonflik}>
+            {memuatKonflik ? 'Membaca snapshot…' : 'Baca Snapshot Lokal dan Server'}
+          </button>
+          {snapshotLokal && snapshotServer && revisionServer !== null && (
+            <>
+              <div className="grid-2" style={{ marginTop: 12 }}>
+                <div className="card">
+                  <b>Snapshot lokal</b>
+                  <div className="muted">Revision lokal tidak diketahui</div>
+                  <div>Umat: {snapshotLokal.umat.length} · KK: {snapshotLokal.kk.length}</div>
+                  <div>Peristiwa: {snapshotLokal.peristiwa.length} · Audit: {snapshotLokal.audit.length}</div>
+                  <button className="btn btn--ghost btn--sm" onClick={() => unduhSnapshot(snapshotLokal, 'appmi-snapshot-lokal-konflik.json')}>Unduh lokal</button>
+                </div>
+                <div className="card">
+                  <b>Snapshot server</b>
+                  <div className="muted">Revision server: {revisionServer}</div>
+                  <div>Umat: {snapshotServer.umat.length} · KK: {snapshotServer.kk.length}</div>
+                  <div>Peristiwa: {snapshotServer.peristiwa.length} · Audit: {snapshotServer.audit.length}</div>
+                  <button className="btn btn--ghost btn--sm" onClick={() => unduhSnapshot(snapshotServer, 'appmi-snapshot-server-konflik.json')}>Unduh server</button>
+                </div>
+              </div>
+              <div className="cluster" style={{ marginTop: 12, flexWrap: 'wrap' }}>
+                <button className="btn btn--ghost" onClick={gunakanServer}>Pertahankan versi server</button>
+                <button className="btn btn--danger" onClick={gunakanLokal}>Ganti server dengan versi lokal</button>
+              </div>
+            </>
+          )}
         </div>
       </div>
 
