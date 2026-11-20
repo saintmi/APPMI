@@ -78,11 +78,16 @@ export const persistensiNeon = {
   async simpan(s: Snapshot): Promise<void> {
     if (revision === null) throw new Error('Versi data belum dimuat. Muat ulang aplikasi sebelum menyimpan.');
     const expectedRevision = revision;
+    const payload = JSON.stringify({ data: toSerializable(s) });
+    const payloadBytes = new TextEncoder().encode(payload).byteLength;
+    if (payloadBytes > 4 * 1024 * 1024) {
+      throw new Error('Snapshot melebihi batas aman 4 MB. Kurangi ukuran/jumlah lampiran; salinan lokal tetap tersedia.');
+    }
     const res = await fetch('/api/state', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'If-Match': String(expectedRevision), ...authHeaders() },
       credentials: 'include',
-      body: JSON.stringify({ data: toSerializable(s) }),
+      body: payload,
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
