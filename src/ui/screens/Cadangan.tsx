@@ -10,7 +10,7 @@ import { persistensiNeon, simpanSnapshotRekonsiliasi, tetapkanRevisionRekonsilia
 import type { Snapshot } from '../../state/store.ts';
 import { useBackup } from '../../backup/backup';
 import { validateSnapshot } from '../../state/snapshot-validation.js';
-import { serializeSnapshot, deserializeSnapshot } from '../../state/snapshot-serialization.ts';
+import { serializeSnapshot, deserializeSnapshot, fromSerializable } from '../../state/snapshot-serialization.ts';
 import type { KonfigurasiGit, VersiGit } from '../../backup/git';
 import Field from '../components/Field.tsx';
 
@@ -29,6 +29,8 @@ export default function Cadangan({ st }: { st: AplikasiState }) {
   const [snapshotServer, setSnapshotServer] = useState<Snapshot | null>(null);
   const [revisionServer, setRevisionServer] = useState<number | null>(null);
   const [memuatKonflik, setMemuatKonflik] = useState(false);
+  const [cadanganDarurat, setCadanganDarurat] = useState<{ id: number; reason: string; createdAt: string; snapshot: Snapshot } | null>(null);
+  const [memuatDarurat, setMemuatDarurat] = useState(false);
 
   const periksaKonflik = async () => {
     setMemuatKonflik(true);
@@ -38,6 +40,10 @@ export default function Cadangan({ st }: { st: AplikasiState }) {
         persistensiNeon.muatUntukRekonsiliasi(),
       ]);
       if (!lokal) throw new Error('Snapshot lokal tidak ditemukan; tidak aman melakukan rekonsiliasi.');
+      const errorLokal = validateSnapshot(lokal);
+      if (errorLokal) throw new Error('Snapshot lokal tidak valid: ' + errorLokal);
+      const errorServer = validateSnapshot(server.snapshot);
+      if (errorServer) throw new Error('Snapshot server tidak valid: ' + errorServer);
       setSnapshotLokal(lokal);
       setSnapshotServer(server.snapshot);
       setRevisionServer(server.revision);
@@ -50,7 +56,7 @@ export default function Cadangan({ st }: { st: AplikasiState }) {
   };
 
   const unduhSnapshot = (snapshot: Snapshot, nama: string) => {
-    const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
+    const blob = new Blob([serializeSnapshot(snapshot)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -119,12 +125,74 @@ export default function Cadangan({ st }: { st: AplikasiState }) {
     }
   };
 
-  const simpanManual = async () => {
+  const muatCadanganDarurat = async () => {
+    setMemuatDarurat(true);
     try {
-      await persistensiAktif().simpan(snapshotDari(st));
-      st.tampilkanPesan('Cadangan manual disimpan ke IndexedDB.', 'ok');
+      const response = await fetch('/api/emergency', { credentials: 'include' });
+      if (response.status === 204) {
+        setCadanganDarurat(null);
+        st.tampilkanPesan('Tidak ada cadangan darurat pada server.', 'ok');
+        return;
+      }
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error || `Gagal membaca cadangan darurat (${response.status}).`);
+      }
+      const body = await response.json();
+      const snapshot = fromSerializable(body.data);
+      const validationError = validateSnapshot(snapshot);
+      if (validationError) throw new Error('Cadangan darurat ditolak: ' + validationError);
+      setCadanganDarurat({
+        id: Number(body.id),
+        reason: String(body.reason ?? 'gagal-simpan'),
+        createdAt: String(body.createdAt ?? ''),
+        snapshot,
+      });
+      st.tampilkanPesan('Cadangan darurat berhasil dibaca dan lolos validasi.', 'ok');
     } catch (err) {
-      st.tampilkanPesan('Gagal menyimpan cadangan: ' + (err instanceof Error ? err.message : String(err)), 'galat');
+      st.tampilkanPesan('Gagal membaca cadangan darurat: ' + (err instanceof Error ? err.message : String(err)), 'galat');
+    } finally {
+      setMemuatDarurat(false);
+    }
+  };
+
+  const salinDaruratKeLokal = async () => {
+    if (!cadanganDarurat) return;
+    const ya = await st.mintaKonfirmasi({
+      judul: 'Salin cadangan darurat ke perangkat?',
+      pesan: 'Snapshot darurat akan disimpan ke IndexedDB lokal saja. Server tidak ditimpa. Setelah itu, baca dan bandingkan snapshot lokal dan server pada panel rekonsiliasi.',
+      labelKonfirmasi: 'Salin ke IndexedDB',
+      tone: 'peringatan',
+    });
+    if (!ya) return;
+    try {
+      await persistensiDexie.simpan(cadanganDarurat.snapshot);
+      st.tampilkanPesan('Cadangan darurat disimpan ke IndexedDB lokal. Baca snapshot lokal dan server sebelum memilih versi pemulihan.', 'ok');
+    } catch (err) {
+      st.tampilkanPesan('Gagal menyalin cadangan darurat: ' + (err instanceof Error ? err.message : String(err)), 'galat');
+    }
+  };
+
+  const simpanManual = async () => {
+    const snapshot = snapshotDari(st);
+    try {
+      await persistensiDexie.simpan(snapshot);
+      if (persistensiAktif() !== persistensiDexie) {
+        try {
+          await persistensiNeon.simpan(snapshot);
+        } catch (err) {
+          st.tampilkanPesan('Cadangan lokal berhasil disimpan, tetapi sinkronisasi server gagal: ' + (err instanceof Error ? err.message : String(err)), 'galat');
+          return;
+        }
+      }
+      st.tampilkanPesan(
+        persistensiAktif() === persistensiDexie
+          ? 'Cadangan manual disimpan ke IndexedDB.'
+          : 'Cadangan manual disimpan ke IndexedDB dan server.',
+        'ok',
+      );
+    } catch (err) {
+      st.tampilkanPesan('Gagal menyimpan cadangan lokal: ' + (err instanceof Error ? err.message : String(err)), 'galat');
     }
   };
 
@@ -151,9 +219,17 @@ export default function Cadangan({ st }: { st: AplikasiState }) {
       const data: unknown = deserializeSnapshot(teks);
       const validationError = validateSnapshot(data);
       if (validationError) throw new Error('Cadangan ditolak: ' + validationError);
-      await persistensiAktif().simpan(data as Snapshot);
+      await persistensiDexie.simpan(data as Snapshot);
+      if (persistensiAktif() !== persistensiDexie) {
+        try {
+          await persistensiNeon.simpan(data as Snapshot);
+        } catch (err) {
+          st.tampilkanPesan('File cadangan berhasil disalin ke IndexedDB lokal, tetapi server belum diperbarui. Baca snapshot lokal dan server pada panel rekonsiliasi sebelum melanjutkan. (' + (err instanceof Error ? err.message : String(err)) + ')', 'galat');
+          return;
+        }
+      }
       st.muatDariSnapshot(data as Snapshot);
-      st.tampilkanPesan('Data pulih dari file cadangan.', 'ok');
+      st.tampilkanPesan('Data pulih dari file cadangan dan tersimpan pada penyimpanan aktif.', 'ok');
     } catch (err) {
       st.tampilkanPesan('Gagal memulihkan: ' + (err instanceof Error ? err.message : String(err)), 'galat');
     }
@@ -221,7 +297,7 @@ export default function Cadangan({ st }: { st: AplikasiState }) {
   return (
     <div className="page-card">
       <p className="lead">
-        Setiap perubahan data disimpan otomatis ke IndexedDB (browser laptop) dengan jeda 500 ms. Data tidak pernah keluar dari laptop kecuali Anda sendiri mengunduh cadangan atau mengaktifkan sinkron Git terenkripsi.
+        Perubahan data disimpan otomatis ke IndexedDB pada browser. Saat pengguna masuk, snapshot disinkronkan ke database Neon melalui API. Jika penyimpanan utama gagal, aplikasi dapat menyimpan cadangan darurat di server. Sinkron Git terenkripsi merupakan cadangan tambahan yang hanya berjalan jika diaktifkan.
       </p>
 
       <div className="card">
@@ -277,6 +353,30 @@ export default function Cadangan({ st }: { st: AplikasiState }) {
                 <button className="btn btn--danger" onClick={gunakanLokal}>Ganti server dengan versi lokal</button>
               </div>
             </>
+          )}
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card__header">
+          <div className="card__title">Cadangan Darurat di Server</div>
+        </div>
+        <div className="card__body">
+          <p className="muted">
+            Saat penyimpanan utama gagal, aplikasi mencoba menyimpan snapshot darurat. Baca dan validasi cadangan ini sebelum menyalinnya ke IndexedDB. Penyalinan tidak menimpa snapshot server.
+          </p>
+          <button className="btn btn--primary" onClick={muatCadanganDarurat} disabled={memuatDarurat}>
+            {memuatDarurat ? 'Membaca cadangan…' : 'Periksa Cadangan Darurat'}
+          </button>
+          {cadanganDarurat && (
+            <div style={{ marginTop: 12 }}>
+              <div className="muted">ID: {cadanganDarurat.id} · Alasan: {cadanganDarurat.reason} · Dibuat: {cadanganDarurat.createdAt || 'waktu tidak tersedia'}</div>
+              <div>Umat: {cadanganDarurat.snapshot.umat.length} · KK: {cadanganDarurat.snapshot.kk.length} · Peristiwa: {cadanganDarurat.snapshot.peristiwa.length}</div>
+              <div className="cluster" style={{ marginTop: 10, flexWrap: 'wrap' }}>
+                <button className="btn btn--ghost" onClick={() => unduhSnapshot(cadanganDarurat.snapshot, 'appmi-cadangan-darurat.json')}>Unduh cadangan darurat</button>
+                <button className="btn btn--primary" onClick={salinDaruratKeLokal}>Salin ke IndexedDB untuk rekonsiliasi</button>
+              </div>
+            </div>
           )}
         </div>
       </div>
