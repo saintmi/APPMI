@@ -54,7 +54,10 @@ function fromSerializable(raw: unknown): Snapshot {
 export const persistensiNeon = {
   async muat(): Promise<Snapshot | null> {
     const res = await fetch('/api/state', { headers: authHeaders(), credentials: 'include' });
-    if (res.status === 204 || res.status === 404) {\n      revision = readRevision(res) ?? 0;\n      return null;\n    }
+    if (res.status === 204 || res.status === 404) {
+      revision = readRevision(res) ?? 0;
+      return null;
+    }
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || `Gagal memuat data backend (${res.status}).`);
