@@ -16,9 +16,7 @@ import Field from '../components/Field.tsx';
 
 
 function fingerprintSnapshot(snapshot: Snapshot): string {
-  return JSON.stringify(snapshot, (_key, value: unknown) =>
-    value instanceof ArrayBuffer ? { __arrayBuffer: Array.from(new Uint8Array(value)) } : value,
-  );
+  return serializeSnapshot(snapshot);
 }
 
 export default function Cadangan({ st }: { st: AplikasiState }) {
