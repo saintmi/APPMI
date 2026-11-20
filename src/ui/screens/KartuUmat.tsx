@@ -2,7 +2,7 @@
 // Kartu Umat — halaman detail satu umat, rute #/umat/:id (Fase 8 §4.9)
 // ============================================================================
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useAplikasi, snapshotDari, umatDenganStatus, penandaDariState } from '../../state/store.ts';
 import { persistensiAktif } from '../../state/autoSave.ts';
 import { gotoRute } from '../router.ts';
@@ -16,13 +16,11 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
   const umat = umatDenganStatus(st);
   const u = umat.find((x) => x.id === id);
   const [edit, setEdit] = useState<{ bagian: string | null; data: Partial<Umat> | null }>({ bagian: null, data: null });
-  const [tindakLanjut, setTindakLanjut] = useState(tab === 'tindaklanjut');
+  const [tindakLanjutState, setTindakLanjutState] = useState({ tab, value: tab === 'tindaklanjut' });
+  const tindakLanjut = tindakLanjutState.tab === tab ? tindakLanjutState.value : tab === 'tindaklanjut';
   const [editPeristiwaId, setEditPeristiwaId] = useState<string | null>(null);
   const [editPeristiwaTanggal, setEditPeristiwaTanggal] = useState('');
 
-  useEffect(() => {
-    setTindakLanjut(tab === 'tindaklanjut');
-  }, [tab]);
 
   if (!u) {
     return (
@@ -120,7 +118,7 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
           </div>
         </div>
         <div className="cluster" style={{ gap: 6 }}>
-          <button className={tindakLanjut ? 'btn btn--primary' : 'btn btn--ghost'} onClick={() => setTindakLanjut((v) => !v)}>
+          <button className={tindakLanjut ? 'btn btn--primary' : 'btn btn--ghost'} onClick={() => setTindakLanjutState({ tab, value: !tindakLanjut })}>
             Tindak Lanjut
           </button>
           <button className="btn btn--primary" onClick={() => setEdit({ bagian: 'identitas', data: { nama: u.nama, jenisKelamin: u.jenisKelamin, tanggalLahir: u.tanggalLahir, agama: u.agama, alamat: u.alamat } })}>
