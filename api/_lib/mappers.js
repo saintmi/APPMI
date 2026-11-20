@@ -130,5 +130,13 @@ export function rowToLampiran(r) {
     idDrive: r.id_drive ?? undefined,
     diunggahPada: r.diunggah_pada,
     data: r.data_base64 ? { __type: 'ArrayBuffer', data: r.data_base64 } : undefined,
+    kategoriDokumen: r.kategori_dokumen ?? 'LAINNYA',
+    statusVerifikasi: r.status_verifikasi ?? 'MENUNGGU',
+    confidenceOcr: r.confidence_ocr == null ? undefined : Number(r.confidence_ocr),
+    sumberData: r.sumber_data ?? 'UNGGAH',
+    sha256: r.sha256 ?? undefined,
+    catatanVerifikasi: r.catatan_verifikasi ?? undefined,
+    diverifikasiOleh: r.diverifikasi_oleh ?? undefined,
+    diverifikasiPada: r.diverifikasi_pada ?? undefined,
   };
 }
