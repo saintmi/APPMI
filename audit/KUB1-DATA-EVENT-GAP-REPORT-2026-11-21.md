@@ -99,3 +99,28 @@ Skema migrasi 0006 menambahkan `dokumen_umat_match` dan `dokumen_peristiwa_propo
 - Tidak ada INSERT/UPDATE/DELETE ke tabel canonical `umat`, `kk`, atau `peristiwa` pada tahap ini.
 
 Proposal ini adalah daftar kerja untuk reviewer. Setelah disetujui, proses promosi ke tabel canonical harus memakai transaksi, audit log, idempotency, dan validasi duplikasi.
+
+
+## 9. Addendum batch OCR berikutnya — setelah repository privat
+
+Setelah akses repository privat dipulihkan, dilakukan OCR visual tambahan pada 9 gambar KUB 1:
+- 5 surat Baptis (dua anak keluarga yang sama, seorang ibu, seorang umat dewasa, dan seorang anak dari keluarga lain);
+- 4 KTP (dua orang dewasa dan dua anggota keluarga).
+
+Hasil tambahan:
+- 71 kandidat field baru tersimpan (53 dari 5 surat Baptis dan 18 dari 4 KTP).
+- Akumulasi kandidat field OCR: 127.
+- Akumulasi kandidat hubungan dokumen–Umat: 24 (17 PENDING, 7 NEEDS_CONFIRMATION).
+- Proposal peristiwa tetap 21 (10 PENDING, 11 NEEDS_CONFIRMATION).
+- Total dokumen terdaftar tetap 178; status pipeline: 161 DISCOVERED, 14 NEEDS_REVIEW, 3 CATEGORY_MISMATCH.
+- Data canonical tetap 78 Umat dan 417 baris Peristiwa; tidak ada perubahan canonical.
+
+**Temuan rekonsiliasi baru**
+- Dua surat Baptis anak keluarga yang sama cocok dengan tanggal lahir dan nama Umat yang sudah ada.
+- Surat Baptis ibu memuat nama lengkap lebih panjang dari nama canonical, sehingga perlu review.
+- Surat Baptis umat dewasa memiliki perbedaan tempat lahir antara surat dan database; perlu konfirmasi sebelum mengesahkan.
+- KTP pasangan dan anggota keluarga cocok dengan data Umat berdasarkan nama dan tanggal lahir; hubungan keluarga tetap perlu review.
+- KTP dipakai sebagai bukti identitas pendukung, bukan sebagai bukti peristiwa sakramen.
+
+**Batas OCR**
+Batch ini tidak berarti seluruh 178 gambar selesai OCR. 161 dokumen masih berstatus DISCOVERED dan tiga mismatch belum dituntaskan. Arsip RAR juga belum diekstrak.
