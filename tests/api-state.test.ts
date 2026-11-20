@@ -78,7 +78,7 @@ describe('api/state snapshot validation', () => {
     malformed.umat = {};
     expect(validateSnapshot(malformed)).toMatch(/harus berupa array/);
     const oversized = snapshot();
-    oversized.audit = Array.from({ length: 10001 }, (_, i) => ({ id: i }));
+    oversized.audit = Array.from({ length: 10001 }, () => ({ ...snapshot().audit[0] }));
     expect(validateSnapshot(oversized)).toMatch(/melebihi batas/);
   });
 });
@@ -102,7 +102,7 @@ describe('api/state PUT audit preservation', () => {
     await handler({ method: 'PUT', headers: {}, body: { data: snapshot() } } as never, res as never);
     expect(db.sql.transaction).toHaveBeenCalledTimes(1);
     const queries = db.sql.transaction.mock.calls[0][0] as Array<{ text: string }>;
-    expect(queries.some(query => /DELETE\\s+FROM\\s+audit_log/i.test(query.text))).toBe(false);
+    expect(queries.some(query => /DELETE\s+FROM\s+audit_log/i.test(query.text))).toBe(false);
     expect(queries.some(query => /INSERT INTO audit_log/i.test(query.text) && /WHERE NOT EXISTS/i.test(query.text))).toBe(true);
     expect(res.status).toHaveBeenCalledWith(200);
   });
