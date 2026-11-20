@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.15**
+- Versi dokumen: **1.16**
 - Tanggal: **21 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -1035,3 +1035,42 @@ Status file, status OCR, status review, dan status relasi canonical jangan digab
 #### Catatan perubahan keputusan metode OCR
 
 Instruksi pemilik aplikasi tanggal 21 November 2026: kualitas OCR internal APPMI tidak memadai untuk pekerjaan ini; pembacaan visual ChatGPT menjadi metode OCR utama yang diminta. Pelaksanaan dilakukan bertahap dengan hasil OCR sebagai proposal yang dapat diverifikasi. Batasan alat, kualitas scan, atau volume yang belum diproses harus dicatat secara eksplisit; jangan mengklaim pekerjaan massal selesai bila belum benar-benar dilakukan.
+
+
+## Catatan revisi 1.16 — 21 November 2026
+### Batch OCR pilot KUB 1 dan registry OCR Development
+
+**Perubahan skema**
+- Menambahkan migrasi `db/migrations/0005_source_document_registry_ocr_fields.sql`.
+- Migrasi diterapkan pada Neon Development `appmi-development-2026-11-20` saja.
+- Registry `dokumen_sumber` memisahkan file sumber dari relasi ke Umat, sehingga dokumen belum teridentifikasi tidak dipaksa ditautkan.
+- `dokumen_ocr_field` menyimpan kandidat per field, nilai mentah/normalisasi, halaman, confidence (opsional), dan status review.
+- SHA-256 migration yang dicatat: `5ce851c4d34f50296a528f6ee58051f888d5851fd185f06321cce6e9c72436e9`.
+- Commit migration: `8f1ad66dea5b3c0ca430c4cafeddc753dd5b9b62`.
+
+**Hasil batch visual OCR pertama**
+- KUB 1: 4 dokumen dibaca secara visual.
+- Kandidat OCR tersimpan: 27 field.
+- Status seluruh 4 dokumen: `NEEDS_REVIEW`; seluruh field: `PENDING`.
+- Sampel mencakup Baptis, Komuni Pertama, Krisma, dan Nikah Sipil.
+- Ditemukan mismatch antara nama file dan identitas tercetak pada satu sampel Krisma; dokumen sengaja tidak ditautkan ke Umat.
+- Tidak ada kandidat yang disetujui otomatis dan tidak ada nilai OCR yang dimasukkan ke `umat`, `kk`, atau `peristiwa`.
+
+**Pemeriksaan pasca-batch pada Neon Development**
+| Tabel | Jumlah |
+|---|---:|
+| umat | 314 |
+| kk | 95 |
+| peristiwa | 2.001 |
+| lampiran | 0 |
+| dokumen_sumber | 4 |
+| dokumen_ocr_field | 27 |
+
+Jumlah Umat/KK/Peristiwa tetap sama dengan baseline sebelum batch; ini memastikan pilot tidak mengubah data canonical. `lampiran` tetap kosong karena registry sumber dan kandidat OCR kini dicatat pada tabel khusus dan belum ada review petugas.
+
+**Status**
+- Migrasi 0005: diterapkan dan terverifikasi pada Development.
+- OCR pilot 4 dokumen: selesai dibaca, belum diverifikasi.
+- Pengisian canonical database dari batch ini: belum dilakukan, menunggu review.
+- OCR massal KUB 1–4: masih berjalan; belum selesai.
+- Perluasan kategori dan batch selanjutnya: belum selesai.
