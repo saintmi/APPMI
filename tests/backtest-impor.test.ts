@@ -7,7 +7,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import JSZip from 'jszip';
 import fs from 'node:fs';
 import path from 'node:path';
-import { deteksiKolomDenganLLM, konversiBarisKeUmat, konversiBarisKeKk, type DeteksiHasil } from '../src/import/detector.ts';
+import { deteksiKolomDenganLLM, konversiBarisKeUmat, konversiBarisKeKk, konversiBarisKePeristiwa, sheetKeJenisPeristiwa, type DeteksiHasil } from '../src/import/detector.ts';
 import type { Umat } from '../src/engine/types.ts';
 
 const FILE_OUTPUT = path.resolve('docs/output_statistik_2026_final.xlsx');
@@ -256,6 +256,13 @@ describe('Backtest — sheet peristiwa tersedia', () => {
         return;
       }
       const det = await deteksiKolomDenganLLM(sheet, 'peristiwa', null, SETTINGS);
+      expect(det.barisHeader).toBeGreaterThan(0);
+      expect(det.jumlahData).toBeGreaterThan(0);
+      expect(det.pemetaan.map((p) => p.target)).toContain('idUmat');
+      const kind = sheetKeJenisPeristiwa(sn);
+      expect(kind).toBeTruthy();
+      const converted = konversiBarisKePeristiwa(sheet.baris.slice(det.barisHeader), det.pemetaan, kind!, SETTINGS, 1);
+      expect(converted.peristiwa.length).toBeGreaterThan(0);
       console.log(`${sn}: header=${det.barisHeader}, data=${det.jumlahData}, kolom=${det.pemetaan.map((p) => p.header).join(', ')}`);
     });
   }
