@@ -79,7 +79,7 @@ describe('shared snapshot restore validation', () => {
 
     const duplicate = validSnapshot();
     duplicate.kk[0].lampiran = [{ id: 'L-1', nama: 'a.pdf', tipe: 'application/pdf', sumber: 'lokal', ukuran: 10, data: new ArrayBuffer(10) }];
-    duplicate.umat[0].lampiran = [{ id: 'L-1', nama: 'b.pdf', tipe: 'application/pdf', sumber: 'lokal', data: new ArrayBuffer(10) }];
+    duplicate.umat[0].lampiran = [{ id: 'L-1', nama: 'b.pdf', tipe: 'application/pdf', sumber: 'lokal', ukuran: 10, data: new ArrayBuffer(10) }];
     expect(validateSnapshot(duplicate)).toMatch(/ID lampiran duplikat/);
   });
 });
