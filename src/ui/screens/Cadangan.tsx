@@ -87,8 +87,10 @@ export default function Cadangan({ st }: { st: AplikasiState }) {
     });
     if (!ya) return;
     try {
-      await simpanSnapshotRekonsiliasi(snapshotLokal, revisionServer);
+      // Preserve the selected local recovery copy first. If remote CAS fails,
+      // the user's chosen data remains durable locally for another reconciliation attempt.
       await persistensiDexie.simpan(snapshotLokal);
+      await simpanSnapshotRekonsiliasi(snapshotLokal, revisionServer);
       st.muatDariSnapshot(snapshotLokal);
       konflikPersistensiTerselesaikan();
       setSnapshotLokal(null);
