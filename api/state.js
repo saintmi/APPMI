@@ -86,6 +86,11 @@ export default async function handler(req, res) {
   if (req.method === 'PUT') {
     const body = req.body || {};
     const value = body.data ?? body;
+    const payloadBytes = Buffer.byteLength(JSON.stringify(value ?? null), 'utf8');
+    if (payloadBytes > 4 * 1024 * 1024) {
+      res.status(413).json({ error: 'Snapshot melebihi batas aman 4 MB. Kurangi ukuran/jumlah lampiran.' });
+      return;
+    }
     const rawRevision = req.headers?.['if-match'] ?? req.headers?.['If-Match'];
     const expectedRevision = typeof rawRevision === 'string' ? Number(rawRevision.replace(/^"|"$/g, '')) : Number.NaN;
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
