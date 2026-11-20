@@ -150,7 +150,7 @@ export default async function handler(req, res) {
           WHERE app_meta.key = 'state_revision' AND current.revision = ${expectedRevision}
           RETURNING app_meta.value
         )
-        SELECT CASE WHEN EXISTS (SELECT 1 FROM updated) THEN 1 ELSE 1 / 0 END`);
+        SELECT 1 / CASE WHEN EXISTS (SELECT 1 FROM updated) THEN 1 ELSE 0 END`);
       queries.push(sql`DELETE FROM lampiran`);
       queries.push(sql`DELETE FROM keputusan_duplikat`);
       queries.push(sql`DELETE FROM penanda`);
