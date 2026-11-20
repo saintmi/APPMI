@@ -1,34 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import dotenv from 'dotenv';
-
-dotenv.config();
-
-const envPath = join(process.cwd(), '.env');
-const googleKeys: Record<string, string> = {};
-try {
-  const envText = readFileSync(envPath, 'utf-8');
-  for (const line of envText.split(/\r?\n/)) {
-    const m = line.match(/^(GOOGLE_API_KEY_\d+)=(.+)$/);
-    if (m) googleKeys[m[1]] = m[2].replace(/^"|"$/g, '');
-  }
-} catch {
-  // .env tidak ada atau tidak bisa dibaca — kunci harus dimasukkan via UI
-}
-
-const defineEnv: Record<string, string> = {};
-let idx = 0;
-for (const [key, val] of Object.entries(googleKeys).sort()) {
-  defineEnv[`import.meta.env.VITE_${key}`] = JSON.stringify(val);
-  defineEnv[`import.meta.env.${key}`] = JSON.stringify(val);
-  idx += 1;
-}
-defineEnv['import.meta.env.VITE_GOOGLE_KEY_COUNT'] = JSON.stringify(String(idx));
-defineEnv['import.meta.env.GOOGLE_KEY_COUNT'] = JSON.stringify(String(idx));
-
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
@@ -146,7 +118,6 @@ export default defineConfig({
       '@generated': new URL('./src/generated', import.meta.url).pathname,
     },
   },
-  define: defineEnv,
   test: {
     environment: 'node',
     globals: false,
