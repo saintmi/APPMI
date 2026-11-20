@@ -45,7 +45,7 @@ export function validateSnapshot(value) {
           return 'Metadata lampiran ' + attachment.id + ' tidak lengkap.';
         }
         const ukuranLampiran = Number(attachment.ukuran ?? 0);
-        if (!Number.isFinite(ukuranLampiran) || ukuranLampiran < 0 || ukuranLampiran > 2 * 1024 * 1024) return 'Ukuran setiap lampiran tidak boleh melebihi 2 MB.';
+        if (!Number.isSafeInteger(ukuranLampiran) || ukuranLampiran <= 0 || ukuranLampiran > 2 * 1024 * 1024) return 'Ukuran setiap lampiran harus lebih dari 0 dan tidak boleh melebihi 2 MB.';
         totalLampiranBytes += ukuranLampiran;
         if (totalLampiranBytes > 2.5 * 1024 * 1024) return 'Total lampiran snapshot melebihi batas aman 2,5 MB.';
         if (attachment.kategoriDokumen != null && !['KTP', 'KK', 'KARTU_BAPTIS', 'KOMUNI_PERTAMA', 'KRISMA', 'PERKAWINAN', 'LAINNYA'].includes(attachment.kategoriDokumen)) return 'Kategori dokumen lampiran tidak valid.';
