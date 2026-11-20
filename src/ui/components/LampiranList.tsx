@@ -68,6 +68,17 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
         </div>
       </div>
       <div className="card__body">
+        <Field label="Kategori dokumen">
+          <select className="field__control" value={kategori} onChange={(e) => setKategori(e.target.value as typeof kategori)} disabled={memuat}>
+            <option value="KTP">KTP</option>
+            <option value="KK">Kartu Keluarga</option>
+            <option value="KARTU_BAPTIS">Surat/Kartu Baptis</option>
+            <option value="KOMUNI_PERTAMA">Komuni Pertama</option>
+            <option value="KRISMA">Krisma</option>
+            <option value="PERKAWINAN">Perkawinan</option>
+            <option value="LAINNYA">Lainnya</option>
+          </select>
+        </Field>
         <Field label="Pilih file untuk diunggah">
           <input
             className="field__control"
@@ -94,6 +105,27 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
                   <span className="badge badge--neutral" style={{ fontSize: '0.75rem' }}>
                     {l.tipe}
                   </span>
+                  <span className="muted" style={{ fontSize: '0.75rem' }}>
+                    {l.kategoriDokumen ?? 'LAINNYA'} · {l.statusVerifikasi ?? 'MENUNGGU'}
+                    {l.confidenceOcr != null ? ` · OCR ${l.confidenceOcr.toFixed(1)}%` : ''}
+                  </span>
+                  {l.sha256 && <span className="muted mono" style={{ fontSize: '0.7rem' }}>SHA-256 {l.sha256.slice(0, 12)}…</span>}
+                  {l.statusVerifikasi !== 'TERVERIFIKASI' && (
+                    <button className="btn btn--ghost btn--sm" onClick={() => st.perbaruiLampiran(entitas, idEntitas, l.id, {
+                      statusVerifikasi: 'TERVERIFIKASI',
+                      diverifikasiOleh: getUser() ?? 'admin',
+                      diverifikasiPada: new Date().toISOString(),
+                      catatanVerifikasi: 'Diverifikasi manual.',
+                    })}>Verifikasi</button>
+                  )}
+                  {l.statusVerifikasi !== 'PERLU_REVISI' && (
+                    <button className="btn btn--ghost btn--sm" onClick={() => st.perbaruiLampiran(entitas, idEntitas, l.id, {
+                      statusVerifikasi: 'PERLU_REVISI',
+                      diverifikasiOleh: getUser() ?? 'admin',
+                      diverifikasiPada: new Date().toISOString(),
+                      catatanVerifikasi: 'Perlu pemeriksaan ulang.',
+                    })}>Perlu revisi</button>
+                  )}
                   <div className="cluster" style={{ gap: 4, marginLeft: 'auto' }}>
                     <button
                       className="btn btn--ghost btn--sm"
