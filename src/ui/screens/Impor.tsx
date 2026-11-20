@@ -159,6 +159,11 @@ export default function Impor() {
           if (!item) continue;
           const sourceId = nilaiTarget(row, d.pemetaan, 'id');
           const sourceNumber = nilaiTarget(row, d.pemetaan, 'nomorKK') || item.nomorKK;
+          if (sourceId && idKkSumber.has(sourceId)) {
+            dilewati += 1;
+            peringatan.push(`ID KK sumber "${sourceId}" muncul lebih dari sekali; baris duplikat dilewati.`);
+            continue;
+          }
           const existing = modeImpor === 'tambah' ? undefined : cariKkAda(sourceId, sourceNumber);
 
           if (modeImpor === 'lengkapi') {
@@ -217,6 +222,11 @@ export default function Impor() {
           const item = hasil.umat[indexHasil++];
           if (!item) continue;
           const sourceId = nilaiTarget(row, d.pemetaan, 'id');
+          if (sourceId && idUmatSumber.has(sourceId)) {
+            dilewati += 1;
+            peringatan.push(`ID Umat sumber "${sourceId}" muncul lebih dari sekali; baris duplikat dilewati.`);
+            continue;
+          }
           const sourceKk = nilaiTarget(row, d.pemetaan, 'idKK');
           const resolvedKk = sourceKk ? (idKkSumber.get(sourceKk) ?? sourceKk) : '';
           if (sourceKk && !useAplikasi.getState().kk.some((record) => record.id === resolvedKk)) {
