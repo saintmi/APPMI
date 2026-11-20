@@ -44,7 +44,6 @@ function kumpulkanSemuaBerkas(): HasilScan[] {
 
 const semuaBerkas = kumpulkanSemuaBerkas();
 const HAS_SCAN_FIXTURES = semuaBerkas.length > 0;
-const HAS_SCAN_FIXTURES = semuaBerkas.length > 0;
 
 describe.skipIf(!HAS_SCAN_FIXTURES)('Backtest OCR — Semua Berkas Scan KK (113 berkas)', () => {
   beforeAll(async () => {
