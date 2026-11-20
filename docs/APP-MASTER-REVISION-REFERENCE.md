@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.16.2**
+- Versi dokumen: **1.16.3**
 - Tanggal: **21 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -1122,3 +1122,16 @@ Empat dokumen tambahan telah melalui pembacaan/klasifikasi visual, tetapi field 
 - OCR visual penuh 178 file belum selesai.
 - Arsip RAR belum diekstrak.
 - Proposal belum disahkan; promosi ke tabel canonical belum dilakukan.
+
+
+### Addendum 1.16.3 — OCR visual tambahan KUB 1 dan pemulihan akses repository privat
+
+- Repository saintmi/APPMI telah terverifikasi Private dan dapat dibaca oleh koneksi GitHub aktif.
+- Branch kerja develop/production-readiness HEAD saat pemulihan: 848eef104af54f1d70c79cb32d32470f0bd5121f.
+- Uji fetch gambar biner melalui fetch_file base64 berhasil; OCR visual dapat dilanjutkan tanpa mengubah visibility repository.
+- Batch tambahan: 5 Surat Baptis + 4 KTP; 71 kandidat field baru.
+- Akumulasi KUB 1: 178 dokumen terdaftar; 127 kandidat OCR field; 24 kandidat match dokumen–Umat (17 pending, 7 needs confirmation); 21 proposal peristiwa (10 pending, 11 needs confirmation).
+- Status dokumen: 161 DISCOVERED, 14 NEEDS_REVIEW, 3 CATEGORY_MISMATCH.
+- Baseline canonical tetap 78 Umat dan 417 Peristiwa; tidak ada perubahan canonical.
+- Laporan gap terbarui: audit/KUB1-DATA-EVENT-GAP-REPORT-2026-11-21.md.
+- OCR visual penuh 178 gambar belum selesai; arsip KK.rar belum diekstrak; seluruh proposal tetap menunggu review.
