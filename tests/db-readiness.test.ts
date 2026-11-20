@@ -1,0 +1,29 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const db = vi.hoisted(() => ({
+  sql: vi.fn(async () => []),
+}));
+vi.mock('@neondatabase/serverless', () => ({ neon: () => db.sql }));
+
+import { assertSchemaReady } from '../api/_lib/db.js';
+
+describe('database schema readiness gate', () => {
+  beforeEach(() => db.sql.mockReset());
+
+  it('uses catalog reads only and accepts a complete schema', async () => {
+    db.sql.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    await expect(assertSchemaReady()).resolves.toBe(true);
+    expect(db.sql).toHaveBeenCalledTimes(2);
+    for (const call of db.sql.mock.calls) {
+      const query = call[0].join('');
+      expect(query).not.toMatch(/CREATE|ALTER|DROP|TRUNCATE|INSERT|UPDATE|DELETE/i);
+      expect(query).toMatch(/information_schema|to_regclass/i);
+    }
+  });
+
+  it('fails closed with the exact missing schema components', async () => {
+    db.sql.mockResolvedValueOnce([{ name: 'auth_login_attempts' }])
+      .mockResolvedValueOnce([{ table_name: 'settings', column_name: 'tema' }]);
+    await expect(assertSchemaReady()).rejects.toThrow(/auth_login_attempts.*settings\.tema/);
+  });
+});
