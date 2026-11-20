@@ -205,7 +205,7 @@ export function konversiBarisKeUmat(
     const kub = ambilNilai(b.sel, 'KUB').trim();
     const idKK = ambilNilai(b.sel, 'idKK').trim();
     const alamat = ambilNilai(b.sel, 'alamat').trim();
-    const idExist = ambilNilai(b.sel, 'id').trim();
+    const idExist = ambilNilai(b.sel, 'id').trim() || ambilNilai(b.sel, 'idKK').trim();
 
     const id = idExist || `UM${String(idCounter++).padStart(5, '0')}`;
 
