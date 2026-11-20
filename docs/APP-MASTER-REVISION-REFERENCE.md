@@ -355,6 +355,8 @@ Snapshot ini adalah snapshot restorasi Neon, **bukan** dump database di GitHub. 
 - Database aktif bernama `neondb` (bukan `cadas`).
 - Jumlah record saat query read-only: Umat 314; KK 95; Peristiwa 2.001; Lampiran 0; Audit Log 2; Emergency Backups 18; LLM Keys 0; App Users 0; User Sessions 0; Storage Objects 0.
 - Pemeriksaan integritas: 0 Umat tanpa ID/ID kosong; 0 KK tanpa ID/ID kosong; 0 relasi Umat→KK yatim; 0 Peristiwa→Umat yatim; 9 Umat tanpa NIK; 1.555 Peristiwa tanpa tanggal.
+- Katalog database: 17 tabel public, 150 kolom, 5 foreign-key constraints, 0 trigger, dan 0 routine pada schema public. Jenis peristiwa yang ditemukan: BAPTIS 312; DITERIMA MASUK 82; KEMATIAN 312; KOMUNI PERTAMA 312; KRISMA 312; MUTASI 82; MUTASI_KELUAR 14; PERKAWINAN GEREJANI 98; PERMINYAKAN SUCI 312; PINDAH AGAMA 82; PINDAH ALAMAT 1; SEMINARI BIARA 82.
+- Branch Neon dev telah siap (`current_state=ready`) dan hasil cek awal menunjukkan jumlah Umat 314, KK 95, Peristiwa 2.001 sama dengan Production pada saat branch dibuat. Pengujian berikutnya harus tetap dilakukan di branch ini.
 - Temuan tanggal kosong tidak berarti record salah dan tidak menjadi alasan penghapusan. Tanggal hanya dapat dilengkapi dengan bukti yang sah dan review.
 - Neon saat audit awal hanya memiliki branch `production` dan `fix-audit-log-id`. Untuk mengisolasi pengujian, dibuat branch baru `appmi-development-2026-11-20` dengan ID `br-billowing-cherry-a11u5dsk`, parent Production pada LSN `0/3E26BE70`. Branch baru ini dibuat dari snapshot data Production saat pembuatan; semua tes/migrasi selanjutnya diarahkan ke branch ini, bukan Production.
 - Query yang dijalankan hanya SELECT/catalog inspection. Tidak ada data Production yang diubah.
@@ -366,7 +368,7 @@ Snapshot ini adalah snapshot restorasi Neon, **bukan** dump database di GitHub. 
 - Audit statis menemukan fallback credential/secret di source dan alur API LLM yang mengirim nilai kolom `key_encrypted` ke client serta menyimpan nilai dari request secara langsung. Ini temuan source, bukan bukti bahwa fallback aktif di Production.
 - Build, lint, unit, integration, E2E, dan runtime test belum dijalankan dalam lingkungan build proyek pada versi ini.
 
-**Bukti/commit:** commit ini adalah pembaruan log P0 pada dokumen kanonis; SHA akan dicatat setelah commit berhasil dibuat.
+**Bukti/commit pembaruan P0 v1.1:** `6cc0035c301ad4fe66d06096e3555e844f85375f`. Pembaruan verifikasi katalog dan branch dev dicatat pada commit berikutnya.
 
 **Pekerjaan P0 yang masih terbuka**
 1. Dapatkan binary template pada lingkungan eksekusi dan hasilkan manifest authoritative 17 sheet (header, tables, formulas, validations, named ranges, drawings/charts, print areas, capacity).
