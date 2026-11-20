@@ -12,6 +12,7 @@ import {
   type KonfigurasiGit, type VersiGit,
 } from './git.ts';
 import { useAplikasi, snapshotDari } from '../state/store.ts';
+import { validateSnapshot } from '../state/snapshot-validation.js';
 
 export interface StatusBackup {
   webCrypto: boolean;
@@ -121,8 +122,10 @@ export const useBackup = create<BackupState>((set, get) => ({
       const paket = JSON.parse(unescape(encodeURIComponent(atob(konten)))) as { versi: number; salt: string; data: string };
       const terkompresi = await dekripsiSnapshot({ salt: paket.salt, data: paket.data }, sandi);
       const teks = await dekompresi(terkompresi);
-      const data = JSON.parse(teks);
-      await import('../state/persistence.ts').then((m) => m.persistensiDexie.simpan(data));
+      const data: unknown = JSON.parse(teks);
+      const validationError = validateSnapshot(data);
+      if (validationError) throw new Error('Cadangan Git ditolak: ' + validationError);
+      await import('../state/persistence.ts').then((m) => m.persistensiDexie.simpan(data as never));
       useAplikasi.getState().muatDariSnapshot(data);
       const sekarang = new Date().toISOString().slice(0, 19).replace('T', ' ');
       set({ terakhirSinkron: sekarang, sinkronSedangBerjalan: false, errorTerakhir: null });
