@@ -62,8 +62,9 @@ describe('database-backed authentication sessions', () => {
     const req = { headers: { 'x-real-ip': '203.0.113.10' } };
     const result = await periksaBatasLogin(req, 'Test-Admin');
     expect(result.blocked).toBe(false);
-    expect(result.keyHash).toMatch(/^[a-f0-9]{64}$/);
-    expect(result.keyHash).not.toContain('203.0.113.10');
+    expect(result.keyHashes).toHaveLength(2);
+    expect(result.keyHashes.every((key) => /^[a-f0-9]{64}$/.test(key))).toBe(true);
+    expect(result.keyHashes.join('')).not.toContain('203.0.113.10');
     expect(db.sql.mock.calls.at(-1)?.[0].join('')).toContain('auth_login_attempts');
   });
 
@@ -75,10 +76,10 @@ describe('database-backed authentication sessions', () => {
 
   it('increments failures atomically and can clear a successful identity', async () => {
     db.sql.mockResolvedValueOnce([{ blocked_until: '2026-11-20T15:00:00Z', retry_after: 900 }]);
-    const result = await catatLoginGagal('a'.repeat(64));
+    const result = await catatLoginGagal(['a'.repeat(64), 'b'.repeat(64)]);
     expect(result.blocked).toBe(true);
     expect(db.sql.mock.calls.at(-1)?.[0].join('')).toContain('ON CONFLICT');
-    await hapusLoginGagal('a'.repeat(64));
+    await hapusLoginGagal(['a'.repeat(64), 'b'.repeat(64)]);
     expect(db.sql.mock.calls.at(-1)?.[0].join('')).toContain('DELETE FROM auth_login_attempts');
   });
 
