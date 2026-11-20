@@ -158,10 +158,9 @@ export default function KkScanEntry({ idKK, onSelesai }: KkScanEntryProps) {
         ? 'Hasil OCR menunggu verifikasi manual.'
         : 'Data dimasukkan manual dari PDF; perlu verifikasi.',
     };
+    const idsSebelum = new Set(useAplikasi.getState().kk.map((k) => k.id));
     st.tambahKk(baru);
-    const idBaru = useAplikasi.getState().kk.find(
-      (k) => k.nomorKK === baru.nomorKK && k.namaKepalaKeluarga === baru.namaKepalaKeluarga,
-    )?.id;
+    const idBaru = useAplikasi.getState().kk.find((k) => !idsSebelum.has(k.id))?.id;
     if (!idBaru) throw new Error('KK baru tidak ditemukan setelah dibuat.');
     if (file) {
       await st.unggahLampiran('kk', idBaru, file, {
