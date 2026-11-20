@@ -62,7 +62,10 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
 
 
   useEffect(() => {
-    setForm((f) => ({ ...f, jenis: jenisDefaultUntuk(jenis) }));
+    const timer = window.setTimeout(() => {
+      setForm((f) => ({ ...f, jenis: jenisDefaultUntuk(jenis) }));
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [jenis]);
 
   const daftarJenis =
