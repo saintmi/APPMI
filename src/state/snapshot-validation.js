@@ -46,6 +46,7 @@ export function validateSnapshot(value) {
         }
         if (attachment.kategoriDokumen != null && !['KTP', 'KK', 'KARTU_BAPTIS', 'KOMUNI_PERTAMA', 'KRISMA', 'PERKAWINAN', 'LAINNYA'].includes(attachment.kategoriDokumen)) return 'Kategori dokumen lampiran tidak valid.';
         if (attachment.statusVerifikasi != null && !['MENUNGGU', 'TERVERIFIKASI', 'PERLU_REVISI'].includes(attachment.statusVerifikasi)) return 'Status verifikasi dokumen tidak valid.';
+        if (attachment.statusVerifikasi === 'TERVERIFIKASI' && (!attachment.diverifikasiOleh || !attachment.diverifikasiPada)) return 'Dokumen terverifikasi harus mencatat pemeriksa dan waktu verifikasi.';
         if (attachment.sumberData != null && !['UNGGAH', 'SCAN_OCR', 'IMPOR'].includes(attachment.sumberData)) return 'Provenance dokumen tidak valid.';
         if (attachment.confidenceOcr != null && (!Number.isFinite(attachment.confidenceOcr) || attachment.confidenceOcr < 0 || attachment.confidenceOcr > 100)) return 'Confidence OCR harus berada pada rentang 0 sampai 100.';
         if (attachment.sha256 != null && !/^[a-f0-9]{64}$/i.test(attachment.sha256)) return 'Hash SHA-256 lampiran tidak valid.';
