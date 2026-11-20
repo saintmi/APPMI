@@ -153,7 +153,7 @@ export default function Cadangan({ st }: { st: AplikasiState }) {
       const validationError = validateSnapshot(data);
       if (validationError) throw new Error('Cadangan ditolak: ' + validationError);
       await persistensiAktif().simpan(data as Snapshot);
-      st.muatDariSnapshot(data);
+      st.muatDariSnapshot(data as Snapshot);
       st.tampilkanPesan('Data pulih dari file cadangan.', 'ok');
     } catch (err) {
       st.tampilkanPesan('Gagal memulihkan: ' + (err instanceof Error ? err.message : String(err)), 'galat');
