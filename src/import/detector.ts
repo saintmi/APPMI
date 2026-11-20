@@ -33,9 +33,9 @@ const SINONIM: Record<string, string[]> = {
   agama: ['agama'],
   status: ['status', 'status umat', 'status keaktifan'],
   KUB: ['kub', 'kelompok umat bupati', 'keterangan kub', 'basis/stasi', 'basis', 'stasi'],
-  idKK: ['id kk', 'kk', 'nomor kk', 'id keluarga', 'nomor kk'],
+  idKK: ['id kk', 'id keluarga'],
   alamat: ['alamat', 'alamat lengkap'],
-  id: ['id', 'id umat', 'nomor id', 'no id'],
+  id: ['id', 'nomor id', 'no id'],
   idUmat: ['id umat', 'id', 'nomor id', 'no id'],
   keterangan: ['keterangan', 'catatan', 'keterangan peristiwa'],
   nomorKK: ['nomor kk', 'no kk', 'kk'],
@@ -123,7 +123,10 @@ export function deteksiKolom(sheet: { nama: string; baris: { nomor: number; sel:
     let alasan = '';
     // cek semua target — hanya terima match minimal 'sedang'
     let terbaik: { target: string; keyakinan: KolomCandidate['keyakinan']; alasan: string } | null = null;
-    for (const t of Object.keys(SINONIM)) {
+    const targetOrder = jenisSheet === 'peristiwa'
+      ? ['idUmat', ...Object.keys(SINONIM).filter((target) => target !== 'idUmat')]
+      : Object.keys(SINONIM).filter((target) => target !== 'idUmat');
+    for (const t of targetOrder) {
       const c = hitungKeyakinan(headerText, t);
       if (c.keyakinan === 'tinggi') {
         terbaik = { target: t, keyakinan: c.keyakinan, alasan: c.alasan };
