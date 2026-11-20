@@ -6,11 +6,13 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import JSZip from 'jszip';
 import fs from 'node:fs';
+import path from 'node:path';
 import { deteksiKolomDenganLLM, konversiBarisKeUmat, konversiBarisKeKk, type DeteksiHasil } from '../src/import/detector.ts';
 import type { Umat } from '../src/engine/types.ts';
 
-const FILE_OUTPUT = 'D:/APPMI/docs/output_statistik_2026_final.xlsx';
-const FILE_MASTER = 'D:/APPMI/docs/_Sensus_Umat_Katolik-layout-v3REVISI MASTER.xlsx';
+const FILE_OUTPUT = path.resolve('docs/output_statistik_2026_final.xlsx');
+const FILE_MASTER = path.resolve('docs/_Sensus_Umat_Katolik-layout-v3REVISI MASTER.xlsx');
+const HAS_PRIVATE_FIXTURES = fs.existsSync(FILE_OUTPUT) && fs.existsSync(FILE_MASTER);
 
 const SETTINGS = {
   namaLingkungan: 'Kasri',
@@ -103,7 +105,7 @@ function hitungUmatValid(det: DeteksiHasil, baris: { nomor: number; sel: Record<
   return { valid: umat.length, peringatan, umat };
 }
 
-describe('Backtest — parse berkas Excel asli (manual JSZip)', () => {
+describe.skipIf(!HAS_PRIVATE_FIXTURES)('Backtest — parse berkas Excel asli (manual JSZip)', () => {
   it('output_statistik_2026_final.xlsx dapat di-parse semua sheet', () => {
     expect(sheetsOutput.length).toBeGreaterThan(0);
     const namaSheet = sheetsOutput.map((s) => s.nama);
@@ -118,7 +120,7 @@ describe('Backtest — parse berkas Excel asli (manual JSZip)', () => {
   });
 });
 
-describe('Backtest — deteksi kolom DATA UMAT', () => {
+describe.skipIf(!HAS_PRIVATE_FIXTURES)('Backtest — deteksi kolom DATA UMAT', () => {
   let detUmat: DeteksiHasil;
 
   beforeAll(async () => {
@@ -163,7 +165,7 @@ describe('Backtest — deteksi kolom DATA UMAT', () => {
   });
 });
 
-describe('Backtest — deteksi kolom DATA KK', () => {
+describe.skipIf(!HAS_PRIVATE_FIXTURES)('Backtest — deteksi kolom DATA KK', () => {
   let detKk: DeteksiHasil;
 
   beforeAll(async () => {
@@ -188,7 +190,7 @@ describe('Backtest — deteksi kolom DATA KK', () => {
   });
 });
 
-describe('Backtest — sheet peristiwa tersedia', () => {
+describe.skipIf(!HAS_PRIVATE_FIXTURES)('Backtest — sheet peristiwa tersedia', () => {
   const SHEET_PERISTIWA = ['BAPTIS', 'KOMUNI PERTAMA', 'PERKAWINAN GEREJANI', 'PEMBUBARAN', 'PERMINYAKAN SUCI', 'KEMATIAN', 'SEMINARI BIARA', 'DITERIMA MASUK', 'MUTASI'];
 
   for (const sn of SHEET_PERISTIWA) {

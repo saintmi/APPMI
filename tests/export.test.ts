@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import JSZip from 'jszip';
 import fs from 'node:fs';
+import path from 'node:path';
 import { computeRekap } from '../src/engine/rekap.ts';
 import { terapkanStatus } from '../src/engine/status.ts';
 import { patchTemplate, parseSharedStrings, readCellText, getRowXml } from '../src/export/template-patcher.ts';
 import type { Settings, Umat, Kk, Peristiwa } from '../src/engine/types.ts';
 
-const TPL = 'D:/APPMI/public/template/Form_Statistik_Umat.xlsx';
+const TPL = path.resolve('public/template/Form_Statistik_Umat.xlsx');
 function tplBuffer(): ArrayBuffer {
   const b = fs.readFileSync(TPL);
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);

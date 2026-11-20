@@ -76,7 +76,7 @@ describe('api/state snapshot validation', () => {
   it('rejects non-array collections and oversized payload collections', () => {
     const malformed = snapshot() as unknown as Record<string, unknown>;
     malformed.umat = {};
-    expect(validateSnapshot(malformed)).toMatch(/harus berupa array/);
+    expect(validateSnapshot(malformed)).toMatch(/wajib berupa array/);
     const oversized = snapshot();
     oversized.audit = Array.from({ length: 10001 }, () => ({ ...snapshot().audit[0] }));
     expect(validateSnapshot(oversized)).toMatch(/melebihi batas/);

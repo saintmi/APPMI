@@ -72,8 +72,8 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     try {
-      const settingsRows = await sql`SELECT * FROM settings WHERE id = 1`;
       const revisionRows = await sql`SELECT value FROM app_meta WHERE key = 'state_revision'`;
+      const settingsRows = await sql`SELECT * FROM settings WHERE id = 1`;
       const kkRows = await sql`SELECT * FROM kk ORDER BY id`;
       const umatRows = await sql`SELECT * FROM umat ORDER BY id`;
       const peristiwaRows = await sql`SELECT * FROM peristiwa ORDER BY id`;
@@ -108,7 +108,13 @@ export default async function handler(req, res) {
         indeksUndo: 0,
       };
 
+      const revisionCheckRows = await sql`SELECT value FROM app_meta WHERE key = 'state_revision'`;
       const revision = revisionRows.length ? Number(revisionRows[0].value) : 0;
+      const revisionCheck = revisionCheckRows.length ? Number(revisionCheckRows[0].value) : 0;
+      if (revision !== revisionCheck) {
+        res.status(503).json({ error: 'Data sedang diperbarui. Silakan muat ulang.' });
+        return;
+      }
       res.setHeader('ETag', String(revision));
       if (!settingsRows.length && kkRows.length === 0 && umatRows.length === 0) {
         res.status(204).end(); return;

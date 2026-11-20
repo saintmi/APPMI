@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ocrKk } from '../src/ocr/ocr-service.ts';
 
-const BASE = 'D:/APPMI/docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB';
+const BASE = path.resolve('docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB');
 const KUB_FOLDERS = ['BERKAS UMAT KUB 1', 'BERKAS UMAT KUB 2', 'BERKAS UMAT KUB 3', 'BERKAS UMAT KUB 4'];
 
 interface HasilScan {
@@ -43,8 +43,9 @@ function kumpulkanSemuaBerkas(): HasilScan[] {
 }
 
 const semuaBerkas = kumpulkanSemuaBerkas();
+const HAS_SCAN_FIXTURES = semuaBerkas.length > 0;
 
-describe('Backtest OCR — Semua Berkas Scan KK (113 berkas)', () => {
+describe.skipIf(!HAS_SCAN_FIXTURES)('Backtest OCR — Semua Berkas Scan KK (113 berkas)', () => {
   beforeAll(async () => {
     await ocrKk.init();
   });
