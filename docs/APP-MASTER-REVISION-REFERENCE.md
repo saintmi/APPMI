@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.11**
+- Versi dokumen: **1.12**
 - Tanggal: **20 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -23,6 +23,42 @@
 6. Setelah fase penting selesai, naikkan versi dokumen (1.1, 1.2, 1.3, dst.) dan catat commit SHA, cakupan perubahan, perintah tes, jumlah lulus/gagal, dan bukti acceptance.
 7. Semua pekerjaan dilakukan di branch pengembangan. Jangan mengubah `main`, deployment Production, atau database Production sebelum acceptance eksplisit pemilik aplikasi.
 8. Jangan mengulang audit atau regenerasi tanpa bukti bahwa hal itu diperlukan. Pertahankan repository tetap bersih; hindari file revisi/backup/audit duplikat yang tidak diperlukan.
+
+## Catatan revisi 1.12 — 20 November 2026
+
+### Temuan backtest CI pada commit a1086d8
+
+- GitHub Actions run `44740182267` berstatus **success**.
+- Build TypeScript/production dan ESLint lulus.
+- Vitest: 12 file lulus, 2 file dilewati; 82 tes lulus, 19 dilewati, 0 gagal.
+- Durasi keseluruhan Vitest 484,32 detik. Pengujian ekspor menunjukkan beberapa pemanggilan `patchTemplate` sekitar 80 detik.
+- Audit dependensi: 16 temuan (1 low, 13 moderate, 2 high, 0 critical). Temuan high ada pada `happy-dom` dan `xlsx`; untuk `xlsx` audit tidak menawarkan perbaikan otomatis. Tidak menjalankan `npm audit fix` dan tidak mengubah versi dependensi secara spekulatif.
+
+### Revisi ekspor — commit 18bdbe0
+
+Audit kode menemukan bahwa `patchTemplate()` memanggil `getOrAddSharedString()` untuk setiap nilai baru. Helper tersebut mem-parsing seluruh `sharedStrings.xml` lagi untuk setiap nilai, sehingga biaya parsing berulang meningkat seiring banyaknya data.
+
+Perubahan pada `src/export/template-patcher.ts`:
+- Parse shared strings sekali dan bangun indeks `Map` dari nilai yang sudah ada.
+- Gunakan indeks tersebut untuk deduplikasi nilai dan penentuan indeks baru.
+- Kumpulkan elemen XML tambahan lalu sisipkan sekaligus, bukan mem-parsing ulang XML pada setiap nilai.
+- Pertahankan urutan indeks yang ada, pilih indeks pertama untuk nilai duplikat, escaping XML, serta penambahan atribut `count` dan `uniqueCount` dengan jumlah item yang sama seperti perilaku helper sebelumnya.
+- Tidak mengubah aturan pemetaan baris/ID, formula, isi worksheet, tabel, maupun sumber data.
+
+**Status validasi revisi:** menunggu CI/backtest pada commit `18bdbe09314e58247934f3af7c39eb37b92d32cc`. Jangan menyatakan optimasi aman atau berhasil sebelum build, lint, seluruh tes ekspor, dan seluruh regresi lulus serta output workbook diperiksa.
+
+### Audit risiko yang masih terbuka
+
+1. `xlsx` adalah dependensi langsung dengan temuan high (Prototype Pollution dan ReDoS), tanpa fix yang ditawarkan oleh audit saat ini. Perlu audit penggunaan, batas input, validasi workbook, dan evaluasi alternatif yang kompatibel sebelum keputusan penggantian.
+2. `happy-dom` adalah dependensi pengembangan langsung dengan temuan high; audit menyatakan ada fix yang tersedia. Perubahan versi harus diuji terpisah dan tidak boleh digabung dengan perubahan ekspor.
+3. Temuan moderate pada `vite-plugin-pwa`/Workbox/glob/minimatch membutuhkan penilaian kompatibilitas karena opsi fix yang ditawarkan merupakan perubahan major.
+4. Tes ekspor kosong dan beberapa skenario ekspor khusus tetap harus dijalankan; jangan mengurangi cakupan tes demi durasi.
+
+### Batas keselamatan
+
+Tidak ada perubahan pada `main`, deployment Production, atau database Production. Tidak ada migrasi DB atau perubahan data. LLM tetap nonaktif. Branch kerja tetap `develop/production-readiness`.
+
+---
 
 ## 1. Keputusan pemilik aplikasi yang sudah dikunci
 
