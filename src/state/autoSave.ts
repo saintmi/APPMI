@@ -7,6 +7,8 @@
 import { useAplikasi, snapshotDari, type AplikasiState } from './store.ts';
 import { persistensiDexie } from './persistence.ts';
 import { persistensiNeon, StateConflictError } from './remotePersistence.ts';
+import { toSerializable } from './snapshot-serialization.ts';
+import type { Snapshot } from './store.ts';
 import { isAuthenticated } from '../auth/auth.ts';
 
 export function persistensiAktif() {
@@ -28,14 +30,17 @@ export function onSimpanDarurat(cb: () => void) {
   onEmergency = cb;
 }
 
-function simpanDarurat(s: unknown) {
+function simpanDarurat(s: Snapshot) {
   if (isAuthenticated()) {
-    void fetch('/api/emergency', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ snapshot: s, reason: 'gagal-simpan' }),
-    }).catch(() => { /* abaikan */ });
+    const payload = JSON.stringify({ snapshot: toSerializable(s), reason: 'gagal-simpan' });
+    if (new TextEncoder().encode(payload).byteLength <= 4 * 1024 * 1024) {
+      void fetch('/api/emergency', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: payload,
+      }).catch(() => { /* abaikan */ });
+    }
   }
   if (onEmergency) onEmergency();
 }
