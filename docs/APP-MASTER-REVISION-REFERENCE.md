@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.13**
+- Versi dokumen: **1.14**
 - Tanggal: **20 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -669,3 +669,28 @@ Pemilik memutuskan fitur LLM/Gemini **dinonaktifkan sementara** karena belum dib
 - `main`, Production deployment, dan Production DB tidak disentuh.
 - Tidak ada upgrade dependency dan tidak ada perubahan data.
 - Tahap optimasi ekspor: **implementasi selesai; acceptance tertahan menunggu CI/backtest pada commit terbaru**.
+
+
+### v1.14 — 20 November 2026 — Penjadwalan ulang optimasi performa ekspor
+
+**Keputusan pemilik**
+- Optimasi yang hanya bertujuan mempercepat waktu proses ditunda. Fokus utama tetap pada revisi fungsional, keamanan, integritas data, dan acceptance aplikasi.
+- Optimasi performa ekspor menjadi pekerjaan tambahan setelah seluruh revisi utama selesai; tidak boleh menghambat pekerjaan inti atau menjadi syarat penutupan fase fungsional saat ini.
+
+**Penataan source**
+- Perubahan kompresi DEFLATE level 1 dikembalikan ke konfigurasi sebelumnya karena belum dibuktikan memberi manfaat yang cukup dan belum melewati backtest khusus.
+- Penggunaan ulang hasil ekspor pada dua skenario tes juga dikembalikan. Setiap skenario ekspor kembali menjalankan `patchTemplate` secara independen agar regresi tiap jalur tetap diuji langsung.
+- Commit penataan: `aaf48e2eec40667e9c7f16828d17ae1cbc1bfe15` dan `2263d5c7b694c2b17e1c976ab8fff0d78ad0807a`.
+- Commit optimasi sebelumnya tetap tercatat dalam riwayat Git, tetapi tidak lagi menjadi keadaan source aktif.
+
+**Backlog tambahan setelah revisi utama**
+1. Profiling terukur untuk memisahkan biaya ZIP load, XML patching, dan ZIP generation.
+2. Bandingkan tingkat kompresi dengan bukti ukuran file, waktu, dan kesetaraan isi workbook.
+3. Evaluasi optimasi fixture tes hanya bila setiap skenario tetap memiliki assertion independen yang kuat.
+4. Jalankan regresi penuh sebelum menerima perubahan optimasi.
+
+**Status**
+- Optimasi performa ekspor: **Ditunda / backlog tambahan**.
+- Tidak ada klaim peningkatan performa atau acceptance baru dari tahap ini.
+- Fokus pengembangan kembali ke revisi fungsional yang masih terbuka.
+- Branch kerja tetap `develop/production-readiness`; `main`, Production deployment, dan Production DB tidak disentuh.
