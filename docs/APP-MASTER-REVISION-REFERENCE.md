@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.9**
+- Versi dokumen: **1.10**
 - Tanggal: **20 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -592,3 +592,31 @@ Pemilik memutuskan fitur LLM/Gemini **dinonaktifkan sementara** karena belum dib
 - Tahap berikutnya sesuai urutan kerja adalah tahap 2: pemulihan konflik persistensi 409 yang mempertahankan snapshot lokal dan server secara terpisah tanpa auto-merge/overwrite.
 
 **Commit pembaruan dokumen v1.9:** dicatat setelah commit dokumen ini dibuat dan didorong ke branch kerja.
+
+
+### v1.10 — 20 November 2026 — Fondasi rekonsiliasi konflik penyimpanan (tahap 2 awal)
+
+**Status:** implementasi awal selesai pada source; menunggu CI untuk verifikasi. Konflik belum dinyatakan terselesaikan end-to-end.
+
+**Perubahan**
+- `src/state/remotePersistence.ts`: menambahkan pembacaan snapshot server khusus rekonsiliasi yang mengembalikan pasangan snapshot + revision terbaru tanpa mengubah revision writer aktif.
+- Setelah HTTP 409, revision writer tetap invalid/null. Membaca versi server untuk dibandingkan tidak membuka izin simpan ulang; writer tetap menolak simpan sampai alur resolusi eksplisit memuat revision baru.
+- `src/state/autoSave.ts`: pada 409, backup lokal kini mengambil snapshot store TERKINI saat respons konflik diterima, bukan hanya payload lama yang dikirim saat request dimulai. Ini mengamankan perubahan tambahan yang terjadi selama request berlangsung.
+- Menambahkan `ambilPaketKonflik()` untuk mengambil salinan lokal dari IndexedDB dan snapshot server terbaru secara terpisah. Fungsi hanya membaca; tidak melakukan merge, tidak mengganti store, dan tidak menulis server.
+- Menambahkan regresi `tests/remote-persistence-conflict.test.ts` untuk memastikan pembacaan server tidak mengaktifkan kembali revision writer dan response tanpa revision ditolak.
+
+**Batas yang disengaja**
+- Belum ada UI resolusi konflik atau tindakan terima lokal/terima server/merge per-record. Sampai UI dan validasi tersebut selesai, autosave tetap tertahan setelah 409.
+- Tidak ada retry otomatis dengan revision terbaru, tidak ada auto-merge, dan tidak ada overwrite diam-diam terhadap snapshot server.
+- Backup lokal masih menggunakan mekanisme IndexedDB/emergency yang sudah ada; ketahanan transaksi backup IndexedDB dan pemulihan setelah refresh perlu diuji terpisah.
+- Belum ada penulisan ke Neon Development atau Production; tidak ada migrasi.
+- `main`, Production deployment, dan Production DB tidak disentuh.
+
+**Tes**
+- Ditambahkan test unit untuk kontrak read-only rekonsiliasi. Hasil final build/lint/test menunggu GitHub Actions pada commit tahap 2.
+- Tes ini belum membuktikan UI recovery, multi-tab concurrency, atau atomicity DB transaksi.
+
+**Berikutnya**
+1. Jalankan CI dan perbaiki semua regresi pada branch yang sama.
+2. Implementasikan UI konflik yang menampilkan dua snapshot dengan perbandingan yang aman; aksi harus eksplisit dan mempertahankan backup sebelum perubahan.
+3. Uji refresh/recovery serta dua sesi bersamaan; baru setelah itu pertimbangkan penyelesaian konflik dan resume autosave.

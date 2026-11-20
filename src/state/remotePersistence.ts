@@ -3,6 +3,11 @@ import { getToken } from '../auth/auth.ts';
 
 let revision: number | null = null;
 
+export interface SnapshotKonflikServer {
+  snapshot: Snapshot;
+  revision: number;
+}
+
 export class StateConflictError extends Error {
   constructor(message: string) {
     super(message);
@@ -58,6 +63,20 @@ function fromSerializable(raw: unknown): Snapshot {
   return parsed as Snapshot;
 }
 
+async function bacaSnapshotServer(): Promise<SnapshotKonflikServer> {
+  const res = await fetch('/api/state', { headers: authHeaders(), credentials: 'include' });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `Gagal membaca versi server (${res.status}).`);
+  }
+  const body = await res.json();
+  const serverRevision = readRevision(res) ?? (Number.isSafeInteger(body.revision) ? body.revision : null);
+  if (serverRevision === null || !Number.isSafeInteger(serverRevision) || serverRevision < 0) {
+    throw new Error('Versi data server tidak tersedia. Snapshot konflik tidak dapat dibandingkan.');
+  }
+  return { snapshot: fromSerializable(body.data), revision: serverRevision };
+}
+
 export const persistensiNeon = {
   async muat(): Promise<Snapshot | null> {
     const res = await fetch('/api/state', { headers: authHeaders(), credentials: 'include' });
@@ -74,6 +93,15 @@ export const persistensiNeon = {
     if (revision === null) throw new Error('Versi data backend tidak tersedia. Muat ulang aplikasi.');
     return fromSerializable(body.data);
   },
+
+  /**
+   * Membaca snapshot dan revision terbaru untuk layar rekonsiliasi.
+   * Sengaja tidak mengubah revision penulis aktif dan tidak menyimpan apa pun.
+   */
+  async muatUntukRekonsiliasi(): Promise<SnapshotKonflikServer> {
+    return bacaSnapshotServer();
+  },
+
   async simpan(s: Snapshot): Promise<void> {
     if (revision === null) throw new Error('Versi data belum dimuat. Muat ulang aplikasi sebelum menyimpan.');
     const expectedRevision = revision;
