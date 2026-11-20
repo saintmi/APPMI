@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { auditWorkbook } from '../scripts/audit-template.mjs';
+import { klasifikasiSheet, sheetKeJenisPeristiwa } from '../src/import/detector.ts';
 
 const TEMPLATE = path.resolve('public/template/Form_Statistik_Umat.xlsx');
 
@@ -14,6 +15,36 @@ describe('manifest workbook template', () => {
     expect(manifest.sheets.every((sheet) => typeof sheet.part === 'string' && sheet.part.endsWith('.xml'))).toBe(true);
     expect(manifest.sheets.every((sheet) => sheet.dimension === null || typeof sheet.dimension === 'string')).toBe(true);
     expect(manifest.files).toContain('xl/workbook.xml');
+  }, 30_000);
+
+  it('maps all 17 template sheets to the correct import or non-import class', async () => {
+    const manifest = await auditWorkbook(await fs.readFile(TEMPLATE), 17);
+    const expected: Record<string, 'umat' | 'kk' | 'peristiwa' | 'unknown'> = {
+      PETUNJUK: 'unknown',
+      LIST: 'unknown',
+      'DATA KK': 'kk',
+      'DATA UMAT': 'umat',
+      BAPTIS: 'peristiwa',
+      'DITERIMA MASUK': 'peristiwa',
+      MUTASI: 'peristiwa',
+      'PINDAH AGAMA': 'peristiwa',
+      'KOMUNI PERTAMA': 'peristiwa',
+      'PERKAWINAN GEREJANI': 'peristiwa',
+      PEMBUBARAN: 'peristiwa',
+      'PERMINYAKAN SUCI': 'peristiwa',
+      KEMATIAN: 'peristiwa',
+      'SEMINARI BIARA': 'peristiwa',
+      'REKAP LINGKUNGAN': 'unknown',
+      'REKAP DETAIL': 'unknown',
+      DASHBOARD: 'unknown',
+    };
+    expect(manifest.sheets.map((sheet) => sheet.name)).toEqual(Object.keys(expected));
+    for (const sheet of manifest.sheets) {
+      expect(klasifikasiSheet(sheet.name)).toBe(expected[sheet.name]);
+      if (expected[sheet.name] === 'peristiwa') {
+        expect(sheetKeJenisPeristiwa(sheet.name)).not.toBeNull();
+      }
+    }
   }, 30_000);
 
   it('records formula, validation, table, drawing and named-range metadata', async () => {
