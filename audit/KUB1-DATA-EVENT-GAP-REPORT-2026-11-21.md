@@ -151,3 +151,18 @@ Batch berikutnya memproses 7 gambar tambahan: 4 sertifikat Komuni Pertama dan 3 
 | Pindah Alamat | 1 | 0 | 1 |
 
 Kandidat baru memperkaya proposal Baptis/Komuni/Krisma, tetapi belum dipromosikan ke tabel canonical. 155 dokumen masih DISCOVERED, 3 mismatch kategori belum selesai, dan arsip KK.rar belum diekstrak. Dengan demikian OCR KUB 1 belum tuntas.
+
+
+## 11. Addendum kebijakan auto-approval tanggal peristiwa (>80%)
+
+Atas instruksi pemilik data, diterapkan kebijakan berikut:
+- Tanggal peristiwa boleh disahkan otomatis jika pembacaan visual jelas dengan confidence di atas 80%.
+- Data identitas vital selalu mengikuti database Umat yang sudah diverifikasi dari OCR KK. Perbedaan nama, tanggal lahir, tempat lahir, orang tua, pasangan, atau data identitas lain tetap berstatus NEEDS_REVIEW dan tidak boleh mengubah master Umat.
+- Tanggal peristiwa yang lolos tetap harus terhubung ke Umat dengan identitas yang cocok; tidak ada auto-link berdasarkan nama saja.
+- Tidak boleh membuat baris peristiwa ganda jika canonical event sudah ada.
+
+### Penerapan pertama
+- Confidence 95% dicatat pada 12 field tanggal dari batch visual Baptis, Komuni Pertama, dan Krisma.
+- Dua proposal Baptis dengan identitas dan tanggal yang cocok persis dengan master Umat disetujui otomatis: Leonardus (24/07/2011) dan Laurentius (10/12/2017).
+- Kedua tanggal tersebut ternyata sudah tercatat pada baris canonical masing-masing. Karena itu tidak dibuat baris baru dan tidak ada perubahan tanggal canonical; proposal ditandai APPROVED sebagai hasil rekonsiliasi sumber.
+- Proposal lain tetap menunggu review karena terdapat tambahan/perbedaan nama, konflik tempat lahir, atau identitas belum cukup kuat. Tanggal yang terbaca jelas tidak otomatis membenarkan pengaitan ke orang yang salah.
