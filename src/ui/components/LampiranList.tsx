@@ -88,6 +88,7 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
             disabled={memuat}
           />
         </Field>
+        <p className="muted" style={{ fontSize: '0.75rem' }}>Batas 2 MB per file dan 2,5 MB total lampiran per snapshot agar sinkronisasi tetap aman.</p>
 
         {pesan && <p className={pesan.includes('berhasil') ? 'msg-ok' : 'msg-error'} role="status">{pesan}</p>}
 
