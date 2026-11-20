@@ -24,7 +24,7 @@ export default async function handler(req, res) {
   }
   if (!checkCredentials(user, String(password || ''))) {
     try {
-      const result = await catatLoginGagal(limit.keyHash);
+      const result = await catatLoginGagal(limit.keyHashes);
       if (result.blocked) {
         res.setHeader('Retry-After', String(result.retryAfter));
         res.status(429).json({ error: 'Terlalu banyak percobaan login. Coba lagi setelah 15 menit.' });
@@ -38,7 +38,7 @@ export default async function handler(req, res) {
     return;
   }
   try {
-    await hapusLoginGagal(limit.keyHash);
+    await hapusLoginGagal(limit.keyHashes);
   } catch {
     res.status(503).json({ error: 'Layanan autentikasi belum siap.' });
     return;
