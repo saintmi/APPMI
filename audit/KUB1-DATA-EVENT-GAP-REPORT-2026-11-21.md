@@ -124,3 +124,30 @@ Hasil tambahan:
 
 **Batas OCR**
 Batch ini tidak berarti seluruh 178 gambar selesai OCR. 161 dokumen masih berstatus DISCOVERED dan tiga mismatch belum dituntaskan. Arsip RAR juga belum diekstrak.
+
+
+## 10. Addendum batch OCR visual lanjutan — Komuni dan Krisma
+
+Batch berikutnya memproses 7 gambar tambahan: 4 sertifikat Komuni Pertama dan 3 sertifikat Krisma. Semua hasil dicatat sebagai kandidat dan menunggu review.
+
+**Akumulasi terkini dari Neon Development:**
+- Dokumen gambar terdaftar: 178.
+- Kandidat field OCR: 155.
+- Kandidat pencocokan dokumen–Umat: 30.
+- Proposal peristiwa: 28 (14 PENDING, 14 NEEDS_CONFIRMATION).
+- Status dokumen: 155 DISCOVERED, 20 NEEDS_REVIEW, 3 CATEGORY_MISMATCH.
+- Data canonical tetap: 78 Umat dan 417 Peristiwa.
+
+**Gap canonical tetap sama pada pemeriksaan terakhir:**
+| Jenis | Total baris | Tanggal kosong | Keterangan kosong |
+|---|---:|---:|---:|
+| Baptis | 78 | 32 | 32 |
+| Komuni Pertama | 78 | 59 | 59 |
+| Krisma | 78 | 58 | 58 |
+| Perkawinan Gerejani | 25 | 6 | 5 |
+| Kematian | 78 | 78 | 78 |
+| Perminyakan Suci | 78 | 78 | 78 |
+| Mutasi Keluar | 1 | 0 | 0 |
+| Pindah Alamat | 1 | 0 | 1 |
+
+Kandidat baru memperkaya proposal Baptis/Komuni/Krisma, tetapi belum dipromosikan ke tabel canonical. 155 dokumen masih DISCOVERED, 3 mismatch kategori belum selesai, dan arsip KK.rar belum diekstrak. Dengan demikian OCR KUB 1 belum tuntas.
