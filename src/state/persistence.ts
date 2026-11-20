@@ -40,7 +40,7 @@ export const persistensiDexie: Persistensi = {
     if (!row && !umat.length && !kk.length && !peristiwa.length && !riwayat.length &&
       !audit.length && !penanda.length && !keputusan.length) return null;
     return {
-      settings: (row as unknown as { payload: Snapshot['settings'] }).payload ?? null,
+      settings: (row as unknown as { payload?: Snapshot['settings'] } | undefined)?.payload ?? null,
       umat, kk, peristiwa, riwayat, audit, penanda,
       keputusanDuplikat: keputusan,
       indeksUndo: audit.length - 1,
