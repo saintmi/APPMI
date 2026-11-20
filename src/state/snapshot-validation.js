@@ -59,6 +59,17 @@ export function validateSnapshot(value) {
           const dataValid = attachment.data instanceof ArrayBuffer ||
             (serializedData && serializedData.__type === 'ArrayBuffer' && typeof serializedData.data === 'string');
           if (!dataValid) return 'Data biner lampiran lokal tidak lengkap atau rusak.';
+          let panjangData = -1;
+          if (attachment.data instanceof ArrayBuffer) {
+            panjangData = attachment.data.byteLength;
+          } else if (serializedData && typeof serializedData.data === 'string') {
+            const base64 = serializedData.data;
+            if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64)) return 'Encoding Base64 lampiran tidak valid.';
+            const padding = base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0;
+            panjangData = (base64.length * 3) / 4 - padding;
+          }
+          if (panjangData !== ukuranLampiran) return 'Ukuran payload biner lampiran tidak cocok dengan metadata.';
+
         }
       }
     }
