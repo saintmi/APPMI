@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.16.4**
+- Versi dokumen: **1.16.5**
 - Tanggal: **21 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -1147,3 +1147,13 @@ Empat dokumen tambahan telah melalui pembacaan/klasifikasi visual, tetapi field 
 - Gap peristiwa: Baptis 32 tanggal kosong; Komuni 59; Krisma 58; Perkawinan Gerejani 6; Kematian 78; Perminyakan Suci 78. Total baris tanpa tanggal dan keterangan: 311 masing-masing.
 - Laporan terperbarui: audit/KUB1-DATA-EVENT-GAP-REPORT-2026-11-21.md.
 - OCR penuh, pemeriksaan arsip KK.rar, dan penyelesaian review masih belum tuntas.
+
+
+### Addendum 1.16.5 — aturan pemilik data untuk auto-approval tanggal peristiwa
+
+- Aturan baru: tanggal peristiwa dapat disahkan otomatis bila hasil baca visual >80%; identitas vital selalu DB-wins dari master Umat hasil OCR KK yang telah diverifikasi manual.
+- Perbedaan nama/nama tambahan, tanggal atau tempat lahir, orang tua, pasangan, dan atribut identitas lain wajib NEEDS_REVIEW; tidak ada perubahan otomatis terhadap master Umat.
+- Auto-link tidak boleh hanya berdasarkan nama. Hindari event duplikat jika baris canonical sudah ada.
+- Confidence 95% disimpan pada 12 field tanggal dari batch Baptis, Komuni Pertama, dan Krisma.
+- Dua proposal Baptis yang cocok identitas dan tanggal dengan master disetujui otomatis: Leonardus 24/07/2011 dan Laurentius 10/12/2017. Tanggal canonical sudah sama, sehingga tidak diperlukan insert/update event canonical.
+- Proposal lainnya tetap menunggu review identitas/relasi. Gap report: audit/KUB1-DATA-EVENT-GAP-REPORT-2026-11-21.md.
