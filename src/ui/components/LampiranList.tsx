@@ -4,6 +4,7 @@
 // ============================================================================
 
 import { useState } from 'react';
+import { getUser } from '../../auth/auth.ts';
 import { useAplikasi } from '../../state/store.ts';
 import type { Lampiran } from '../../engine/types.ts';
 import Field from './Field.tsx';
@@ -18,6 +19,7 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
   const st = useAplikasi();
   const [memuat, setMemuat] = useState(false);
   const [pesan, setPesan] = useState('');
+  const [kategori, setKategori] = useState<'KTP' | 'KK' | 'KARTU_BAPTIS' | 'KOMUNI_PERTAMA' | 'KRISMA' | 'PERKAWINAN' | 'LAINNYA'>('LAINNYA');
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -25,7 +27,7 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
     setMemuat(true);
     setPesan('');
     try {
-      await st.unggahLampiran(entitas, idEntitas, f);
+      await st.unggahLampiran(entitas, idEntitas, f, { kategoriDokumen: kategori, sumberData: 'UNGGAH' });
       e.target.value = '';
       setPesan('Lampiran berhasil ditambahkan.');
     } catch (err) {
