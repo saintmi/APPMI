@@ -315,6 +315,9 @@ export const useAplikasi = create<AplikasiState>((set, get) => ({
     if (file.type ? !tipeDiizinkan.has(file.type) : !ekstensiDiizinkan.has(ekstensi)) {
       throw new Error('Format lampiran harus PDF, JPG, PNG, atau WebP.');
     }
+    if (metadata.confidenceOcr != null && (!Number.isFinite(metadata.confidenceOcr) || metadata.confidenceOcr < 0 || metadata.confidenceOcr > 100)) {
+      throw new Error('Confidence OCR harus berada pada rentang 0 sampai 100.');
+    }
     const state = get();
     const pemilikAda = entitas === 'umat'
       ? state.umat.some((item) => item.id === idEntitas)
@@ -361,6 +364,9 @@ export const useAplikasi = create<AplikasiState>((set, get) => ({
     lampiranId: string,
     patch: Pick<Lampiran, 'statusVerifikasi' | 'catatanVerifikasi' | 'diverifikasiOleh' | 'diverifikasiPada'>,
   ): void {
+    if (patch.statusVerifikasi === 'TERVERIFIKASI' && (!patch.diverifikasiOleh || !patch.diverifikasiPada)) {
+      throw new Error('Verifikasi dokumen harus mencatat pemeriksa dan waktu verifikasi.');
+    }
     set((st) => {
       const sebelum = ambilSnapshotLengkap(st);
       let ditemukan = false;
