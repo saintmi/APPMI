@@ -73,6 +73,24 @@ describe('api/state snapshot validation', () => {
     expect(validateSnapshot(value)).toMatch(/record→Umat/);
   });
 
+  it('rejects null and primitive records before destructive writes', () => {
+    const nullRow = snapshot();
+    (nullRow.umat as unknown[])[0] = null;
+    expect(validateSnapshot(nullRow)).toMatch(/harus berupa objek/);
+    const primitiveRow = snapshot();
+    (primitiveRow.peristiwa as unknown[])[0] = 'bad';
+    expect(validateSnapshot(primitiveRow)).toMatch(/harus berupa objek/);
+  });
+
+  it('rejects malformed and duplicate attachment records', () => {
+    const malformed = snapshot();
+    (malformed.umat[0] as { lampiran?: unknown }).lampiran = {};
+    expect(validateSnapshot(malformed)).toMatch(/harus berupa array/);
+    const duplicate = snapshot();
+    duplicate.kk[0] = { id: 'KK-1', lampiran: [{ id: 'L-1', nama: 'a.pdf', tipe: 'application/pdf' }] } as never;
+    duplicate.umat[0] = { id: 'U-1', idKK: 'KK-1', lampiran: [{ id: 'L-1', nama: 'b.pdf', tipe: 'application/pdf' }] } as never;
+    expect(validateSnapshot(duplicate)).toMatch(/ID lampiran duplikat/);
+  });
   it('rejects non-array collections and oversized payload collections', () => {
     const malformed = snapshot() as unknown as Record<string, unknown>;
     malformed.umat = {};

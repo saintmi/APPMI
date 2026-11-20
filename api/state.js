@@ -23,6 +23,36 @@ export function validateSnapshot(value) {
       return `Jumlah record ${key} melebihi batas.`;
     }
   }
+  // Validate rows before dereferencing fields or constructing SQL.
+  // Malformed payloads must be rejected before any destructive transaction.
+  for (const key of collections) {
+    for (const [index, row] of (value[key] ?? []).entries()) {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) {
+        return 'Record ' + key + '[' + index + '] harus berupa objek.';
+      }
+    }
+  }
+  const lampiranIds = new Set();
+  for (const [entity, rows] of [['KK', value.kk], ['Umat', value.umat]]) {
+    for (const owner of rows) {
+      if (owner.lampiran !== undefined && !Array.isArray(owner.lampiran)) {
+        return 'Lampiran pada ' + entity + ' ' + owner.id + ' harus berupa array.';
+      }
+      for (const [index, attachment] of (owner.lampiran ?? []).entries()) {
+        if (!attachment || typeof attachment !== 'object' || Array.isArray(attachment)) {
+          return 'Lampiran ' + entity + '[' + owner.id + '][' + index + '] tidak valid.';
+        }
+        if (typeof attachment.id !== 'string' || !attachment.id.trim()) {
+          return 'ID lampiran wajib berupa teks dan tidak boleh kosong.';
+        }
+        if (lampiranIds.has(attachment.id)) return 'ID lampiran duplikat: ' + attachment.id + '.';
+        lampiranIds.add(attachment.id);
+        if (typeof attachment.nama !== 'string' || typeof attachment.tipe !== 'string') {
+          return 'Metadata lampiran ' + attachment.id + ' tidak lengkap.';
+        }
+      }
+    }
+  }
   const uniqueIds = (rows, key, label) => {
     const seen = new Set();
     for (const row of rows ?? []) {

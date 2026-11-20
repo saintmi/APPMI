@@ -534,3 +534,24 @@ Pemilik memutuskan fitur LLM/Gemini **dinonaktifkan sementara** karena belum dib
 2. Migrasi belum mempunyai checksum final yang diverifikasi oleh runner di Development.
 3. CI run terbaru belum final; tes dengan fixtures privat tetap memerlukan data sintetis atau pemeriksaan terpisah.
 4. Snapshot Production belum diuji restore. Tidak ada perubahan Production selama fase ini.
+
+
+### v1.8 — 20 November 2026 — Penguatan batas persistensi snapshot
+
+**Ruang lingkup revisi satu langkah**
+- Memperketat `validateSnapshot()` pada `api/state.js`: seluruh elemen collection harus berupa objek sebelum properti dibaca atau SQL disusun.
+- Memvalidasi bentuk array lampiran, objek lampiran, ID lampiran nonkosong dan unik lintas Umat/KK, serta metadata nama/tipe lampiran.
+- Penolakan dilakukan sebelum transaksi yang berisi operasi DELETE/INSERT; payload malformed tidak boleh memulai transaksi.
+- Menambahkan regresi pada `tests/api-state.test.ts` untuk record null/primitif dan lampiran malformed/duplikat.
+- Mekanisme If-Match/CAS, transaksi snapshot, dan audit append-only tetap dipertahankan; audit_log tidak dihapus oleh snapshot.
+
+**Batas yang sengaja tidak diubah**
+- Tidak ada migrasi atau penulisan database pada langkah ini.
+- `ensureSchema()` masih dipanggil pada request; pemindahannya ditunda sampai target Preview dapat dipastikan terisolasi dari Production.
+- Konflik 409 masih menghentikan autosave dan menyimpan salinan lokal/darurat; alur rekonsiliasi/merge manual belum dibuat, sehingga konflik tidak dianggap terselesaikan otomatis.
+- Tes dengan workbook/scan privat tetap membutuhkan fixture yang tidak tersedia di CI.
+
+**Status bukti**
+- Source, regresi, dan catatan kanonis diperbarui pada commit revisi v1.8.
+- Hasil CI untuk commit ini harus dilihat dari run GitHub Actions yang tepat; build/lint tidak disamakan dengan seluruh acceptance aplikasi.
+- `main`, Production DB, dan deployment Production tidak disentuh.
