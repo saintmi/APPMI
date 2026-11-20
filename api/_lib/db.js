@@ -14,7 +14,7 @@ export async function assertSchemaReady() {
       FROM (VALUES
         ('settings'), ('kk'), ('umat'), ('peristiwa'), ('riwayat_pindah_alamat'),
         ('audit_log'), ('penanda'), ('keputusan_duplikat'), ('lampiran'),
-        ('app_meta'), ('emergency_backups')
+        ('app_meta'), ('emergency_backups'), ('user_sessions')
       ) AS required(name)
       WHERE to_regclass('public.' || required.name) IS NULL`,
     sql`SELECT required.table_name, required.column_name
@@ -25,7 +25,9 @@ export async function assertSchemaReady() {
         ('app_meta', 'key'), ('app_meta', 'value'),
         ('emergency_backups', 'username'), ('emergency_backups', 'reason'), ('emergency_backups', 'snapshot'),
         ('audit_log', 'id'), ('audit_log', 'waktu'), ('audit_log', 'aksi'),
-        ('audit_log', 'entitas'), ('audit_log', 'id_entitas'), ('audit_log', 'sebelum'), ('audit_log', 'sesudah')
+        ('audit_log', 'entitas'), ('audit_log', 'id_entitas'), ('audit_log', 'sebelum'), ('audit_log', 'sesudah'),
+        ('user_sessions', 'id'), ('user_sessions', 'username'), ('user_sessions', 'token_hash'),
+        ('user_sessions', 'expires_at'), ('user_sessions', 'revoked_at')
       ) AS required(table_name, column_name)
       WHERE NOT EXISTS (
         SELECT 1 FROM information_schema.columns c
