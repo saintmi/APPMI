@@ -82,3 +82,18 @@ Kolom kosong adalah gap kelengkapan pencatatan, bukan bukti bahwa semua umat men
 - Memeriksa semua proposal terhadap canonical event dan menyiapkan gap per Umat.
 
 **Status keseluruhan: KUB 2 baru inventarisasi lengkap dan pilot OCR; belum selesai.** Tidak ada identitas canonical yang diubah. Semua operasi dilakukan pada Neon Development, bukan Production.
+
+
+## 7. Inventaris arsip KK seluruh KUB — pembaruan 21 November 2026
+
+Pemeriksaan root folder KUB 1–4 di branch GitHub menemukan empat arsip KK:
+
+| KUB | Arsip | Ukuran byte | SHA Git blob |
+|---|---|---:|---|
+| KUB 1 | KK.rar | 59,084,310 | 56e02a6c9b520b1786ec912dbad79535b02432e6 |
+| KUB 2 | KKKUB2.rar | 33,193,142 | 5708f331c48bb57a2905f5b841820a49b90b49a5 |
+| KUB 3 | KKKUB3.rar | 27,075,135 | e1c33900c431738772eb60095172d73ed5d876a6 |
+| KUB 4 | KKKUB4.rar | 35,397,857 | ee10370125eb9618d1d27cec045551c6a85d1843 |
+| **Total** | **4 arsip** | **154,750,444** | |
+
+Metadata dan checksum berhasil diverifikasi. Upaya mengambil isi biner melalui koneksi GitHub menghasilkan payload kosong untuk keempat arsip; karena itu belum ada arsip yang diekstrak. OCR lengkap KUB 1 dan KUB 2 harus menunggu empat file RAR tersedia sebagai berkas biner yang dapat dibaca di lingkungan kerja. Jangan mengganti sumber asli dengan workbook hasil OCR terdahulu.
