@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { validateSnapshot } from '../src/state/snapshot-validation.js';
+
+function validSnapshot() {
+  return {
+    settings: null,
+    kk: [{ id: 'KK-1', lampiran: [] }],
+    umat: [{ id: 'U-1', idKK: 'KK-1', lampiran: [] }],
+    peristiwa: [{ id: 'E-1', idUmat: 'U-1' }],
+    riwayat: [],
+    audit: [],
+    penanda: [],
+    keputusanDuplikat: [],
+    indeksUndo: -1,
+  };
+}
+
+describe('shared snapshot restore validation', () => {
+  it('accepts a complete snapshot and rejects malformed top-level input', () => {
+    expect(validateSnapshot(validSnapshot())).toBeNull();
+    expect(validateSnapshot(null)).toMatch(/Format snapshot/);
+    expect(validateSnapshot({ umat: [] })).toMatch(/snapshot parsial ditolak/);
+  });
+
+  it('rejects duplicate IDs and dangling relations before restore', () => {
+    const duplicate = validSnapshot();
+    duplicate.kk.push({ id: 'KK-1', lampiran: [] });
+    expect(validateSnapshot(duplicate)).toMatch(/ID duplikat/);
+
+    const orphan = validSnapshot();
+    orphan.umat[0].idKK = 'KK-MISSING';
+    expect(validateSnapshot(orphan)).toMatch(/Umat→KK/);
+  });
+
+  it('rejects malformed attachment metadata and duplicate attachment IDs', () => {
+    const malformed = validSnapshot();
+    malformed.umat[0].lampiran = [{ id: 'L-1', nama: 'file.pdf' }];
+    expect(validateSnapshot(malformed)).toMatch(/Metadata lampiran/);
+
+    const duplicate = validSnapshot();
+    duplicate.kk[0].lampiran = [{ id: 'L-1', nama: 'a.pdf', tipe: 'application/pdf' }];
+    duplicate.umat[0].lampiran = [{ id: 'L-1', nama: 'b.pdf', tipe: 'application/pdf' }];
+    expect(validateSnapshot(duplicate)).toMatch(/ID lampiran duplikat/);
+  });
+});
