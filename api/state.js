@@ -63,7 +63,14 @@ export default async function handler(req, res) {
   if (!token) { res.status(401).json({ error: 'Belum login.' }); return; }
   try { await verifyToken(token); } catch { res.status(401).json({ error: 'Token tidak valid.' }); return; }
 
-  if (req.method !== 'GET' && req.method !== 'PUT') {\n    res.status(405).json({ error: 'Method not allowed' });\n    return;\n  }\n\n  await ensureSchema();\n\n  if (req.method === 'GET') {
+  if (req.method !== 'GET' && req.method !== 'PUT') {
+    res.status(405).json({ error: 'Method not allowed' });
+    return;
+  }
+
+  await ensureSchema();
+
+  if (req.method === 'GET') {
     try {
       const settingsRows = await sql`SELECT * FROM settings WHERE id = 1`;
       const kkRows = await sql`SELECT * FROM kk ORDER BY id`;
@@ -122,7 +129,6 @@ export default async function handler(req, res) {
       queries.push(sql`DELETE FROM lampiran`);
       queries.push(sql`DELETE FROM keputusan_duplikat`);
       queries.push(sql`DELETE FROM penanda`);
-      queries.push(sql`DELETE FROM audit_log`);
       queries.push(sql`DELETE FROM riwayat_pindah_alamat`);
       queries.push(sql`DELETE FROM peristiwa`);
       queries.push(sql`DELETE FROM umat`);
