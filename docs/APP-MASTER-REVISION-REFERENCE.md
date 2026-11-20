@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.16**
+- Versi dokumen: **1.16.1**
 - Tanggal: **21 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -1074,3 +1074,21 @@ Jumlah Umat/KK/Peristiwa tetap sama dengan baseline sebelum batch; ini memastika
 - Pengisian canonical database dari batch ini: belum dilakukan, menunggu review.
 - OCR massal KUB 1–4: masih berjalan; belum selesai.
 - Perluasan kategori dan batch selanjutnya: belum selesai.
+
+
+### Addendum 1.16.1 — perluasan inventaris visual KUB 1
+
+Setelah batch OCR pertama, empat sumber tambahan KUB 1 telah dibaca/diklasifikasikan secara visual dan diregistrasikan pada `dokumen_sumber`:
+- satu dokumen Nikah Gereja;
+- satu dokumen yang berada di folder Krisma tetapi isi visualnya Nikah Gereja (`CATEGORY_MISMATCH`);
+- satu KTP;
+- satu KK multi-anggota.
+
+**Akumulasi Development setelah perluasan:**
+- 8 dokumen terdaftar;
+- 27 kandidat field OCR tersimpan (berasal dari 4 dokumen batch OCR pertama);
+- 1 dokumen berstatus `CATEGORY_MISMATCH`;
+- 8 dokumen masih menunggu review;
+- data canonical tetap 314 Umat, 95 KK, 2.001 Peristiwa.
+
+Empat dokumen tambahan telah melalui pembacaan/klasifikasi visual, tetapi field OCR-nya belum dimasukkan ke tabel kandidat. Karena itu jangan menghitungnya sebagai 4 dokumen OCR selesai. Khusus KK multi-anggota, identitas setiap anggota harus dipisahkan dan diverifikasi terhadap database sebelum pengaitan.
