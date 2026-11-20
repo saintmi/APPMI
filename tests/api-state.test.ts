@@ -92,19 +92,36 @@ describe('api/state PUT audit preservation', () => {
 
   it('rejects invalid snapshots without starting a transaction', async () => {
     const res = responseMock();
-    await handler({ method: 'PUT', headers: {}, body: { data: { umat: [] } } } as never, res as never);
+    await handler({ method: 'PUT', headers: { 'if-match': '0' }, body: { data: { umat: [] } } } as never, res as never);
     expect(res.status).toHaveBeenCalledWith(400);
     expect(db.sql.transaction).not.toHaveBeenCalled();
   });
 
   it('never schedules deletion of audit_log and appends audit entries idempotently', async () => {
     const res = responseMock();
-    await handler({ method: 'PUT', headers: {}, body: { data: snapshot() } } as never, res as never);
+    await handler({ method: 'PUT', headers: { 'if-match': '0' }, body: { data: snapshot() } } as never, res as never);
     expect(db.sql.transaction).toHaveBeenCalledTimes(1);
     const queries = db.sql.transaction.mock.calls[0][0] as Array<{ text: string }>;
     expect(queries.some(query => /DELETE\s+FROM\s+audit_log/i.test(query.text))).toBe(false);
     expect(queries.some(query => /INSERT INTO audit_log/i.test(query.text) && /WHERE NOT EXISTS/i.test(query.text))).toBe(true);
+    expect(queries[0].text).toMatch(/INSERT INTO app_meta/i);
+    expect(queries[1].text).toMatch(/FOR UPDATE/i);
+    expect(queries[1].text).toMatch(/current.revision = \?/i);
     expect(res.status).toHaveBeenCalledWith(200);
+  });
+
+  it('rejects a stale revision and does not report success', async () => {
+    db.sql.transaction.mockRejectedValueOnce({ code: '22012', message: 'division by zero' });
+    const res = responseMock();
+    await handler({ method: 'PUT', headers: { 'if-match': '0' }, body: { data: snapshot() } } as never, res as never);
+    expect(res.status).toHaveBeenCalledWith(409);
+  });
+
+  it('requires a revision header for writes', async () => {
+    const res = responseMock();
+    await handler({ method: 'PUT', headers: {}, body: { data: snapshot() } } as never, res as never);
+    expect(res.status).toHaveBeenCalledWith(428);
+    expect(db.sql.transaction).not.toHaveBeenCalled();
   });
 
   it('rejects unsupported methods before schema initialization', async () => {
