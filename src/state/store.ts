@@ -6,7 +6,7 @@
 import { create } from 'zustand';
 import type {
   Settings, Kk, Umat, Peristiwa, RiwayatPindahAlamat,
-  AuditLogEntry, Penanda, KeputusanDuplikat, Lampiran,
+  AuditLogEntry, Penanda, KeputusanDuplikat, Lampiran, KategoriDokumen, SumberDataDokumen,
 } from '../engine/types.ts';
 import { buatEntriAudit, seedAuditCounter } from '../engine/audit.ts';
 import { terapkanStatus, terapkanStatusUntuk } from '../engine/status.ts';
@@ -97,7 +97,8 @@ export interface AplikasiState {
   tutupPesan(id: number): void;
   mintaKonfirmasi(opts: { judul: string; pesan: string; labelKonfirmasi?: string; tone?: 'biasa' | 'berbahaya' }): Promise<boolean>;
   tutupKonfirmasi(ya: boolean): void;
-  unggahLampiran(entitas: 'umat' | 'kk', idEntitas: string, file: File): Promise<void>;
+  unggahLampiran(entitas: 'umat' | 'kk', idEntitas: string, file: File, metadata?: { kategoriDokumen?: KategoriDokumen; sumberData?: SumberDataDokumen; confidenceOcr?: number; catatanVerifikasi?: string }): Promise<void>;
+  perbaruiLampiran(entitas: 'umat' | 'kk', idEntitas: string, lampiranId: string, patch: Pick<Lampiran, 'statusVerifikasi' | 'catatanVerifikasi' | 'diverifikasiOleh' | 'diverifikasiPada'>): void;
   hapusLampiran(entitas: 'umat' | 'kk', idEntitas: string, lampiranId: string): void;
 }
 
@@ -300,72 +301,91 @@ export const useAplikasi = create<AplikasiState>((set, get) => ({
     alokasiKk.bebas(id);
   },
 
-  unggahLampiran(entitas: 'umat' | 'kk', idEntitas: string, file: File): Promise<void> {
+  async unggahLampiran(
+    entitas: 'umat' | 'kk',
+    idEntitas: string,
+    file: File,
+    metadata: { kategoriDokumen?: KategoriDokumen; sumberData?: SumberDataDokumen; confidenceOcr?: number; catatanVerifikasi?: string } = {},
+  ): Promise<void> {
     const batasUkuran = 15 * 1024 * 1024;
     const ekstensi = file.name.toLowerCase().split('.').pop() ?? '';
     const tipeDiizinkan = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
     const ekstensiDiizinkan = new Set(['pdf', 'jpg', 'jpeg', 'png', 'webp']);
-    if (!file.size || file.size > batasUkuran) {
-      return Promise.reject(new Error('Ukuran file harus lebih dari 0 dan tidak boleh melebihi 15 MB.'));
-    }
+    if (!file.size || file.size > batasUkuran) throw new Error('Ukuran file harus lebih dari 0 dan tidak boleh melebihi 15 MB.');
     if (file.type ? !tipeDiizinkan.has(file.type) : !ekstensiDiizinkan.has(ekstensi)) {
-      return Promise.reject(new Error('Format lampiran harus PDF, JPG, PNG, atau WebP.'));
+      throw new Error('Format lampiran harus PDF, JPG, PNG, atau WebP.');
     }
     const state = get();
     const pemilikAda = entitas === 'umat'
       ? state.umat.some((item) => item.id === idEntitas)
       : state.kk.some((item) => item.id === idEntitas);
-    if (!pemilikAda) return Promise.reject(new Error('Data pemilik lampiran tidak ditemukan.'));
+    if (!pemilikAda) throw new Error('Data pemilik lampiran tidak ditemukan.');
 
-    return new Promise((resolve, reject) => {
-      const pembaca = new FileReader();
-      pembaca.onload = () => {
-        const data = pembaca.result as ArrayBuffer;
-        const lampiran: Lampiran = {
-          id: 'L' + (globalThis.crypto?.randomUUID?.() ?? (Date.now() + '-' + Math.random().toString(36).slice(2))),
-          nama: file.name,
-          tipe: file.type || ({ pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[ekstensi] ?? 'application/octet-stream'),
-          ukuran: file.size,
-          sumber: 'lokal',
-          idDrive: undefined,
-          diunggahPada: new Date().toISOString(),
-          data,
-        };
-        set((st) => {
-          const sebelum = ambilSnapshotLengkap(st);
-          let next: AplikasiState;
-          if (entitas === 'umat') {
-            next = {
-              ...st,
-              umat: st.umat.map((u) =>
-                u.id === idEntitas
-                  ? { ...u, lampiran: [...(u.lampiran ?? []), lampiran] }
-                  : u,
-              ),
-            };
-          } else {
-            next = {
-              ...st,
-              kk: st.kk.map((k) =>
-                k.id === idEntitas
-                  ? { ...k, lampiran: [...(k.lampiran ?? []), lampiran] }
-                  : k,
-              ),
-            };
-          }
-          const entri = buatEntriAudit(
-            'TAMBAH',
-            entitas.toUpperCase(),
-            idEntitas,
-            sebelum,
-            ambilSnapshotLengkap(next),
-          );
-          return tambahEntriKeState(next, entri);
-        });
-        resolve();
-      };
-      pembaca.onerror = () => reject(new Error('Gagal membaca file.'));
-      pembaca.readAsArrayBuffer(file);
+    const data = await file.arrayBuffer();
+    if (!globalThis.crypto?.subtle) throw new Error('Perangkat tidak mendukung pembuatan hash SHA-256 untuk lampiran.');
+    const digest = await globalThis.crypto.subtle.digest('SHA-256', data);
+    const sha256 = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+    const lampiran: Lampiran = {
+      id: 'L' + (globalThis.crypto.randomUUID?.() ?? (Date.now() + '-' + Math.random().toString(36).slice(2))),
+      nama: file.name,
+      tipe: file.type || ({ pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[ekstensi] ?? 'application/octet-stream'),
+      ukuran: file.size,
+      sumber: 'lokal',
+      idDrive: undefined,
+      diunggahPada: new Date().toISOString(),
+      data,
+      kategoriDokumen: metadata.kategoriDokumen ?? 'LAINNYA',
+      statusVerifikasi: 'MENUNGGU',
+      confidenceOcr: metadata.confidenceOcr,
+      sumberData: metadata.sumberData ?? 'UNGGAH',
+      sha256,
+      catatanVerifikasi: metadata.catatanVerifikasi,
+    };
+    set((st) => {
+      const pemilikMasihAda = entitas === 'umat'
+        ? st.umat.some((item) => item.id === idEntitas)
+        : st.kk.some((item) => item.id === idEntitas);
+      if (!pemilikMasihAda) throw new Error('Data pemilik lampiran tidak ditemukan saat penyimpanan.');
+      const sebelum = ambilSnapshotLengkap(st);
+      const next: AplikasiState = entitas === 'umat'
+        ? { ...st, umat: st.umat.map((u) => u.id === idEntitas ? { ...u, lampiran: [...(u.lampiran ?? []), lampiran] } : u) }
+        : { ...st, kk: st.kk.map((k) => k.id === idEntitas ? { ...k, lampiran: [...(k.lampiran ?? []), lampiran] } : k) };
+      const entri = buatEntriAudit('TAMBAH', entitas.toUpperCase(), idEntitas, sebelum, ambilSnapshotLengkap(next));
+      return tambahEntriKeState(next, entri);
+    });
+  },
+
+  perbaruiLampiran(
+    entitas: 'umat' | 'kk',
+    idEntitas: string,
+    lampiranId: string,
+    patch: Pick<Lampiran, 'statusVerifikasi' | 'catatanVerifikasi' | 'diverifikasiOleh' | 'diverifikasiPada'>,
+  ): void {
+    set((st) => {
+      const sebelum = ambilSnapshotLengkap(st);
+      let ditemukan = false;
+      const next: AplikasiState = entitas === 'umat'
+        ? { ...st, umat: st.umat.map((u) => {
+            if (u.id !== idEntitas) return u;
+            const lampiran = (u.lampiran ?? []).map((item) => {
+              if (item.id !== lampiranId) return item;
+              ditemukan = true;
+              return { ...item, ...patch };
+            });
+            return { ...u, lampiran };
+          }) }
+        : { ...st, kk: st.kk.map((k) => {
+            if (k.id !== idEntitas) return k;
+            const lampiran = (k.lampiran ?? []).map((item) => {
+              if (item.id !== lampiranId) return item;
+              ditemukan = true;
+              return { ...item, ...patch };
+            });
+            return { ...k, lampiran };
+          }) };
+      if (!ditemukan) return st;
+      const entri = buatEntriAudit('UBAH', 'Verifikasi Dokumen', lampiranId, sebelum, ambilSnapshotLengkap(next));
+      return tambahEntriKeState(next, entri);
     });
   },
 
