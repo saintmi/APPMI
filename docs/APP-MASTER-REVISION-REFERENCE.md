@@ -714,3 +714,92 @@ Pemilik memutuskan fitur LLM/Gemini **dinonaktifkan sementara** karena belum dib
 - Tidak ada perubahan remote persistence, API, schema, Neon, `main`, atau Production deployment.
 - Optimasi waktu ekspor tetap ditunda sesuai keputusan pemilik.
 - Langkah berikutnya: verifikasi quality gates pada commit terbaru; setelah lulus, lanjutkan penanganan konflik sinkronisasi dan audit P0.
+
+### v1.16 — 20 November 2026 — Audit menyeluruh status P0–P6 dan inventory blocker
+
+**Keputusan pelaksanaan**
+- Permintaan pemilik adalah menyelesaikan seluruh fase P0–P6 secara berurutan, lalu menjalankan full audit, inventory blocker, revisi penuh, dan audit ulang.
+- Catatan ini adalah rekonsiliasi berbasis source dan bukti yang tersedia di repository. Ini bukan klaim bahwa P0–P6 telah selesai.
+- Tidak ada perubahan ke `main`, Production deployment, atau Production DB.
+
+**Hasil verifikasi repository**
+- Branch kerja: `develop/production-readiness`.
+- Branch yang terlihat: `develop/production-readiness`, `main`, `backup/main-2026-11-20`, dan `backup/backend-pre-revision-2026-11-20`.
+- Tidak ditemukan PR terbuka pada pencarian saat audit.
+- Quality workflow `.github/workflows/ci.yml` menjalankan `npm ci`, production build/TypeScript, ESLint, audit dependency non-blocking, dan Vitest pada push/PR branch kerja.
+- Commit dokumentasi yang diaudit: `fddb2bcd4803b5ca0322cc54e0022dd51cb5bb37`.
+- Combined status pada commit tersebut melaporkan Vercel `failure`; pemeriksaan workflow-run melalui konektor tidak mengembalikan run. Dengan keterbatasan endpoint yang tersedia, status GitHub Actions untuk commit ini belum dapat dipastikan. Jangan menafsirkan hasil kosong sebagai Actions lulus atau dinonaktifkan.
+- Baseline lama 82 passed / 19 skipped / 0 failed adalah hasil commit v1.8 `a054abb5269701069ff3c4b2a98f716ffe2ea9ea`, bukan hasil commit v1.15/v1.16.
+- Revisi persistensi atomik `cb88e4d` dan tes `a101a40` sudah ada di branch; belum ada hasil CI terverifikasi untuk keduanya.
+
+**Temuan source yang dikonfirmasi**
+
+1. **P0 — Request-time DDL masih aktif (BLOCKER).**
+   - `api/state.js` mengimpor dan memanggil `ensureSchema()` setelah autentikasi pada setiap request GET/PUT.
+   - `api/_lib/db.js` masih menjalankan CREATE TABLE, ALTER TABLE, dan setval dalam fungsi tersebut.
+   - Runner migrasi berversi sudah ada, tetapi belum menjadi satu-satunya jalur perubahan skema. Pemindahan tidak boleh dilakukan sebelum konfigurasi Preview/Development dan kesiapan schema dipastikan, agar tidak menyebabkan request gagal atau menyentuh Production.
+
+2. **P0 — Isolasi Preview/Development belum terbukti (BLOCKER).**
+   - Runner `scripts/db-migrate.js` membatasi target ke Development dan memeriksa ID branch Neon yang diharapkan.
+   - Namun bukti source saja tidak membuktikan environment variable Preview Vercel menunjuk ke branch/role Development. Perlu verifikasi konfigurasi environment dan koneksi aktual secara read-only sebelum migrasi dijalankan.
+   - Jangan menjalankan migrasi atau query mutasi sampai identitas host, database, role, dan branch diverifikasi.
+
+3. **P0/P1 — Konflik snapshot 409 belum memiliki alur rekonsiliasi pengguna (BLOCKER).**
+   - `src/state/remotePersistence.ts` membaca snapshot server untuk rekonsiliasi, tetapi `src/state/autoSave.ts` menahan autosave setelah `StateConflictError`.
+   - Snapshot lokal disimpan ke Dexie dan endpoint emergency; belum ada UI/workflow merge yang membandingkan lokal vs server, menampilkan perbedaan per entitas, memvalidasi hasil merge, dan menyimpan hasil dengan revision CAS terbaru.
+   - Jangan auto-overwrite salah satu sisi. Dibutuhkan resolusi eksplisit dan tes multi-tab/concurrent writer.
+
+4. **P0/P1 — Snapshot backend memerlukan audit transaksi/isolasi lebih lanjut (BLOCKER).**
+   - `api/state.js` melakukan revision CAS dan mengirim DELETE/INSERT dalam satu `sql.transaction(queries)`, serta mempertahankan audit_log secara append-only.
+   - Perlu uji integrasi PostgreSQL nyata untuk dua writer bersamaan, rollback pada kegagalan di tengah batch, audit idempotency, lampiran, relasi FK, dan konsistensi pembacaan GET terhadap revision. Unit test handler saja tidak membuktikan isolation/locking database.
+
+5. **P0 — Restore dan disaster recovery belum dibuktikan (BLOCKER).**
+   - Backup darurat tersedia di kode dan tabel `emergency_backups`, tetapi belum ada bukti restore drill lengkap pada database Development terisolasi, validasi checksum, rekonsiliasi jumlah record/relasi/lampiran, serta prosedur rollback yang diuji.
+   - Production restore tidak boleh dilakukan sebagai bagian audit ini.
+
+6. **P1 — Persistensi lokal atomik baru memiliki unit test awal (BLOCKER penerimaan).**
+   - `src/state/persistence.ts` sekarang membungkus delapan object store dalam satu transaksi Dexie read-write.
+   - Tes baru memeriksa penggunaan transaksi dan propagasi error, tetapi mock transaction menjalankan callback secara langsung; tes tersebut belum membuktikan rollback IndexedDB sebenarnya. Tambahkan integration test menggunakan IndexedDB runtime (misalnya fake-indexeddb/happy-dom) yang menulis baseline, memicu kegagalan setelah beberapa operasi, lalu membaca ulang dan membuktikan semua koleksi tetap pada snapshot lama.
+   - Periksa juga pembacaan snapshot agar seluruh koleksi dibaca dari satu transaksi readonly, bukan delapan pembacaan yang dapat melihat state berbeda saat ada writer bersamaan.
+
+7. **P1 — Batas audit append-only dan identitas event belum tuntas.**
+   - Backend menambahkan audit dengan deduplikasi berbasis kesamaan waktu/aksi/entitas/id/sebelum/sesudah. Perlu audit collision, event identik sah pada waktu sama, retry idempotency, actor provenance, dan sequence ordering.
+   - Jangan menganggap deduplikasi payload sebagai jaminan event identity yang kuat.
+
+8. **P1/P2 — Domain event dan model status belum memperoleh acceptance end-to-end.**
+   - Butuh matriks jenis peristiwa (lahir, baptis, komuni, krisma, perkawinan, kematian, pindah masuk/keluar, perubahan KK/alamat), validasi kronologi, relasi Umat, pembaruan status turunan, reaktivasi, histori, audit dan undo.
+   - Setiap event harus diuji pada UI → store → persistensi → API → DB → reload → ekspor.
+
+9. **P2 — Dokumen, lampiran, OCR dan provenance belum memperoleh acceptance end-to-end.**
+   - Uji batas ukuran/tipe file, integritas byte, duplikasi, orphan attachment, retry, akses, OCR confidence, koreksi manual, jejak sumber, serta perilaku ketika OCR gagal.
+   - Storage metadata dan object storage harus konsisten; jangan menganggap metadata row berarti file berhasil tersimpan.
+
+10. **P3 — Workbook 17 sheet belum memiliki bukti acceptance penuh yang dapat direproduksi.**
+    - Tes yang memerlukan workbook/scan privat masih dilewati pada CI sebelumnya.
+    - Wajib sediakan fixture sintetis/terkontrol dan manifest 17 sheet: sheet name/order, dimensions, merged cells, formulas, validations, named ranges, tables, styles, hidden rows/columns, ID/FK, KUB, dan round-trip open/read.
+    - Baseline 82/19 tidak menutup coverage fixture yang dilewati.
+
+11. **P4 — UAT seluruh role/alur aplikasi belum dibuktikan.**
+    - Perlu walkthrough berbasis acceptance matrix untuk autentikasi, pengaturan, dashboard, Umat, KK, peristiwa, penanda, duplikat, impor, ekspor, backup, undo/redo, aksesibilitas dan responsive layout.
+    - Bukti source/CI build bukan bukti alur pengguna berjalan benar.
+
+12. **P5/P6 — Security, observability, release dan acceptance formal belum lengkap.**
+    - Dependency audit non-blocking belum ditriase paket per paket; jangan gunakan `npm audit fix --force`.
+    - Perlu security review untuk auth/session/cookie/CORS, rate limiting, authorization, secret exposure, log redaction, file upload, backup access, serta least privilege.
+    - Belum ada bukti final CI pada commit terbaru, runtime E2E, restore drill, UAT sign-off, release notes final, dan go/no-go matrix.
+
+**Urutan penyelesaian terpadu yang wajib dipakai**
+- P0: buktikan isolasi Development/Preview secara read-only → migrasi/preflight gate → hilangkan DDL request-time → tes DB concurrency/rollback → restore drill Development.
+- P1: selesaikan conflict resolution tanpa auto-merge → atomic Dexie integration test → audit event/idempotency dan seluruh domain event.
+- P2: tutup lifecycle dokumen/lampiran/OCR dan provenance.
+- P3: selesaikan manifest 17 sheet dan backtest workbook dengan fixture tersedia.
+- P4: UAT seluruh layar dan role/alur.
+- P5: full regression, security, accessibility, performance baseline non-blocking, observability, dependency triage.
+- P6: full inventory, revisi semua blocker yang dapat diselesaikan, audit ulang independen, bukti CI pada SHA final, release acceptance dan keputusan go/no-go.
+
+**Status akhir audit ini**
+- P0–P6: **belum selesai / belum boleh ditutup**.
+- Blocker terkonfirmasi dari source: request-time DDL; konflik 409 tanpa UI rekonsiliasi; atomic persistence belum integration-tested.
+- Blocker bukti/operasional: Preview DB isolation, real DB concurrency/rollback, restore drill, workbook private fixtures, UAT, security acceptance, CI pada SHA terbaru.
+- Vercel check pada commit dokumentasi terakhir berstatus failure; akar penyebab belum diperoleh dari log build yang tersedia. Ini harus ditriase terpisah dan tidak boleh diabaikan.
+- Tidak ada klaim “0 regresi”, “semua fase selesai”, atau “siap produksi” pada pembaruan ini.
