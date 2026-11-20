@@ -22,16 +22,17 @@ describe('import sheet classification safety', () => {
     expect(umat.pemetaan.find((p) => p.header === 'ID')?.target).toBe('id');
     expect(umat.pemetaan.find((p) => p.header === 'ID KK')?.target).toBe('idKK');
 
-    const kk = deteksiKolom({
+    const kkSheet = {
       nama: 'DATA KK',
       baris: [
         { nomor: 1, sel: { A: 'ID KK', B: 'Nomor KK', C: 'Nama Kepala Keluarga' } },
         { nomor: 2, sel: { A: 'KK00001', B: '1234567890123456', C: 'Kepala Uji' } },
       ],
-    }, 'kk');
+    };
+    const kk = deteksiKolom(kkSheet, 'kk');
     expect(kk.pemetaan.find((p) => p.header === 'ID KK')?.target).toBe('idKK');
     expect(kk.pemetaan.find((p) => p.header === 'Nomor KK')?.target).toBe('nomorKK');
-    const converted = konversiBarisKeKk(kk.baris.slice(1), kk.pemetaan, {
+    const converted = konversiBarisKeKk(kkSheet.baris.slice(1), kk.pemetaan, {
       namaLingkungan: 'Uji', daftarKUB: [], tanggalAcuan: '31/12/2026',
     }, 1);
     expect(converted.kk[0].id).toBe('KK00001');
