@@ -17,6 +17,7 @@ import {
   type DeteksiHasil,
 } from '../../import/detector';
 import { sinkronkanPeristiwa } from '../../state/store.ts';
+import { putuskanAksiImpor } from '../../import/import-policy.ts';
 
 type JenisImpor = 'tambah' | 'lengkapi' | 'lewati';
 
@@ -174,33 +175,34 @@ export default function Impor() {
 
           const aksiKk = putuskanAksiImpor(modeImpor, Boolean(existing));
           if (aksiKk === 'LENGKAPI') {
-            if (!existing) {
+            const kkTarget = existing;
+            if (!kkTarget) {
               dilewati += 1;
               peringatan.push(`KK "${item.namaKepalaKeluarga}" dilewati: tidak ada pasangan KK yang dapat dipastikan.`);
               continue;
             }
             const patch = {
-              nomorKK: isiKosong(existing.nomorKK, item.nomorKK),
-              namaKepalaKeluarga: isiKosong(existing.namaKepalaKeluarga, item.namaKepalaKeluarga),
-              alamat: isiKosong(existing.alamat, item.alamat),
-              KUB: isiKosong(existing.KUB, item.KUB),
+              nomorKK: isiKosong(kkTarget.nomorKK, item.nomorKK),
+              namaKepalaKeluarga: isiKosong(kkTarget.namaKepalaKeluarga, item.namaKepalaKeluarga),
+              alamat: isiKosong(kkTarget.alamat, item.alamat),
+              KUB: isiKosong(kkTarget.KUB, item.KUB),
             };
             const bersih = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined));
             if (Object.keys(bersih).length) {
-              st.ubahKk(existing.id, bersih);
+              st.ubahKk(kkTarget.id, bersih);
               diperbaruiKk += 1;
             } else dilewati += 1;
-            if (sourceIdKey) idKkSumber.set(sourceIdKey, existing.id);
-            if (item.id) idKkSumber.set(item.id, existing.id);
-            if (sourceNumber) idKkSumber.set(sourceNumber, existing.id);
+            if (sourceIdKey) idKkSumber.set(sourceIdKey, kkTarget.id);
+            if (item.id) idKkSumber.set(item.id, kkTarget.id);
+            if (sourceNumber) idKkSumber.set(sourceNumber, kkTarget.id);
             continue;
           }
 
           if (aksiKk === 'LEWATI') {
             dilewati += 1;
             if (sourceId) idKkSumber.set(sourceId, existing.id);
-            if (item.id) idKkSumber.set(item.id, existing.id);
-            if (sourceNumber) idKkSumber.set(sourceNumber, existing.id);
+            if (item.id) idKkSumber.set(item.id, kkTarget.id);
+            if (sourceNumber) idKkSumber.set(sourceNumber, kkTarget.id);
             continue;
           }
 
