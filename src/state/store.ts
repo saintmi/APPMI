@@ -211,7 +211,7 @@ export const useAplikasi = create<AplikasiState>((set, get) => ({
 
   tambahUmat(u: Umat) {
     const id = alokasiUmat.alokasi();
-    const baru: Umat = { ...u, id, status: STATUS_AKTIF, lampiran: u.lampiran ?? [] };
+    const baru: Umat = { ...u, id, status: u.status?.trim() ? u.status : STATUS_AKTIF, lampiran: u.lampiran ?? [] };
     set((st) => {
       const sebelum = ambilSnapshotLengkap(st);
       const next = { ...st, umat: [...st.umat, baru] };
