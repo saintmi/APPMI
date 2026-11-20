@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const db = vi.hoisted(() => ({
-  sql: vi.fn(async () => []),
+  sql: vi.fn(async (_parts: TemplateStringsArray, ..._values: unknown[]) => []),
 }));
 vi.mock('@neondatabase/serverless', () => ({ neon: () => db.sql }));
 
