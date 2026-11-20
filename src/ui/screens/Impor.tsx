@@ -159,6 +159,11 @@ export default function Impor() {
           if (!item) continue;
           const sourceId = nilaiTarget(row, d.pemetaan, 'id');
           const sourceNumber = nilaiTarget(row, d.pemetaan, 'nomorKK') || item.nomorKK;
+          if (sourceNumber && idKkSumber.has(sourceNumber)) {
+            dilewati += 1;
+            peringatan.push(`Nomor KK sumber "${sourceNumber}" muncul lebih dari sekali; baris duplikat dilewati.`);
+            continue;
+          }
           if (sourceId && idKkSumber.has(sourceId)) {
             dilewati += 1;
             peringatan.push(`ID KK sumber "${sourceId}" muncul lebih dari sekali; baris duplikat dilewati.`);
