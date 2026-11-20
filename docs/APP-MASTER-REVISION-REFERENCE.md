@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.16.5**
+- Versi dokumen: **1.16.6**
 - Tanggal: **21 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -1157,3 +1157,15 @@ Empat dokumen tambahan telah melalui pembacaan/klasifikasi visual, tetapi field 
 - Confidence 95% disimpan pada 12 field tanggal dari batch Baptis, Komuni Pertama, dan Krisma.
 - Dua proposal Baptis yang cocok identitas dan tanggal dengan master disetujui otomatis: Leonardus 24/07/2011 dan Laurentius 10/12/2017. Tanggal canonical sudah sama, sehingga tidak diperlukan insert/update event canonical.
 - Proposal lainnya tetap menunggu review identitas/relasi. Gap report: audit/KUB1-DATA-EVENT-GAP-REPORT-2026-11-21.md.
+
+
+### Addendum 1.16.6 — pembukaan pekerjaan OCR KUB 2
+
+- Inventaris GitHub KUB 2: 272 gambar/dokumen + 1 arsip KKKUB2.rar (33.19 MB). Semua 272 gambar telah masuk registry Neon Development.
+- Kategori: KK 36; KTP 67; Baptis 83; Kematian 1; Komuni 18; Krisma 19; Nikah Gereja 13; Nikah Sipil 7; folder tambahan belum klasifikasi 28.
+- Status registry awal: 268 DISCOVERED, 3 NEEDS_REVIEW, 1 CATEGORY_MISMATCH.
+- Pilot OCR visual: 29 field; 3 kandidat relasi dokumen–Umat; 2 proposal peristiwa (1 pending, 1 approved). Satu proposal perkawinan disetujui tanpa duplikasi karena canonical event sudah ada.
+- Temuan kategori: satu file pada folder Baptis ternyata Sertifikat Komuni Pertama.
+- Konflik vital pada dokumen Christian Hadiyanto (tanggal lahir sertifikat vs master) tetap NEEDS_REVIEW sesuai DB-wins; tidak mengubah master.
+- Canonical KUB 2: 109 Umat, 576 baris Peristiwa. Gap peristiwa dan rencana batch: audit/KUB2-OCR-DATA-EVENT-GAP-REPORT-2026-11-21.md.
+- OCR 268 dokumen tersisa, ekstraksi arsip KK, dan review belum selesai. Tidak ada perubahan Production.
