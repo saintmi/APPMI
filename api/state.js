@@ -86,7 +86,7 @@ export function validateSnapshot(value) {
 }
 
 export default async function handler(req, res) {
-  setCors(res);
+  setCors(res, req);
   if (handleOptions(req, res)) return;
 
   const token = getBearerToken(req);
