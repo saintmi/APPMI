@@ -892,3 +892,52 @@ Pemilik memutuskan fitur LLM/Gemini **dinonaktifkan sementara** karena belum dib
 
 **Batas kendali**
 - Tidak ada query mutasi DB, migrasi, perubahan `main`, Production deployment, atau Production DB.
+
+### v1.20 — 20 November 2026 — Penutupan blocker data, impor, dokumen, dan security hardening
+
+**P0 — Schema dan migrasi**
+- Audit ulang seluruh 13 berkas API JavaScript: tidak ditemukan `ensureSchema`, `CREATE TABLE`, `ALTER TABLE`, `DROP TABLE`, atau `setval` pada request path.
+- API memakai `assertSchemaReady()` read-only; pemeriksaan mencakup tabel dan kolom state, audit, emergency backup, app users, sessions, migration ledger, login throttling, serta metadata dokumen.
+- Runner `scripts/db-migrate.js` kini membaca migrasi berurutan `0001_*.sql` sampai `0003_*.sql`, mengunci advisory transaction, memeriksa checksum, dan hanya menerima target Development serta branch ID yang diizinkan.
+- Migrasi 0002 login throttling dan 0003 document provenance/review diterapkan pada Neon Development dan cabang clone validasi. Ledger Development memuat 3 versi dengan checksum yang cocok.
+- Clone validasi dibuat dari Development sebelum penerapan 0002/0003; setelah migrasi, row count dan MD5 kanonis untuk settings, KK, Umat, peristiwa, riwayat, audit, penanda, dan lampiran identik dengan Development.
+- Pemeriksaan relasi Development: Umat tanpa KK = 0; peristiwa tanpa Umat = 0; lampiran tanpa pemilik = 0. Schema gate SQL menghasilkan missing_count = 0.
+- Batas: ini adalah clone/branch recovery rehearsal, bukan klaim bahwa PITR restore dari backup eksternal telah diuji.
+
+**P1 — Persistensi dan konflik**
+- Restore JSON/Git kini memvalidasi snapshot penuh sebelum menulis ke IndexedDB.
+- Persistensi Dexie satu transaksi read-write; data legacy tidak lagi dianggap kosong hanya karena row settings hilang.
+- Rekonsiliasi konflik lokal memeriksa fingerprint snapshot sebelum CAS agar edit yang dibuat setelah pembandingan tidak tertimpa.
+- CAS PostgreSQL diuji pada clone: writer dengan revision 0 berhasil menaikkan revision ke 1; writer stale dengan revision 0 mendapat SQLSTATE 22012 dan revision tetap 1.
+- Batas: uji multi-tab browser dan rollback IndexedDB fisik belum menjadi bukti runtime independen.
+
+**P2 — Registry dokumen, provenance, dan review**
+- Lampiran memiliki kategori dokumen (KTP, KK, Baptis, Komuni Pertama, Krisma, Perkawinan, Lainnya), status verifikasi, confidence OCR, sumber data, SHA-256, catatan, reviewer, dan waktu verifikasi.
+- Migrasi 0003 diterapkan pada Development dan clone; API mapper serta snapshot validator menyimpan/memeriksa metadata tersebut.
+- Upload membatasi tipe dan ukuran, menghitung SHA-256, dan status awal MENUNGGU. UI mendukung verifikasi manual atau penandaan PERLU_REVISI.
+- Scan KK kini menyimpan berkas lampiran dengan provenance SCAN_OCR dan confidence OCR, bukan hanya nama file.
+- Batas: OCR otomatis yang tervalidasi per kategori selain KK dan alur object storage S3 end-to-end belum ditutup; lampiran saat ini tetap dapat disimpan lokal/DB.
+
+**P3 — Workbook**
+- Audit OOXML portabel dan machine-readable mencakup 17 sheet, formula count, validation, named ranges, tables, charts, drawing, hyperlinks, protection, dan seluruh ZIP parts.
+- CI menghasilkan manifest JSON sebagai artifact setelah test manifest lulus.
+- Batas: audit struktural bukan bukti bahwa seluruh field bisnis/relasi 17 sheet sudah cocok dengan event registry; round-trip Excel/LibreOffice tetap harus diuji.
+
+**P4 — Fungsionalitas dan navigasi**
+- Importer tidak lagi mengklasifikasikan sheet tak dikenal sebagai Umat.
+- Mode impor tambah/lewati/lengkapi kini mempunyai perilaku berbeda; KK diproses sebelum Umat, referensi ID KK/Umat dipetakan ulang, duplikat sumber ditahan, dan event tanpa Umat tujuan dilewati dengan peringatan.
+- Detektor membedakan ID KK, nomor KK, ID Umat, dan foreign key peristiwa; converter mempertahankan ID KK sumber.
+- Router aman terhadap segmen URI malformed. Test navigasi dan synthetic import backtests ditambahkan.
+- Backtest impor menggunakan fixture sintetis tanpa data pribadi ketika fixture sensus privat tidak tersedia; OCR KK juga memiliki fixture sintetis. Tidak perlu memasukkan data pribadi ke repo Public.
+- Batas: full UAT interaktif semua halaman dan peran pengguna masih perlu dilakukan; aplikasi saat ini memakai satu akun admin, bukan model multi-role.
+
+**P5 — Keamanan dan dependency**
+- Login throttling persisten membatasi 5 percobaan per IP dan identitas akun dalam 15 menit; kunci disimpan sebagai HMAC, bukan IP/username mentah. SQL behavior diuji di clone.
+- Sesi server dapat dicabut; IP pada session metadata disimpan dalam bentuk hash; CORS kredensial hanya untuk origin tepercaya.
+- `xlsx` diganti alias kompatibel API `@e965/xlsx@0.20.3`; `happy-dom` diperbarui ke 21.0.4.
+- CI kini gagal jika npm audit melaporkan high/critical; moderate tetap harus ditriase dan dicatat sebelum sign-off.
+- Batas: verifikasi npm audit pada SHA final masih menunggu workflow lengkap.
+
+**P6 — Acceptance**
+- Acceptance matrix dan regression akhir harus ditandatangani setelah TypeScript/build, ESLint, high/critical audit, workbook manifest, seluruh Vitest, serta backtest integritas selesai pada SHA yang sama.
+- Tidak ada deployment yang dijalankan. `main`, Production deployment, dan Production DB tetap tidak disentuh.
