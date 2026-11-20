@@ -73,6 +73,7 @@ export default async function handler(req, res) {
   if (req.method === 'GET') {
     try {
       const settingsRows = await sql`SELECT * FROM settings WHERE id = 1`;
+      const revisionRows = await sql`SELECT value FROM app_meta WHERE key = 'state_revision'`;
       const kkRows = await sql`SELECT * FROM kk ORDER BY id`;
       const umatRows = await sql`SELECT * FROM umat ORDER BY id`;
       const peristiwaRows = await sql`SELECT * FROM peristiwa ORDER BY id`;
@@ -107,10 +108,12 @@ export default async function handler(req, res) {
         indeksUndo: 0,
       };
 
+      const revision = revisionRows.length ? Number(revisionRows[0].value) : 0;
+      res.setHeader('ETag', String(revision));
       if (!settingsRows.length && kkRows.length === 0 && umatRows.length === 0) {
         res.status(204).end(); return;
       }
-      res.status(200).json({ data, updatedAt: new Date().toISOString() }); return;
+      res.status(200).json({ data, revision, updatedAt: new Date().toISOString() }); return;
     } catch (err) {
       res.status(500).json({ error: err?.message || 'Gagal memuat data.' }); return;
     }
@@ -119,6 +122,12 @@ export default async function handler(req, res) {
   if (req.method === 'PUT') {
     const body = req.body || {};
     const value = body.data ?? body;
+    const rawRevision = req.headers?.['if-match'] ?? req.headers?.['If-Match'];
+    const expectedRevision = typeof rawRevision === 'string' ? Number(rawRevision.replace(/^"|"$/g, '')) : Number.NaN;
+    if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
+      res.status(428).json({ error: 'Versi data wajib disertakan. Muat ulang data sebelum menyimpan.' });
+      return;
+    }
     const validationError = validateSnapshot(value);
     if (validationError) {
       res.status(400).json({ error: validationError });
@@ -126,6 +135,22 @@ export default async function handler(req, res) {
     }
     try {
       const queries = [];
+      // app_meta row locking + compare-and-swap prevents a stale tab/device
+      // from replacing a newer complete snapshot.
+      queries.push(sql`INSERT INTO app_meta (key, value, updated_at)
+        VALUES ('state_revision', '0'::jsonb, now())
+        ON CONFLICT (key) DO NOTHING`);
+      queries.push(sql`WITH current AS (
+          SELECT COALESCE((value #>> '{}')::bigint, 0) AS revision
+          FROM app_meta WHERE key = 'state_revision' FOR UPDATE
+        ), updated AS (
+          UPDATE app_meta
+          SET value = to_jsonb(current.revision + 1), updated_at = now()
+          FROM current
+          WHERE app_meta.key = 'state_revision' AND current.revision = ${expectedRevision}
+          RETURNING app_meta.value
+        )
+        SELECT CASE WHEN EXISTS (SELECT 1 FROM updated) THEN 1 ELSE 1 / 0 END`);
       queries.push(sql`DELETE FROM lampiran`);
       queries.push(sql`DELETE FROM keputusan_duplikat`);
       queries.push(sql`DELETE FROM penanda`);
@@ -185,8 +210,13 @@ export default async function handler(req, res) {
         }
       }
       await sql.transaction(queries);
-      res.status(200).json({ ok: true }); return;
+      res.setHeader('ETag', String(expectedRevision + 1));
+      res.status(200).json({ ok: true, revision: expectedRevision + 1 }); return;
     } catch (err) {
+      if (err?.code === '22012' || /division by zero/i.test(err?.message || '')) {
+        res.status(409).json({ error: 'Data berubah sejak terakhir dimuat. Muat ulang sebelum menyimpan agar perubahan terbaru tidak tertimpa.' });
+        return;
+      }
       res.status(500).json({ error: err?.message || 'Gagal menyimpan data.' }); return;
     }
   }
