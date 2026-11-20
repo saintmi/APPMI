@@ -803,3 +803,19 @@ Pemilik memutuskan fitur LLM/Gemini **dinonaktifkan sementara** karena belum dib
 - Blocker bukti/operasional: Preview DB isolation, real DB concurrency/rollback, restore drill, workbook private fixtures, UAT, security acceptance, CI pada SHA terbaru.
 - Vercel check pada commit dokumentasi terakhir berstatus failure; akar penyebab belum diperoleh dari log build yang tersedia. Ini harus ditriase terpisah dan tidak boleh diabaikan.
 - Tidak ada klaim “0 regresi”, “semua fase selesai”, atau “siap produksi” pada pembaruan ini.
+
+### v1.17 — 20 November 2026 — Perbaikan build dari temuan audit
+
+**Temuan audit ulang**
+- Deployment Vercel untuk commit `fddb2bcd4803b5ca0322cc54e0022dd51cb5bb37` gagal pada TypeScript build.
+- Log build memberikan error konkret: `src/state/persistence.ts(43,7): error TS2554: Expected 3-7 arguments, but got 10.`
+- Penyebab: pemanggilan `db.transaction` menyampaikan delapan tabel sebagai argumen variadic, sedangkan overload Dexie yang terpasang tidak menerima jumlah argumen tersebut.
+
+**Perbaikan**
+- Commit `61ff94c7a8f15f302677f88efadc11c8b92d6a5f`: daftar delapan object store kini diberikan sebagai satu array ke API transaksi Dexie.
+- Commit `0b5188743063961b90aef42a422b9112c4e5d454`: assertion unit test disesuaikan dengan signature transaksi array.
+- Ini memperbaiki ketidaksesuaian signature yang ditemukan; keberhasilan TypeScript/build dan tes tetap harus dikonfirmasi oleh deployment/CI commit terbaru.
+
+**Status**
+- P0–P6 tetap terbuka sesuai inventory v1.16.
+- Tidak ada perubahan database, migrasi, `main`, atau Production.
