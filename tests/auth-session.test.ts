@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const db = vi.hoisted(() => ({
-  sql: vi.fn(async (_parts: TemplateStringsArray, ..._values: unknown[]) => []),
+  sql: vi.fn(async (parts: TemplateStringsArray, ...values: unknown[]) => {
+    void parts;
+    void values;
+    return [];
+  }),
 }));
 vi.mock('../api/_lib/db.js', () => db);
 
