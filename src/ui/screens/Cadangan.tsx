@@ -162,7 +162,7 @@ export default function Cadangan({ st }: { st: AplikasiState }) {
       judul: 'Salin cadangan darurat ke perangkat?',
       pesan: 'Snapshot darurat akan disimpan ke IndexedDB lokal saja. Server tidak ditimpa. Setelah itu, baca dan bandingkan snapshot lokal dan server pada panel rekonsiliasi.',
       labelKonfirmasi: 'Salin ke IndexedDB',
-      tone: 'peringatan',
+      tone: 'berbahaya',
     });
     if (!ya) return;
     try {
