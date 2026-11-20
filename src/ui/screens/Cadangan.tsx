@@ -3,7 +3,7 @@
 // ============================================================================
 
 import { useState } from 'react';
-import { snapshotDari, type AplikasiState } from '../../state/store.ts';
+import { snapshotDari, useAplikasi, type AplikasiState } from '../../state/store.ts';
 import { konflikPersistensiTerselesaikan, persistensiAktif } from '../../state/autoSave.ts';
 import { persistensiDexie } from '../../state/persistence.ts';
 import { persistensiNeon, simpanSnapshotRekonsiliasi, tetapkanRevisionRekonsiliasi } from '../../state/remotePersistence.ts';
@@ -12,6 +12,13 @@ import { useBackup } from '../../backup/backup';
 import { validateSnapshot } from '../../state/snapshot-validation.js';
 import type { KonfigurasiGit, VersiGit } from '../../backup/git';
 import Field from '../components/Field.tsx';
+
+
+function fingerprintSnapshot(snapshot: Snapshot): string {
+  return JSON.stringify(snapshot, (_key, value: unknown) =>
+    value instanceof ArrayBuffer ? { __arrayBuffer: Array.from(new Uint8Array(value)) } : value,
+  );
+}
 
 export default function Cadangan({ st }: { st: AplikasiState }) {
   const bk = useBackup();
@@ -88,6 +95,10 @@ export default function Cadangan({ st }: { st: AplikasiState }) {
     });
     if (!ya) return;
     try {
+      const currentLocal = snapshotDari(useAplikasi.getState());
+      if (fingerprintSnapshot(currentLocal) !== fingerprintSnapshot(snapshotLokal)) {
+        throw new Error('Data lokal berubah setelah perbandingan dibaca. Muat ulang kedua snapshot sebelum melanjutkan agar perubahan terbaru tidak tertimpa.');
+      }
       // Preserve the selected local recovery copy first. If remote CAS fails,
       // the user's chosen data remains durable locally for another reconciliation attempt.
       await persistensiDexie.simpan(snapshotLokal);
