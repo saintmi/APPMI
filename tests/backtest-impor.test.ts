@@ -28,6 +28,54 @@ interface SheetBerkas {
 let sheetsOutput: SheetBerkas[];
 let sheetsMaster: SheetBerkas[];
 
+function buatBaris(nomor: number, values: (string | number | null)[]) {
+  const sel: Record<string, string | null> = {};
+  values.forEach((value, index) => {
+    const kolom = String.fromCharCode(65 + index);
+    sel[kolom] = value == null ? null : String(value);
+  });
+  return { nomor, sel };
+}
+
+function buatSheetSintetis(nama: string, headers: string[], rows: (string | number | null)[][]): SheetBerkas {
+  return {
+    nama,
+    baris: [
+      buatBaris(1, [`DATA ${nama}`]),
+      buatBaris(2, []),
+      buatBaris(3, headers),
+      ...rows.map((row, index) => buatBaris(index + 4, row)),
+    ],
+  };
+}
+
+function buatWorkbookSintetis(): SheetBerkas[] {
+  const umatRows = Array.from({ length: 80 }, (_, index) => [
+    `UM${String(index + 1).padStart(5, '0')}`,
+    `UMAT UJI ${index + 1}`,
+    index % 2 === 0 ? 'Laki-laki' : 'Perempuan',
+    '01/01/1980',
+    'Katolik',
+    'Aktif',
+    'KUB 1',
+    'KK0001',
+  ]);
+  const sheets: SheetBerkas[] = [
+    buatSheetSintetis('DATA UMAT', ['ID', 'Nama Lengkap', 'Jenis Kelamin', 'Tanggal Lahir', 'Agama', 'Status', 'KUB', 'ID KK'], umatRows),
+    buatSheetSintetis('DATA KK', ['ID KK', 'Nomor KK', 'Nama Kepala Keluarga', 'Alamat', 'KUB'], [
+      ['KK0001', '3522012304560001', 'KEPALA UJI', 'JL. UJI RT 01', 'KUB 1'],
+    ]),
+  ];
+  const eventNames = ['BAPTIS', 'KOMUNI PERTAMA', 'PERKAWINAN GEREJANI', 'PEMBUBARAN', 'PERMINYAKAN SUCI', 'KEMATIAN', 'SEMINARI BIARA', 'DITERIMA MASUK', 'MUTASI'];
+  for (const name of eventNames) {
+    sheets.push(buatSheetSintetis(name, ['ID Umat', 'Tanggal', 'Keterangan'], [
+      ['UM00001', '01/01/2020', `PERISTIWA UJI ${name}`],
+    ]));
+  }
+  return sheets;
+}
+
+
 async function parseXlsxManual(ab: ArrayBuffer): Promise<SheetBerkas[]> {
   const zip = await JSZip.loadAsync(ab);
   const wbXml = await zip.file('xl/workbook.xml')!.async('text');
@@ -93,11 +141,17 @@ function parseSheetXml(sheetXml: string, namaSheet: string): SheetBerkas {
 }
 
 beforeAll(async () => {
-  if (!HAS_PRIVATE_FIXTURES) return;
-  const abOutput = fs.readFileSync(FILE_OUTPUT);
-  sheetsOutput = await parseXlsxManual(abOutput);
-  const abMaster = fs.readFileSync(FILE_MASTER);
-  sheetsMaster = await parseXlsxManual(abMaster);
+  if (HAS_PRIVATE_FIXTURES) {
+    const abOutput = fs.readFileSync(FILE_OUTPUT);
+    sheetsOutput = await parseXlsxManual(abOutput);
+    const abMaster = fs.readFileSync(FILE_MASTER);
+    sheetsMaster = await parseXlsxManual(abMaster);
+    return;
+  }
+  // Synthetic, non-personal fixtures keep the full import pipeline in CI
+  // without committing private congregation spreadsheets.
+  sheetsOutput = buatWorkbookSintetis();
+  sheetsMaster = [buatSheetSintetis('MASTER', ['ID', 'Nama'], [['UM00001', 'UMAT UJI']])];
 });
 
 function hitungUmatValid(det: DeteksiHasil, baris: { nomor: number; sel: Record<string, string | null> }[]): { valid: number; peringatan: string[]; umat: Umat[] } {
@@ -106,8 +160,8 @@ function hitungUmatValid(det: DeteksiHasil, baris: { nomor: number; sel: Record<
   return { valid: umat.length, peringatan, umat };
 }
 
-describe.skipIf(!HAS_PRIVATE_FIXTURES)('Backtest — parse berkas Excel asli (manual JSZip)', () => {
-  it('output_statistik_2026_final.xlsx dapat di-parse semua sheet', () => {
+describe('Backtest — workbook fixture (private when available, otherwise synthetic)', () => {
+  it('fixture output exposes expected data and event sheets', () => {
     expect(sheetsOutput.length).toBeGreaterThan(0);
     const namaSheet = sheetsOutput.map((s) => s.nama);
     expect(namaSheet).toContain('DATA UMAT');
@@ -115,13 +169,13 @@ describe.skipIf(!HAS_PRIVATE_FIXTURES)('Backtest — parse berkas Excel asli (ma
     console.log('Sheets output:', namaSheet.join(', '));
   });
 
-  it('_Sensus master dapat di-parse', () => {
+  it('fixture master sheet is available', () => {
     expect(sheetsMaster.length).toBeGreaterThan(0);
     console.log('Sheets master:', sheetsMaster.map((s) => s.nama).join(', '));
   });
 });
 
-describe.skipIf(!HAS_PRIVATE_FIXTURES)('Backtest — deteksi kolom DATA UMAT', () => {
+describe('Backtest — deteksi kolom DATA UMAT', () => {
   let detUmat: DeteksiHasil;
 
   beforeAll(async () => {
@@ -166,7 +220,7 @@ describe.skipIf(!HAS_PRIVATE_FIXTURES)('Backtest — deteksi kolom DATA UMAT', (
   });
 });
 
-describe.skipIf(!HAS_PRIVATE_FIXTURES)('Backtest — deteksi kolom DATA KK', () => {
+describe('Backtest — deteksi kolom DATA KK', () => {
   let detKk: DeteksiHasil;
 
   beforeAll(async () => {
@@ -191,7 +245,7 @@ describe.skipIf(!HAS_PRIVATE_FIXTURES)('Backtest — deteksi kolom DATA KK', () 
   });
 });
 
-describe.skipIf(!HAS_PRIVATE_FIXTURES)('Backtest — sheet peristiwa tersedia', () => {
+describe('Backtest — sheet peristiwa tersedia', () => {
   const SHEET_PERISTIWA = ['BAPTIS', 'KOMUNI PERTAMA', 'PERKAWINAN GEREJANI', 'PEMBUBARAN', 'PERMINYAKAN SUCI', 'KEMATIAN', 'SEMINARI BIARA', 'DITERIMA MASUK', 'MUTASI'];
 
   for (const sn of SHEET_PERISTIWA) {
