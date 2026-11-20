@@ -7,6 +7,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import JSZip from 'jszip';
 import fs from 'node:fs';
 import path from 'node:path';
+import path from 'node:path';
 import { deteksiKolomDenganLLM, konversiBarisKeUmat, konversiBarisKeKk, type DeteksiHasil } from '../src/import/detector.ts';
 import type { Umat } from '../src/engine/types.ts';
 
@@ -93,6 +94,7 @@ function parseSheetXml(sheetXml: string, namaSheet: string): SheetBerkas {
 }
 
 beforeAll(async () => {
+  if (!HAS_PRIVATE_FIXTURES) return;
   const abOutput = fs.readFileSync(FILE_OUTPUT);
   sheetsOutput = await parseXlsxManual(abOutput);
   const abMaster = fs.readFileSync(FILE_MASTER);
