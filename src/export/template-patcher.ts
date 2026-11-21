@@ -168,7 +168,8 @@ export function readCellText(xml: string, shared: string[], ref: string): string
   if (!rowXml) return null;
   const c = extractCells(rowXml).find((x) => x.ref === ref);
   if (!c || c.value === undefined) return c?.formula ? '[rumus]' : null;
-  if (c.t === 's') return shared[parseInt(c.value, 10)] ?? null;\n  if (c.t === 'inlineStr') return c.value;
+  if (c.t === 's') return shared[parseInt(c.value, 10)] ?? null;
+  if (c.t === 'inlineStr') return c.value;
   return c.value;
 }
 
@@ -456,8 +457,14 @@ export async function patchTemplate(
     'ID': 'id', 'ID PERISTIWA': 'id', 'ID UMAT': 'idUmat', 'ID PASANGAN': 'idUmatPasangan',
     'ID UMAT PASANGAN': 'idUmatPasangan', 'NAMA': 'nama', 'NAMA UMAT': 'nama', 'NAMA LENGKAP': 'nama',
     'NAMA PASANGAN': 'namaPasangan', 'JENIS KELAMIN': 'jenisKelamin',
-    'TANGGAL LAHIR': 'tanggalLahir', 'TANGGAL': 'tanggal', 'TANGGAL PERISTIWA': 'tanggal',\n    'TANGGAL BAPTIS': 'tanggal', 'TANGGAL KOMUNI': 'tanggal', 'TANGGAL KOMUNI PERTAMA': 'tanggal',\n    'TANGGAL KRISMA': 'tanggal', 'TANGGAL PERKAWINAN': 'tanggal', 'TANGGAL KEMATIAN': 'tanggal',\n    'TANGGAL DITERIMA': 'tanggal', 'TANGGAL MUTASI': 'tanggal',
-    'LINGKUNGAN': 'lingkungan', 'KUB': 'kub', 'KETERANGAN': 'keterangan',\n    'TEMPAT BAPTIS': 'keterangan', 'TEMPAT KOMUNI': 'keterangan', 'TEMPAT KRISMA': 'keterangan',\n    'TEMPAT PERKAWINAN': 'keterangan', 'TEMPAT KEMATIAN': 'keterangan', 'NAMA GEREJA': 'keterangan',\n    'NAMA PAROKI': 'keterangan', 'NAMA PASTOR': 'keterangan', 'PEMBERI SAKRAMEN': 'keterangan',
+    'TANGGAL LAHIR': 'tanggalLahir', 'TANGGAL': 'tanggal', 'TANGGAL PERISTIWA': 'tanggal',
+    'TANGGAL BAPTIS': 'tanggal', 'TANGGAL KOMUNI': 'tanggal', 'TANGGAL KOMUNI PERTAMA': 'tanggal',
+    'TANGGAL KRISMA': 'tanggal', 'TANGGAL PERKAWINAN': 'tanggal', 'TANGGAL KEMATIAN': 'tanggal',
+    'TANGGAL DITERIMA': 'tanggal', 'TANGGAL MUTASI': 'tanggal',
+    'LINGKUNGAN': 'lingkungan', 'KUB': 'kub', 'KETERANGAN': 'keterangan',
+    'TEMPAT BAPTIS': 'keterangan', 'TEMPAT KOMUNI': 'keterangan', 'TEMPAT KRISMA': 'keterangan',
+    'TEMPAT PERKAWINAN': 'keterangan', 'TEMPAT KEMATIAN': 'keterangan', 'NAMA GEREJA': 'keterangan',
+    'NAMA PAROKI': 'keterangan', 'NAMA PASTOR': 'keterangan', 'PEMBERI SAKRAMEN': 'keterangan',
     'LOKASI': 'keterangan', 'TEMPAT': 'keterangan', 'JENIS PERISTIWA': 'jenis'
   };
   for (const [sheetName, allowedTypes] of Object.entries(eventSheetTypes)) {
