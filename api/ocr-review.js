@@ -89,7 +89,26 @@ export default async function handler(req, res) {
             VALUES (${f.dokumen_id},'FIELD',${id},'CONFLICT',${actor.username},${sql.json({canonical:current,proposal:f.normalized_value})},${sql.json(updated[0])},${note || 'Canonical berisi nilai berbeda'},${requestId})`;
           return json(res, 200, { item: updated[0], conflict: true, canonicalChanged: false });
         }
-        const updatedUmat = await sql`UPDATE umat SET ${sql(column)}=${f.normalized_value}, updated_at=now() WHERE id=${umatId} AND (${sql(column)} IS NULL OR BTRIM(${sql(column)}::text)='') RETURNING *`;
+        let updatedUmat;
+        switch (column) {
+          case 'nama': updatedUmat = await sql`UPDATE umat SET nama=${f.normalized_value}, updated_at=now() WHERE id=${umatId} AND (nama IS NULL OR BTRIM(nama)='') RETURNING *`; break;
+          case 'jenis_kelamin': updatedUmat = await sql`UPDATE umat SET jenis_kelamin=${f.normalized_value}, updated_at=now() WHERE id=${umatId} AND (jenis_kelamin IS NULL OR BTRIM(jenis_kelamin)='') RETURNING *`; break;
+          case 'tanggal_lahir': updatedUmat = await sql`UPDATE umat SET tanggal_lahir=${f.normalized_value}, updated_at=now() WHERE id=${umatId} AND (tanggal_lahir IS NULL OR BTRIM(tanggal_lahir)='') RETURNING *`; break;
+          case 'agama': updatedUmat = await sql`UPDATE umat SET agama=${f.normalized_value}, updated_at=now() WHERE id=${umatId} AND (agama IS NULL OR BTRIM(agama)='') RETURNING *`; break;
+          case 'alamat': updatedUmat = await sql`UPDATE umat SET alamat=${f.normalized_value}, updated_at=now() WHERE id=${umatId} AND (alamat IS NULL OR BTRIM(alamat)='') RETURNING *`; break;
+          case 'nik': updatedUmat = await sql`UPDATE umat SET nik=${f.normalized_value}, updated_at=now() WHERE id=${umatId} AND (nik IS NULL OR BTRIM(nik)='') RETURNING *`; break;
+          case 'tempat_lahir': updatedUmat = await sql`UPDATE umat SET tempat_lahir=${f.normalized_value}, updated_at=now() WHERE id=${umatId} AND (tempat_lahir IS NULL OR BTRIM(tempat_lahir)='') RETURNING *`; break;
+          case 'pendidikan': updatedUmat = await sql`UPDATE umat SET pendidikan=${f.normalized_value}, updated_at=now() WHERE id=${umatId} AND (pendidikan IS NULL OR BTRIM(pendidikan)='') RETURNING *`; break;
+          case 'pekerjaan': updatedUmat = await sql`UPDATE umat SET pekerjaan=${f.normalized_value}, updated_at=now() WHERE id=${umatId} AND (pekerjaan IS NULL OR BTRIM(pekerjaan)='') RETURNING *`; break;
+          case 'golongan_darah': updatedUmat = await sql`UPDATE umat SET golongan_darah=${f.normalized_value}, updated_at=now() WHERE id=${umatId} AND (golongan_darah IS NULL OR BTRIM(golongan_darah)='') RETURNING *`; break;
+          case 'status_perkawinan': updatedUmat = await sql`UPDATE umat SET status_perkawinan=${f.normalized_value}, updated_at=now() WHERE id=${umatId} AND (status_perkawinan IS NULL OR BTRIM(status_perkawinan)='') RETURNING *`; break;
+          case 'tanggal_perkawinan': updatedUmat = await sql`UPDATE umat SET tanggal_perkawinan=${f.normalized_value}, updated_at=now() WHERE id=${umatId} AND (tanggal_perkawinan IS NULL OR BTRIM(tanggal_perkawinan)='') RETURNING *`; break;
+          case 'status_hubungan_keluarga': updatedUmat = await sql`UPDATE umat SET status_hubungan_keluarga=${f.normalized_value}, updated_at=now() WHERE id=${umatId} AND (status_hubungan_keluarga IS NULL OR BTRIM(status_hubungan_keluarga)='') RETURNING *`; break;
+          case 'kewarganegaraan': updatedUmat = await sql`UPDATE umat SET kewarganegaraan=${f.normalized_value}, updated_at=now() WHERE id=${umatId} AND (kewarganegaraan IS NULL OR BTRIM(kewarganegaraan)='') RETURNING *`; break;
+          case 'nama_ayah': updatedUmat = await sql`UPDATE umat SET nama_ayah=${f.normalized_value}, updated_at=now() WHERE id=${umatId} AND (nama_ayah IS NULL OR BTRIM(nama_ayah)='') RETURNING *`; break;
+          case 'nama_ibu': updatedUmat = await sql`UPDATE umat SET nama_ibu=${f.normalized_value}, updated_at=now() WHERE id=${umatId} AND (nama_ibu IS NULL OR BTRIM(nama_ibu)='') RETURNING *`; break;
+          default: return json(res, 422, { error: 'Kolom canonical tidak didukung.' });
+        }
         if (!updatedUmat.length) return json(res, 409, { error: 'Canonical berubah saat persetujuan; ulangi review.' });
         const updated = await sql`UPDATE dokumen_ocr_field SET review_status='APPROVED', reviewed_by=${actor.username}, reviewed_at=now() WHERE id=${id} RETURNING *`;
         await sql`INSERT INTO dokumen_review_audit(dokumen_id,entity_type,entity_id,action,actor,before_state,after_state,note,request_id)
@@ -143,7 +162,7 @@ export default async function handler(req, res) {
           return json(res, 200, { item: updated[0], conflict: true });
         }
         const person = people.find(p=>p.id===a);
-        const duplicate = await sql`SELECT id FROM peristiwa WHERE id_umat=${a} AND jenis=${before.jenis_peristiwa} AND tanggal=${before.tanggal}::text LIMIT 1`;
+        const duplicate = await sql`SELECT id FROM peristiwa WHERE id_umat=${a} AND jenis=${before.jenis_peristiwa} AND tanggal IN (${before.tanggal}::text, to_char(${before.tanggal}::date,'DD/MM/YYYY')) LIMIT 1`;
         if (duplicate.length) {
           const updated = await sql`UPDATE dokumen_peristiwa_proposal SET status_review='APPROVED', reviewed_by=${actor.username}, reviewed_at=now(), id_umat=${a}, id_umat_pasangan=${b || null} WHERE id=${id} RETURNING *`;
           await sql`INSERT INTO dokumen_review_audit(dokumen_id,entity_type,entity_id,action,actor,before_state,after_state,note,request_id)
