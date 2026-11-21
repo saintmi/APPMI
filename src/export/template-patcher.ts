@@ -9,7 +9,7 @@
 // ============================================================================
 
 import JSZip from 'jszip';
-import type { Umat, Kk, Settings } from '../engine/types.ts';
+import type { Umat, Kk, Settings, Peristiwa } from '../engine/types.ts';
 import { dateToExcelSerial, parseTanggalIndonesia } from './excel-serial.ts';
 import { hitungUmur } from '../engine/status.ts';
 import { isStatusAktif } from '../engine/types.ts';
@@ -277,7 +277,7 @@ export function expandSheetToColumn(xml: string, newCol: 'AA' | 'L'): string {
   return xml;
 }
 export async function patchTemplate(
-  templateBuffer: ArrayBuffer, umat: Umat[], kkList: Kk[], settings: Settings,
+  templateBuffer: ArrayBuffer, umat: Umat[], kkList: Kk[], settings: Settings, peristiwa: Peristiwa[] = [],
 ): Promise<Uint8Array> {
   const zip = await JSZip.loadAsync(templateBuffer);
   const wbXml = await zip.file('xl/workbook.xml')!.async('text');
@@ -436,6 +436,67 @@ export async function patchTemplate(
     rx2 = setFormulaCacheValue(rx2, 'B5', String(Math.min(kkList.length, 500)));
     rx2 = setFormulaCacheValue(rx2, 'C5', String(jiwaAktif));
     zip.file(rekapFile, rx2);
+  }
+  // Populate event sheets from their actual row-1 headers. Formula cells are never overwritten.
+  const eventSheetTypes: Record<string, string[]> = {
+    'BAPTIS': ['BAPTIS'],
+    'DITERIMA MASUK': ['DITERIMA MASUK'],
+    'MUTASI': ['MUTASI_KELUAR', 'MUTASI_MASUK', 'Mutasi'],
+    'PINDAH AGAMA': ['PINDAH AGAMA'],
+    'KOMUNI PERTAMA': ['KOMUNI PERTAMA'],
+    'PERKAWINAN GEREJANI': ['PERKAWINAN GEREJANI'],
+    'PEMBUBARAN': ['PEMBUBARAN'],
+    'PERMINYAKAN SUCI': ['PERMINYAKAN SUCI'],
+    'KEMATIAN': ['KEMATIAN'],
+    'SEMINARI BIARA': ['SEMINARI BIARA'],
+  };
+  const normalizeHeader = (value: string) => value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleUpperCase('id-ID').replace(/[^A-Z0-9]+/g, ' ').trim();
+  const aliases: Record<string, keyof Peristiwa | 'idUmatPasangan' | 'kub'> = {
+    'ID': 'id', 'ID PERISTIWA': 'id', 'ID UMAT': 'idUmat', 'ID PASANGAN': 'idUmatPasangan',
+    'ID UMAT PASANGAN': 'idUmatPasangan', 'NAMA': 'nama', 'NAMA UMAT': 'nama',
+    'NAMA PASANGAN': 'idUmatPasangan', 'JENIS KELAMIN': 'jenisKelamin',
+    'TANGGAL LAHIR': 'tanggalLahir', 'TANGGAL': 'tanggal', 'TANGGAL PERISTIWA': 'tanggal',
+    'LINGKUNGAN': 'lingkungan', 'KUB': 'kub', 'KETERANGAN': 'keterangan',
+    'LOKASI': 'keterangan', 'TEMPAT': 'keterangan', 'JENIS PERISTIWA': 'jenis'
+  };
+  for (const [sheetName, allowedTypes] of Object.entries(eventSheetTypes)) {
+    const part = fileByName[sheetName];
+    if (!part || !peristiwa.length) continue;
+    const records = peristiwa.filter((event) => allowedTypes.includes(event.jenis));
+    if (!records.length) continue;
+    let xml = await zip.file(part)!.async('text');
+    const headerRow = getRowXml(xml, 1);
+    if (!headerRow) throw new Error('Header sheet ' + sheetName + ' tidak ditemukan.');
+    const headerCells = extractCells(headerRow);
+    const columns = headerCells.map((cell) => {
+      const label = cell.t === 's' && cell.value !== undefined ? sharedStringValues[Number(cell.value)] : cell.value ?? '';
+      return { col: cell.ref.match(/^([A-Z]+)/)?.[1] ?? '', field: aliases[normalizeHeader(label)] };
+    }).filter((entry) => entry.col && entry.field);
+    const usable = columns.filter((entry) => entry.field !== 'id' || true);
+    if (usable.length < 2) throw new Error('Pemetaan header sheet ' + sheetName + ' tidak cukup untuk ekspor peristiwa.');
+    const dim = xml.match(/<dimension[^>]*ref="[^:]+:([A-Z]+)(\\d+)"/);
+    const capacity = dim ? Math.max(0, Number(dim[2]) - 1) : 0;
+    if (capacity && records.length > capacity) throw new Error('Kapasitas sheet ' + sheetName + ' terlampaui: ' + records.length + '/' + capacity + '.');
+    const rowStyles = new Map<string, number>();
+    for (const col of columns) {
+      const sample = extractCells(getRowXml(xml, 2) || '').find((cell) => cell.ref === col.col + '2');
+      if (sample?.s !== undefined) rowStyles.set(col.col, sample.s);
+    }
+    for (let index = 0; index < records.length; index++) {
+      const event = records[index];
+      const row = index + 2;
+      for (const col of columns) {
+        const cell = extractCells(getRowXml(xml, row) || '').find((item) => item.ref === col.col + row);
+        if (cell?.hasFormula) continue;
+        const raw = col.field === 'idUmatPasangan' ? (event.idUmatPasangan || '') :
+          col.field === 'kub' ? (umat.find((person) => person.id === event.idUmat)?.KUB || '') :
+          (event[col.field as keyof Peristiwa] ?? '');
+        if (raw === null || raw === undefined || raw === '') continue;
+        const style = rowStyles.get(col.col) ?? cell?.s ?? 0;
+        xml = writeCellIntoSheetXml(xml, buildSharedCell(col.col + row, style, intern(String(raw))), col.col + row);
+      }
+    }
+    zip.file(part, xml);
   }
   let newWb = wbXml;
   if (/<calcPr[^>]*\/>/.test(newWb)) newWb = newWb.replace(/<calcPr[^>]*\/>/, '<calcPr fullCalcOnLoad="1"/>');
