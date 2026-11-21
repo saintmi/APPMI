@@ -1,0 +1,72 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const state = vi.hoisted(() => ({
+  sql: vi.fn(async () => []),
+  assertSchemaReady: vi.fn(async () => true),
+  verifyToken: vi.fn(async () => ({ username: 'admin-test', role: 'admin' })),
+  getBearerToken: vi.fn(() => 'test-token'),
+}));
+vi.mock('../api/_lib/db.js', () => ({ sql: state.sql, assertSchemaReady: state.assertSchemaReady }));
+vi.mock('../api/_lib/auth.js', () => ({ verifyToken: state.verifyToken, getBearerToken: state.getBearerToken }));
+vi.mock('../api/_lib/cors.js', () => ({ setCors: vi.fn(), handleOptions: vi.fn(() => false) }));
+
+import handler from '../api/ocr-review.js';
+
+function response() {
+  const res: Record<string, unknown> = {};
+  res.status = vi.fn(() => res);
+  res.json = vi.fn(() => res);
+  res.end = vi.fn(() => res);
+  return res as { status: ReturnType<typeof vi.fn>; json: ReturnType<typeof vi.fn>; end: ReturnType<typeof vi.fn> };
+}
+
+describe('API OCR review authorization and queue validation', () => {
+  beforeEach(() => {
+    state.sql.mockReset();
+    state.sql.mockResolvedValue([]);
+    state.assertSchemaReady.mockReset();
+    state.assertSchemaReady.mockResolvedValue(true);
+    state.verifyToken.mockReset();
+    state.verifyToken.mockResolvedValue({ username: 'admin-test', role: 'admin' });
+    state.getBearerToken.mockReset();
+    state.getBearerToken.mockReturnValue('test-token');
+  });
+
+  it('requires a valid authenticated session', async () => {
+    state.getBearerToken.mockReturnValue(null);
+    const res = response();
+    await handler({ method: 'GET', headers: {}, query: {} }, res);
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(state.sql).not.toHaveBeenCalled();
+  });
+
+  it('restricts OCR review to admin role', async () => {
+    state.verifyToken.mockResolvedValue({ username: 'operator', role: 'editor' });
+    const res = response();
+    await handler({ method: 'GET', headers: {}, query: {} }, res);
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(state.sql).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when OCR review schema is incomplete', async () => {
+    state.assertSchemaReady.mockRejectedValue(new Error('missing migration'));
+    const res = response();
+    await handler({ method: 'GET', headers: {}, query: {} }, res);
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(state.sql).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid queue status before querying data', async () => {
+    const res = response();
+    await handler({ method: 'GET', headers: {}, query: { status: 'PURGE' } }, res);
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(state.sql).not.toHaveBeenCalled();
+  });
+
+  it('rejects unsupported review action before mutation', async () => {
+    const res = response();
+    await handler({ method: 'PATCH', headers: {}, body: { type: 'FIELD', id: 'F-1', action: 'FORCE' } }, res);
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(state.sql).not.toHaveBeenCalled();
+  });
+});
