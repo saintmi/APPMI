@@ -1,6 +1,11 @@
 name: Package KUB scan folders
 
 on:
+  push:
+    branches:
+      - develop/production-readiness
+    paths:
+      - ".github/workflows/package-scan-folders.yml"
   workflow_dispatch:
     inputs:
       kub_scope:
@@ -10,7 +15,7 @@ on:
         options:
           - "KUB1-KUB2"
           - "ALL-KUB"
-        default: "KUB1-KUB2"
+        default: "ALL-KUB"
 
 permissions:
   contents: read
@@ -18,6 +23,8 @@ permissions:
 jobs:
   package:
     runs-on: ubuntu-latest
+    env:
+      KUB_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.kub_scope || 'ALL-KUB' }}
     steps:
       - name: Checkout selected branch
         uses: actions/checkout@v4
@@ -30,7 +37,7 @@ jobs:
           set -euo pipefail
           ROOT="docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB"
           mkdir -p dist
-          if [[ "${{ inputs.kub_scope }}" == "ALL-KUB" ]]; then
+          if [[ "$KUB_SCOPE" == "ALL-KUB" ]]; then
             KUBS=(1 2 3 4)
           else
             KUBS=(1 2)
@@ -49,7 +56,7 @@ jobs:
       - name: Upload ZIP files as downloadable artifact
         uses: actions/upload-artifact@v4
         with:
-          name: APPMI-KUB-scan-${{ inputs.kub_scope }}
+          name: APPMI-KUB-scan-${{ env.KUB_SCOPE }}
           path: dist/
           if-no-files-found: error
           retention-days: 14
