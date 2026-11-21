@@ -107,5 +107,28 @@ Keempat arsip RAR5 telah berhasil diekstrak setelah file biner diunggah langsung
 - OCR ulang lokal selesai untuk 25/25 gambar KK KUB 1 dan 36/36 gambar KK KUB 2. Confidence OCR mesin masih rendah (rata-rata kata TSV: 43,4 dan 46,8), sehingga belum ada field identitas yang disetujui atau ditulis ulang ke master. Hasil OCR menunggu review visual.
 - Rekonsiliasi public.kk: KUB 1=25 baris untuk 25 gambar; KUB 2=34 baris untuk 36 gambar (selisih 2 file); KUB 3=15 baris untuk 15 gambar; KUB 4=21 baris untuk 37 file (22 gambar unik setelah deduplikasi).
 - Pipeline seluruh kategori belum selesai: KUB 1 memiliki 178 dokumen (23 OCR selesai di pipeline DB, 155 DISCOVERED, 20 NEEDS_REVIEW); KUB 2 memiliki 272 dokumen (4 OCR selesai, 268 DISCOVERED, 3 NEEDS_REVIEW). OCR ulang batch ini hanya untuk kategori KK.
-- Gap canonical terkini: KUB 1=417 peristiwa, 311 tanggal kosong, 311 keterangan kosong; KUB 2=577 peristiwa, 443 tanggal kosong, 460 keterangan kosong.
+- Gap canonical terkini: KUB 1=417 peristiwa, 311 tanggal kosong, 311 keterangan kosong; KUB 2=576 peristiwa, 442 tanggal kosong, 459 keterangan kosong.
 - Tidak ada identitas canonical atau peristiwa canonical yang diubah. Perbedaan nama, tempat/tanggal lahir, orang tua, atau pasangan tetap mengikuti master Umat dan masuk review, bukan auto-overwrite.
+
+
+## 9. Koreksi angka berdasarkan query ulang Neon Development — 21 November 2026
+
+Pemeriksaan langsung ulang pada tabel canonical (mengelompokkan Peristiwa melalui relasi `peristiwa.id_umat → umat.id`, lalu memfilter `umat.kub='KUB 2'`) menetapkan angka terkini sebagai berikut. Bagian laporan yang lebih lama dan menyebut 577/443/460 telah dikoreksi sesuai hasil ini.
+
+| Ukuran | Nilai terverifikasi |
+|---|---:|
+| Umat KUB 2 | 109 |
+| Peristiwa KUB 2 | 576 |
+| Peristiwa tanpa tanggal | 442 |
+| Peristiwa tanpa keterangan | 459 |
+| Dokumen sumber | 272 |
+| Status DISCOVERED | 268 |
+| Status NEEDS_REVIEW | 3 |
+| Status CATEGORY_MISMATCH | 1 |
+| Baris KK | 34 |
+
+Rincian per jenis peristiwa telah dihitung ulang dari tabel canonical dan jumlah totalnya tepat 576. Tidak ada perubahan data; ini koreksi pelaporan hasil query.
+
+### Batas pekerjaan OCR setelah ekstraksi KK
+
+OCR lokal ulang 36/36 scan KK KUB 2 telah dijalankan, namun belum ada hasil OCR non-KK baru yang dimasukkan ke registry. Kategori non-KK dalam registry meliputi KTP, Baptis, Kematian, Komuni, Krisma, Nikah Gereja, Nikah Sipil, dan 28 dokumen belum terklasifikasi. Semua dokumen yang masih DISCOVERED tetap perlu diproses. Selisih 36 scan KK dengan 34 baris `public.kk` belum boleh diselesaikan dengan insert otomatis.
