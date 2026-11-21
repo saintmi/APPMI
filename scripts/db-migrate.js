@@ -47,7 +47,7 @@ for (const file of files) {
     continue;
   }
 
-  const statements = source.split(';').map((part) => part.trim()).filter(Boolean);
+  const statements = splitSqlStatements(source);
   const commands = [
     sql`SELECT pg_advisory_xact_lock(771920261120)`,
     ...statements.map((statement) => sql.query(statement)),
