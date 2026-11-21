@@ -18,7 +18,7 @@ Folder KUB 1 memuat 178 berkas gambar dalam tujuh kategori:
 | Surat Nikah Sipil | 9 |
 | **Total gambar** | **178** |
 
-Di root folder juga terdapat satu arsip `KK.rar` (sekitar 59 MB) dan `desktop.ini`. Arsip RAR belum diekstrak dan belum dihitung sebagai dokumen unik. Karena itu 178 adalah jumlah file gambar langsung pada tujuh folder, bukan jumlah akhir seluruh halaman/arsip sumber.
+Catatan baseline sebelum unggahan arsip 21 November: root folder memuat `KK.rar` (sekitar 59 MB). Pada baseline tersebut arsip belum diekstrak sehingga 178 hanya menghitung file gambar langsung pada tujuh folder.
 
 Semua 178 gambar sudah didaftarkan pada `dokumen_sumber` berdasarkan path, hash, ukuran, dan kategori folder. Inventaris metadata tidak berarti seluruh gambar sudah di-OCR.
 
@@ -123,7 +123,7 @@ Hasil tambahan:
 - KTP dipakai sebagai bukti identitas pendukung, bukan sebagai bukti peristiwa sakramen.
 
 **Batas OCR**
-Batch ini tidak berarti seluruh 178 gambar selesai OCR. 161 dokumen masih berstatus DISCOVERED dan tiga mismatch belum dituntaskan. Arsip RAR juga belum diekstrak.
+Status saat batch tersebut dibuat: OCR belum mencakup seluruh 178 gambar; 161 dokumen masih DISCOVERED dan tiga mismatch belum dituntaskan. Arsip RAR kemudian berhasil diekstrak pada 21 November (lihat Bagian 12).
 
 
 ## 10. Addendum batch OCR visual lanjutan — Komuni dan Krisma
@@ -150,7 +150,7 @@ Batch berikutnya memproses 7 gambar tambahan: 4 sertifikat Komuni Pertama dan 3 
 | Mutasi Keluar | 1 | 0 | 0 |
 | Pindah Alamat | 1 | 0 | 1 |
 
-Kandidat baru memperkaya proposal Baptis/Komuni/Krisma, tetapi belum dipromosikan ke tabel canonical. 155 dokumen masih DISCOVERED, 3 mismatch kategori belum selesai, dan arsip KK.rar belum diekstrak. Dengan demikian OCR KUB 1 belum tuntas.
+Kandidat baru memperkaya proposal Baptis/Komuni/Krisma, tetapi belum dipromosikan ke tabel canonical. Pada saat catatan ini dibuat, 155 dokumen masih DISCOVERED dan 3 mismatch kategori belum selesai. Arsip KK.rar telah diekstrak pada pembaruan 21 November; OCR seluruh kategori tetap belum tuntas (lihat Bagian 12).
 
 
 ## 11. Addendum kebijakan auto-approval tanggal peristiwa (>80%)
