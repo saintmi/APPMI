@@ -487,8 +487,20 @@ export async function patchTemplate(
       if (mapped.length >= 2) { headerRowNumber = candidate; columns = mapped; break; }
     }
     if (!headerRowNumber) {
-      // Sheet tidak mempunyai header data yang dikenali: jangan menulis secara spekulatif.
-      throw new Error('Header bisnis sheet ' + sheetName + ' tidak ditemukan pada 20 baris pertama.');
+      // Diagnostic is intentionally explicit: never guess column positions when the
+      // template's actual labels cannot be resolved.
+      const diagnosticRows = Array.from({ length: 20 }, (_, index) => {
+        const rowNumber = index + 1;
+        const rowXml = getRowXml(xml, rowNumber);
+        if (!rowXml) return null;
+        return { row: rowNumber, cells: extractCells(rowXml).map((cell) => {
+          const raw = cell.t === 's' && cell.value !== undefined
+            ? sharedStringValues[Number(cell.value)] ?? '[shared-string-index-out-of-range]'
+            : cell.value ?? '';
+          return { ref: cell.ref, type: cell.t ?? 'n', value: raw };
+        }).filter((cell) => cell.value !== '') };
+      }).filter((row) => row && row.cells.length > 0);
+      throw new Error('Header bisnis sheet ' + sheetName + ' tidak ditemukan. Header diagnostic: ' + JSON.stringify(diagnosticRows));
     }
     const dim = xml.match(/<dimension[^>]*ref="[^:]+:([A-Z]+)(\\d+)"/);
     const capacity = dim ? Math.max(0, Number(dim[2]) - headerRowNumber) : 0;
