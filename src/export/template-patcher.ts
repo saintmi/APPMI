@@ -451,10 +451,10 @@ export async function patchTemplate(
     'SEMINARI BIARA': ['SEMINARI BIARA'],
   };
   const normalizeHeader = (value: string) => value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleUpperCase('id-ID').replace(/[^A-Z0-9]+/g, ' ').trim();
-  const aliases: Record<string, keyof Peristiwa | 'idUmatPasangan' | 'kub'> = {
+  const aliases: Record<string, keyof Peristiwa | 'idUmatPasangan' | 'namaPasangan' | 'kub'> = {
     'ID': 'id', 'ID PERISTIWA': 'id', 'ID UMAT': 'idUmat', 'ID PASANGAN': 'idUmatPasangan',
     'ID UMAT PASANGAN': 'idUmatPasangan', 'NAMA': 'nama', 'NAMA UMAT': 'nama',
-    'NAMA PASANGAN': 'idUmatPasangan', 'JENIS KELAMIN': 'jenisKelamin',
+    'NAMA PASANGAN': 'namaPasangan', 'JENIS KELAMIN': 'jenisKelamin',
     'TANGGAL LAHIR': 'tanggalLahir', 'TANGGAL': 'tanggal', 'TANGGAL PERISTIWA': 'tanggal',
     'LINGKUNGAN': 'lingkungan', 'KUB': 'kub', 'KETERANGAN': 'keterangan',
     'LOKASI': 'keterangan', 'TEMPAT': 'keterangan', 'JENIS PERISTIWA': 'jenis'
@@ -472,7 +472,7 @@ export async function patchTemplate(
       const label = cell.t === 's' && cell.value !== undefined ? sharedStringValues[Number(cell.value)] : cell.value ?? '';
       return { col: cell.ref.match(/^([A-Z]+)/)?.[1] ?? '', field: aliases[normalizeHeader(label)] };
     }).filter((entry) => entry.col && entry.field);
-    const usable = columns.filter((entry) => entry.field !== 'id' || true);
+    const usable = columns;
     if (usable.length < 2) throw new Error('Pemetaan header sheet ' + sheetName + ' tidak cukup untuk ekspor peristiwa.');
     const dim = xml.match(/<dimension[^>]*ref="[^:]+:([A-Z]+)(\\d+)"/);
     const capacity = dim ? Math.max(0, Number(dim[2]) - 1) : 0;
@@ -489,6 +489,7 @@ export async function patchTemplate(
         const cell = extractCells(getRowXml(xml, row) || '').find((item) => item.ref === col.col + row);
         if (cell?.hasFormula) continue;
         const raw = col.field === 'idUmatPasangan' ? (event.idUmatPasangan || '') :
+          col.field === 'namaPasangan' ? (umat.find((person) => person.id === event.idUmatPasangan)?.nama || '') :
           col.field === 'kub' ? (umat.find((person) => person.id === event.idUmat)?.KUB || '') :
           (event[col.field as keyof Peristiwa] ?? '');
         if (raw === null || raw === undefined || raw === '') continue;
