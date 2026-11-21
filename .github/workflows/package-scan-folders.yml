@@ -1,4 +1,4 @@
-name: Package scan folders for OCR
+name: Package KUB scan folders
 
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ jobs:
         with:
           ref: develop/production-readiness
 
-      - name: Create one ZIP per scan subfolder
+      - name: Create one ZIP for each KUB folder
         shell: bash
         run: |
           set -euo pipefail
@@ -36,15 +36,12 @@ jobs:
             KUBS=(1 2)
           fi
           for kub in "${KUBS[@]}"; do
-            KDIR="$ROOT/BERKAS UMAT KUB $kub"
-            [[ -d "$KDIR" ]] || { echo "Missing directory: $KDIR"; exit 1; }
-            while IFS= read -r -d '' subdir; do
-              name="$(basename "$subdir")"
-              safe="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9._-]/-/g; s/--*/-/g')"
-              target="dist/KUB${kub}-${safe}.zip"
-              (cd "$KDIR" && zip -qr "../../../$target" "$name")
-              echo "PACKAGED $target"
-            done < <(find "$KDIR" -mindepth 1 -maxdepth 1 -type d -print0 | sort -z)
+            dirname="BERKAS UMAT KUB $kub"
+            [[ -d "$ROOT/$dirname" ]] || { echo "Missing directory: $ROOT/$dirname"; exit 1; }
+            target="dist/KUB${kub}-scan.zip"
+            (cd "$ROOT" && zip -qr "../../$target" "$dirname")
+            unzip -t "$target"
+            echo "PACKAGED $target"
           done
           echo "ZIP_COUNT=$(find dist -maxdepth 1 -type f -name '*.zip' | wc -l)" | tee dist/manifest.txt
           find dist -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
@@ -52,7 +49,7 @@ jobs:
       - name: Upload ZIP files as downloadable artifact
         uses: actions/upload-artifact@v4
         with:
-          name: APPMI-scan-subfolders-${{ inputs.kub_scope }}
+          name: APPMI-KUB-scan-${{ inputs.kub_scope }}
           path: dist/
           if-no-files-found: error
           retention-days: 14
