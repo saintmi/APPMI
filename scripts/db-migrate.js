@@ -18,22 +18,6 @@ if (process.env.VERCEL) throw new Error('Migrasi tidak boleh berjalan otomatis s
 
 const sql = neon(process.env.DATABASE_URL);
 
-) {
-      const match = source.slice(i).match(/^\$[A-Za-z_][A-Za-z0-9_]*\$|^\$\$/);
-      if (match) { dollarTag = match[0]; i += dollarTag.length - 1; continue; }
-    }
-    if (ch === ';') {
-      const statement = source.slice(start, i).trim();
-      if (statement) statements.push(statement);
-      start = i + 1;
-    }
-  }
-  const tail = source.slice(start).trim();
-  if (tail) statements.push(tail);
-  if (quote || dollarTag || blockComment) throw new Error('SQL migration memiliki literal/comment yang tidak tertutup.');
-  return statements;
-}
-
 const migrationDir = resolve('db/migrations');
 const files = (await readdir(migrationDir))
   .filter((name) => /^\d{4}_[a-z0-9_]+\.sql$/.test(name))
