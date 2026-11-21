@@ -170,7 +170,7 @@ Empat dokumen tambahan telah diperiksa secara visual dan diregistrasikan: satu N
 ### Inventaris metadata KUB 1 dan proposal pemetaan — 21 November 2026
 
 - 178 gambar dari tujuh folder telah didaftarkan ke Neon Development: KK 25, KTP 40, Baptis 53, Komuni 15, Krisma 19, Nikah Gereja 17, Nikah Sipil 9.
-- Root folder juga memuat `KK.rar` ±59 MB yang belum diekstrak; inventaris 178 belum final sampai isi arsip diperiksa.
+- Catatan baseline: root folder memuat `KK.rar` ±59 MB; arsip ini kemudian berhasil diekstrak pada pembaruan 21 November 2026.
 - Registry: 166 DISCOVERED, 9 NEEDS_REVIEW, 3 CATEGORY_MISMATCH; ditemukan 5 kelompok hash duplikat.
 - OCR visual menghasilkan 56 kandidat field dari 7 dokumen. 15 kandidat pencocokan dokumen-ke-Umat dan 14 proposal peristiwa telah disimpan pada tabel review.
 - Migrasi 0006 menambah `dokumen_umat_match` dan `dokumen_peristiwa_proposal`. Semua proposal belum disahkan dan tidak mengubah tabel canonical.
@@ -186,7 +186,7 @@ Empat dokumen tambahan telah diperiksa secara visual dan diregistrasikan: satu N
 - Akumulasi: 178 file gambar terdaftar, 127 field OCR, 24 kandidat relasi dokumen–Umat, 21 proposal peristiwa.
 - Status pipeline: 161 DISCOVERED, 14 NEEDS_REVIEW, 3 CATEGORY_MISMATCH. Semua OCR dan proposal tetap PENDING/NEEDS_CONFIRMATION; tidak ada promosi otomatis ke canonical.
 - Gap database: 78 Umat, 417 peristiwa; 311 tanpa tanggal dan 311 tanpa keterangan. Rincian pada audit/KUB1-DATA-EVENT-GAP-REPORT-2026-11-21.md.
-- OCR penuh 178 gambar dan ekstraksi KK.rar belum selesai.
+- Pada baseline ini OCR penuh 178 gambar dan ekstraksi KK.rar belum selesai. Status terbaru ada pada addendum pembaruan 21 November 2026.
 
 
 ### Batch OCR Komuni dan Krisma KUB 1
@@ -196,7 +196,7 @@ Empat dokumen tambahan telah diperiksa secara visual dan diregistrasikan: satu N
 - Status pipeline: 155 DISCOVERED, 20 NEEDS_REVIEW, 3 CATEGORY_MISMATCH.
 - Canonical tetap 78 Umat dan 417 Peristiwa. Tidak ada promosi otomatis.
 - Gap canonical: 311 baris tanpa tanggal dan 311 tanpa keterangan; rinci per jenis dalam audit/KUB1-DATA-EVENT-GAP-REPORT-2026-11-21.md.
-- Belum selesai: OCR seluruh gambar, 3 mismatch, ekstraksi KK.rar, review manusia dan rekonsiliasi event.
+- Pada baseline ini belum selesai: OCR seluruh gambar, 3 mismatch, ekstraksi KK.rar, review manusia dan rekonsiliasi event. Ekstraksi KK.rar selesai pada 21 November; OCR seluruh kategori, review, dan rekonsiliasi masih berjalan.
 
 
 ### Pembukaan batch KUB 2 (21 November 2026)
@@ -205,7 +205,7 @@ Empat dokumen tambahan telah diperiksa secara visual dan diregistrasikan: satu N
 - Baseline canonical: 109 Umat, 576 peristiwa. Laporan gap: audit/KUB2-OCR-DATA-EVENT-GAP-REPORT-2026-11-21.md.
 - Pilot OCR visual: 29 field, 3 relasi kandidat, 2 proposal peristiwa; satu proposal perkawinan disetujui karena sudah cocok dengan canonical (tanpa duplikasi).
 - Satu salah kategori (folder Baptis berisi sertifikat Komuni) dan satu konflik tanggal lahir identitas sudah ditandai untuk review.
-- 268 gambar masih DISCOVERED; arsip KK belum diekstrak. KUB 2 belum selesai.
+- Pada baseline KUB 2, 268 gambar masih DISCOVERED dan arsip KK belum diekstrak. Arsip kemudian diekstrak pada 21 November; KUB 2 belum selesai.
 
 
 
