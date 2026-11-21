@@ -206,3 +206,14 @@ Empat dokumen tambahan telah diperiksa secara visual dan diregistrasikan: satu N
 - Pilot OCR visual: 29 field, 3 relasi kandidat, 2 proposal peristiwa; satu proposal perkawinan disetujui karena sudah cocok dengan canonical (tanpa duplikasi).
 - Satu salah kategori (folder Baptis berisi sertifikat Komuni) dan satu konflik tanggal lahir identitas sudah ditandai untuk review.
 - 268 gambar masih DISCOVERED; arsip KK belum diekstrak. KUB 2 belum selesai.
+
+
+
+### Pembaruan ekstraksi arsip dan OCR ulang KK (21 November 2026)
+
+- Keempat arsip RAR5 KK KUB 1–4 berhasil diekstrak. Inventaris hasil: KUB 1=25 gambar, KUB 2=36, KUB 3=15, KUB 4=37 file (22 unik setelah 15 pasangan duplikat byte-identik).
+- OCR ulang lokal telah dijalankan untuk semua gambar KK KUB 1 (25/25) dan KUB 2 (36/36). Confidence mesin rata-rata masih rendah; hasil belum boleh dianggap terverifikasi dan belum menimpa master KK/Umat.
+- Rekonsiliasi database: public.kk KUB 1=25, KUB 2=34, KUB 3=15, KUB 4=21. Dua file KUB 2 dan satu gambar unik KUB 4 perlu ditelusuri terhadap master; deduplikasi KUB 4 perlu diperhatikan.
+- Tahap OCR seluruh kategori belum selesai. Baseline pipeline: KUB 1 178 dokumen (23 OCR selesai; 155 DISCOVERED; 20 NEEDS_REVIEW); KUB 2 272 dokumen (4 OCR selesai; 268 DISCOVERED; 3 NEEDS_REVIEW). Batch baru ini baru mengulang OCR kategori KK.
+- Gap canonical: KUB 1 417 peristiwa (311 tanggal kosong, 311 keterangan kosong); KUB 2 577 peristiwa (443 tanggal kosong, 460 keterangan kosong). Kekosongan tidak otomatis berarti peristiwa harus dibuat.
+- Tidak ada perubahan pada identitas canonical atau peristiwa canonical. Lanjutkan dengan review visual dan rekonsiliasi KK sebelum OCR dokumen non-KK secara berurutan.
