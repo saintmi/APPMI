@@ -75,7 +75,7 @@ export function extractCells(rowXml: string): ParsedCell[] {
     const sm = m[2].match(/s="(\d+)"/);
     out.push({
       ref: m[1], full: m[0], hasFormula: inner.includes('<f'),
-      formula: fm ? fm[1] : undefined, value: vm ? vm[1] : undefined,
+      formula: fm ? fm[1] : undefined, value: vm ? vm[1] : inline ? xmlUnescape(inline[1]) : undefined,
       t: tm ? tm[1] : undefined, s: sm ? parseInt(sm[1], 10) : undefined,
     });
   }
@@ -167,7 +167,7 @@ export function readCellText(xml: string, shared: string[], ref: string): string
   if (!rowXml) return null;
   const c = extractCells(rowXml).find((x) => x.ref === ref);
   if (!c || c.value === undefined) return c?.formula ? '[rumus]' : null;
-  if (c.t === 's') return shared[parseInt(c.value, 10)] ?? null;
+  if (c.t === 's') return shared[parseInt(c.value, 10)] ?? null;\n  if (c.t === 'inlineStr') return c.value;
   return c.value;
 }
 
