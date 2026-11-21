@@ -166,3 +166,53 @@ Atas instruksi pemilik data, diterapkan kebijakan berikut:
 - Dua proposal Baptis dengan identitas dan tanggal yang cocok persis dengan master Umat disetujui otomatis: Leonardus (24/07/2011) dan Laurentius (10/12/2017).
 - Kedua tanggal tersebut ternyata sudah tercatat pada baris canonical masing-masing. Karena itu tidak dibuat baris baru dan tidak ada perubahan tanggal canonical; proposal ditandai APPROVED sebagai hasil rekonsiliasi sumber.
 - Proposal lain tetap menunggu review karena terdapat tambahan/perbedaan nama, konflik tempat lahir, atau identitas belum cukup kuat. Tanggal yang terbaca jelas tidak otomatis membenarkan pengaitan ke orang yang salah.
+
+
+
+## 12. Ekstraksi arsip KK dan OCR ulang KK — 21 November 2026
+
+### Ekstraksi arsip
+Keempat arsip RAR5 berhasil diekstrak ke direktori kerja terpisah. File sumber RAR tidak diubah.
+
+| KUB | File hasil ekstraksi | Format | Byte hasil ekstraksi | Pemeriksaan duplikat byte-identik |
+|---|---:|---|---:|---|
+| KUB 1 | 25 | 24 JPG + 1 JPEG | 61,015,320 | 25 unik; tidak ada duplikat |
+| KUB 2 | 36 | 36 JPG | 33,853,242 | 36 unik; tidak ada duplikat |
+| KUB 3 | 15 | 14 JPG + 1 JPEG | 27,230,171 | 15 unik; tidak ada duplikat |
+| KUB 4 | 37 | 37 JPG | 35,979,296 | 22 unik; 15 pasangan file duplikat byte-identik |
+
+### OCR ulang dokumen KK KUB 1 dan KUB 2
+- 25/25 gambar KK KUB 1 dan 36/36 gambar KK KUB 2 telah diproses ulang dengan OCR lokal Bahasa Indonesia + Inggris (Tesseract, layout otomatis), disertai hasil OCR alternatif dan confidence TSV.
+- Median panjang hasil teks OCR: KUB 1 = 787 karakter; KUB 2 = 783 karakter. Satu file per KUB menghasilkan teks kurang dari 100 karakter.
+- Confidence kata rata-rata dari keluaran TSV yang tersedia: KUB 1 = 43,4 (18 file memiliki nilai kata terukur); KUB 2 = 46,8 (35 file). Angka ini menunjukkan hasil mesin belum cukup untuk menyetujui field identitas otomatis.
+- OCR hasil ekstraksi disimpan sebagai artefak kerja lokal. Belum ditulis ke tabel master kk/umat, dan tidak ada identitas canonical yang ditimpa. OCR ini adalah pemeriksaan ulang tambahan, bukan pengganti hasil KK yang sebelumnya diverifikasi manual.
+
+### Rekonsiliasi jumlah KK terhadap database Development
+| KUB | Gambar KK dari arsip | Baris public.kk saat ini | Selisih untuk ditelusuri |
+|---|---:|---:|---:|
+| KUB 1 | 25 | 25 | 0 |
+| KUB 2 | 36 | 34 | 2 |
+| KUB 3 | 15 | 15 | 0 |
+| KUB 4 | 37 | 21 | 16 file; setelah deduplikasi 22 gambar unik, selisih 1 |
+
+Selisih tidak langsung dianggap kehilangan data: nama file dapat berbeda dari nama kepala keluarga, dan satu keluarga dapat memiliki lebih dari satu scan. KUB 2 memiliki dua file sumber lebih banyak daripada baris KK; perlu rekonsiliasi file/scan sebelum membuat record. KUB 4 perlu deduplikasi terlebih dahulu.
+
+### Batas cakupan dan status pipeline keseluruhan
+Ekstraksi empat arsip selesai. OCR ulang yang selesai dalam tahap ini baru mencakup seluruh gambar KK KUB 1 dan KUB 2, bukan seluruh kategori dokumen kedua KUB.
+
+| KUB | Dokumen terdaftar | OCR selesai di pipeline DB sebelum batch KK ini | DISCOVERED | NEEDS_REVIEW |
+|---|---:|---:|---:|---:|
+| KUB 1 | 178 | 23 | 155 | 20 |
+| KUB 2 | 272 | 4 | 268 | 3 |
+
+Hasil OCR lokal 61 KK belum mengubah hitungan pipeline DB karena belum dilakukan verifikasi field dan pencatatan ulang secara terstruktur. Tahap berikutnya adalah review visual per KK, rekonsiliasi dua selisih KUB 2, kemudian OCR kategori non-KK KUB 1 dan KUB 2.
+
+### Gap peristiwa canonical terkini (Development)
+| KUB | Total peristiwa | Tanggal kosong | Keterangan kosong |
+|---|---:|---:|---:|
+| KUB 1 | 417 | 311 | 311 |
+| KUB 2 | 577 | 443 | 460 |
+
+Kolom kosong bukan bukti bahwa peristiwa tersebut pasti terjadi. Khusus kematian dan perminyakan suci, ketiadaan catatan dapat memang benar. Pengisian tetap mensyaratkan dokumen pendukung, tanggal terbaca, dan tautan identitas yang kuat.
+
+Tidak ada perubahan pada identitas canonical umat atau baris peristiwa dalam tahap ekstraksi/OCR ulang ini.
