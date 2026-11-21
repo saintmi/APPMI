@@ -1,0 +1,105 @@
+name: Full KUB OCR batch
+
+on:
+  push:
+    branches:
+      - develop/production-readiness
+    paths:
+      - ".github/workflows/full-kub-ocr.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ocr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+        with:
+          ref: develop/production-readiness
+
+      - name: Install OCR engine and language data
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-ind tesseract-ocr-eng poppler-utils
+          tesseract --version
+          tesseract --list-langs
+
+      - name: Run OCR on every scan image in KUB1-KUB4
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB"
+          OUT="$GITHUB_WORKSPACE/ocr-output"
+          mkdir -p "$OUT"
+          printf 'kub\tsource_file\tsha256\tbytes\tocr_chars\tmean_confidence\tstatus\n' > "$OUT/manifest.tsv"
+          declare -A SEEN_HASH=()
+          total=0
+          unique=0
+          duplicates=0
+          failures=0
+          for kub in 1 2 3 4; do
+            KDIR="$ROOT/BERKAS UMAT KUB $kub"
+            ODIR="$OUT/KUB$kub"
+            mkdir -p "$ODIR"
+            [[ -d "$KDIR" ]] || { echo "Missing directory: $KDIR"; exit 1; }
+            while IFS= read -r -d '' file; do
+              total=$((total+1))
+              rel="${file#"$KDIR"/}"
+              hash="$(sha256sum "$file" | awk '{print $1}')"
+              bytes="$(stat -c '%s' "$file")"
+              key="$hash"
+              if [[ -n "${SEEN_HASH[$key]:-}" ]]; then
+                duplicates=$((duplicates+1))
+                printf 'KUB%s\t%s\t%s\t%s\t0\t0\tDUPLICATE_OF:%s\n' "$kub" "$rel" "$hash" "$bytes" "${SEEN_HASH[$key]}" >> "$OUT/manifest.tsv"
+                continue
+              fi
+              SEEN_HASH[$key]="KUB$kub/$rel"
+              unique=$((unique+1))
+              safe="$(printf '%s' "$rel" | sed 's#/#__#g; s/[^A-Za-z0-9._-]/_/g')"
+              base="$ODIR/$safe"
+              if tesseract "$file" "$base" -l ind+eng --psm 3 tsv 2>"$base.stderr"; then
+                tesseract "$file" "$base" -l ind+eng --psm 3 2>>"$base.stderr"
+                chars="$(wc -m < "$base.txt" | tr -d ' ')"
+                conf="$(awk -F '\t' 'NR>1 && $11 ~ /^[0-9.]+$/ {s+=$11;n++} END {if(n) printf "%.2f",s/n; else print "0"}' "$base.tsv")"
+                printf 'KUB%s\t%s\t%s\t%s\t%s\t%s\tOCR_OK\n' "$kub" "$rel" "$hash" "$bytes" "$chars" "$conf" >> "$OUT/manifest.tsv"
+              else
+                failures=$((failures+1))
+                printf 'KUB%s\t%s\t%s\t%s\t0\t0\tOCR_FAILED\n' "$kub" "$rel" "$hash" "$bytes" >> "$OUT/manifest.tsv"
+              fi
+            done < <(find "$KDIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.tif' -o -iname '*.tiff' -o -iname '*.bmp' -o -iname '*.webp' \) -print0 | sort -z)
+          done
+          {
+            echo "# Full KUB OCR batch summary"
+            echo
+            echo "- Scan image files found: $total"
+            echo "- Unique image contents processed: $unique"
+            echo "- Duplicate image files skipped after SHA-256 match: $duplicates"
+            echo "- OCR failures: $failures"
+            echo
+            for kub in 1 2 3 4; do
+              echo "## KUB$kub"
+              awk -F '\t' -v k="KUB$kub" 'NR>1 && $1==k {n++; if($7=="OCR_OK")ok++; if($7=="OCR_FAILED")fail++; if($7 ~ /^DUPLICATE_OF:/)dup++; chars+=$5} END {printf "- Files: %d; OCR OK: %d; failures: %d; duplicate copies: %d; OCR characters: %d\n",n,ok,fail,dup,chars}' "$OUT/manifest.tsv"
+            done
+          } > "$OUT/OCR-SUMMARY.md"
+          cat "$OUT/OCR-SUMMARY.md"
+          [[ "$failures" -eq 0 ]] || exit 1
+
+      - name: Package OCR text, TSV confidence, and manifest
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          zip -qr APPMI-KUB1-KUB4-OCR.zip ocr-output
+
+      - name: Upload full OCR output
+        uses: actions/upload-artifact@v4
+        with:
+          name: APPMI-KUB1-KUB4-FULL-OCR
+          path: |
+            APPMI-KUB1-KUB4-OCR.zip
+            ocr-output/OCR-SUMMARY.md
+            ocr-output/manifest.tsv
+          if-no-files-found: error
+          retention-days: 14
