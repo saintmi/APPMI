@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { computeRekap } from '../src/engine/rekap.ts';
 import { terapkanStatus } from '../src/engine/status.ts';
-import { patchTemplate, parseSharedStrings, readCellText, getRowXml } from '../src/export/template-patcher.ts';
+import { patchTemplate, parseSharedStrings, readCellText, getRowXml, extractCells } from '../src/export/template-patcher.ts';
 import type { Settings, Umat, Kk, Peristiwa } from '../src/engine/types.ts';
 
 const TPL = path.resolve('public/template/Form_Statistik_Umat.xlsx');
@@ -135,7 +135,7 @@ describe('Fase2 ekspor template', () => {
     const xml = await zip.file('xl/worksheets/sheet5.xml')!.async('text');
     const strings = parseSharedStrings(await zip.file('xl/sharedStrings.xml')!.async('text'));
     const row = getRowXml(xml, 2) || '';
-    const values = [...row.matchAll(/<c r="([A-Z]+2)"[^>]*>([\\s\\S]*?)<\\/c>/g)].map(match => readCellText(xml, strings, match[1])).filter(Boolean);
+    const values = extractCells(row).map(cell => readCellText(xml, strings, cell.ref)).filter(Boolean);
     expect(values).toContain('Lahang Anyie');
     expect(values).toContain('12/03/2020');
     expect(values).toContain('Paroki Test');
