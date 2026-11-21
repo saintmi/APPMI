@@ -159,6 +159,8 @@ export default async function handler(req, res) {
         if (!a || people.length !== (b ? 2 : 1) || (b && a === b)) return json(res, 422, { error: 'Subjek dan pasangan harus merupakan Umat canonical yang berbeda.' });
         if (!before.tanggal) {
           const updated = await sql`UPDATE dokumen_peristiwa_proposal SET status_review='NEEDS_CONFIRMATION', reviewed_by=${actor.username}, reviewed_at=now(), catatan=COALESCE(catatan,'') || ' | Tanggal wajib diverifikasi' WHERE id=${id} RETURNING *`;
+          await sql`INSERT INTO dokumen_review_audit(dokumen_id,entity_type,entity_id,action,actor,before_state,after_state,note,request_id)
+            VALUES (${before.dokumen_id},'EVENT_PROPOSAL',${id},'NEEDS_CONFIRMATION',${actor.username},${sql.json(before)},${sql.json(updated[0])},'Tanggal peristiwa belum tersedia',${requestId})`;
           return json(res, 200, { item: updated[0], conflict: true });
         }
         const person = people.find(p=>p.id===a);
