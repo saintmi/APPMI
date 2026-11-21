@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.16.6**
+- Versi dokumen: **1.16.7**
 - Tanggal: **21 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -1169,3 +1169,50 @@ Empat dokumen tambahan telah melalui pembacaan/klasifikasi visual, tetapi field 
 - Konflik vital pada dokumen Christian Hadiyanto (tanggal lahir sertifikat vs master) tetap NEEDS_REVIEW sesuai DB-wins; tidak mengubah master.
 - Canonical KUB 2: 109 Umat, 576 baris Peristiwa. Gap peristiwa dan rencana batch: audit/KUB2-OCR-DATA-EVENT-GAP-REPORT-2026-11-21.md.
 - OCR 268 dokumen tersisa, ekstraksi arsip KK, dan review belum selesai. Tidak ada perubahan Production.
+
+
+## Catatan revisi 1.16.7 — 21 November 2026 (implementasi OCR review dan ekspor)
+
+**Status fase: BERJALAN — belum final acceptance.** Seluruh perubahan tetap pada `develop/production-readiness`; `main`, deployment, dan database Production tidak disentuh.
+
+### Implementasi yang sudah masuk repository
+
+- Snapshot API: pembersihan Umat stale kini mengecualikan Umat yang masih dirujuk oleh `dokumen_umat_match` atau `dokumen_peristiwa_proposal`; tes regresi ditambahkan.
+- OCR review API: endpoint `api/ocr-review.js` menyediakan antrean terautentikasi, koreksi field, keputusan review, pengaitan Umat, dan persetujuan proposal peristiwa. Pemetaan field canonical memakai whitelist.
+- OCR review UI: layar `OCR — Needs Review` ditambahkan ke navigasi; mencakup koreksi field, pemilihan Umat, pengaitan pasangan, dan tindakan review.
+- Audit trail: migrasi `0007_ocr_review_audit.sql` menambahkan ledger review terpisah.
+- Relasi pasangan: migrasi `0008_marriage_link_and_immutable_review_audit.sql` menambahkan FK pasangan pada peristiwa canonical dan trigger append-only untuk ledger audit.
+- Ekspor: `patchTemplate` menerima data peristiwa dan mengisi worksheet peristiwa berdasarkan header aktual, tanpa menulis sel formula; layar ekspor meneruskan seluruh peristiwa. Tes untuk sheet BAPTIS ditambahkan.
+- Schema gate: API mensyaratkan tabel OCR review dan kolom pasangan/audit agar tidak berjalan pada skema yang belum dimigrasikan.
+
+### Commit implementasi
+
+- `1ab0c925f9cd12cb7d119e646a4e9e95c03c183b` — test snapshot OCR reference preservation.
+- `f396da0adf0747ab7aed2d2fb6dd7869e85b3594` — migration audit ledger.
+- `4a00fd5939f0c19f461314b52747258e5ef67e19` — OCR review API.
+- `deafa900ae63769d868cd3782936b3087a0952e5` — Needs Review UI.
+- `bea4341ca41c12a255c74e8dd59d8e15344e09d8` — navigation.
+- `ad5fd52d4afe6e812081e665ab36afbd30e2f256` — route.
+- `6c31006a988db113eaf7e1fc0aa14c3ab35dfda6` — AppShell integration.
+- `ee9fdd5ced2b176cdf0099b76245e58183eec11b` — spouse link and immutable audit migration.
+- `6720ebec777b300d2b41e8a4dcd8c0662b6b88b3` — schema readiness gate.
+- `5f8e9cd83277d36934ca8e00cc308f7003b765b8`, `407b6c6d98b42c769724cd9cbed8fca32752a0cc`, `0f127a42e406fa2488118f309846867db63acea1`, `7ff30725b2e25463d4c172c7c8705b13f5dacb0a` — canonical event spouse relation mapping/persistence.
+- `4e5d63d56b003e1b127ce3a73d40ed82ccd30dcc`, `6d1c8049d4cc7e88974e735c2cdda480cedaa5e5`, `738a5f6a393a66451f6f12e95fe72d9cc743d2a2`, `b7b3fc512a5dc2023647f6d56feb027d46489811` — event-sheet export, UI wiring, spouse mapping, and export regression test.
+
+### Bukti CI dan tes pada revisi ini
+
+- Run `44914136464` dan beberapa run antara dibatalkan otomatis ketika commit baru masuk; status dibatalkan **bukan** hasil PASS maupun FAIL.
+- Run terbaru pada commit `b7b3fc512a5dc2023647f6d56feb027d46489811`: `44914973972`; ketika catatan ini dibuat masih berjalan pada tahap instalasi dependensi. Belum ada hasil final build/lint/test untuk SHA ini.
+- Tidak ada klaim bahwa API, UI, ekspor seluruh sheet, atau backtest sudah lulus hanya berdasarkan file/commit.
+
+### Blocker dan verifikasi wajib yang masih terbuka
+
+1. Jalankan seluruh CI sampai selesai pada satu SHA final; perbaiki seluruh build, lint, dependency gate, dan regression test yang gagal.
+2. Jalankan migrasi 0007–0008 melalui guarded migration runner pada Neon Development yang ditetapkan; verifikasi ledger checksum, schema, FK, trigger audit, dan data count. Jangan jalankan di Production.
+3. Audit ulang API review untuk memastikan setiap mutasi status + audit + promosi canonical atomik dalam transaksi; uji idempotency, status final, concurrency, CSRF/session, role, dan rollback. Jangan menerima hasil parsial.
+4. Uji persetujuan field: hanya nilai canonical kosong yang dapat diisi; nilai sama tidak membuat perubahan; nilai berbeda harus tetap `NEEDS_CONFIRMATION`. Uji relasi Umat tunggal dan pasangan nikah.
+5. Uji seluruh sheet relevan pada workbook asli, bukan hanya BAPTIS: pemetaan header per sheet, semua jenis peristiwa, batas kapasitas, formula, table, named range, drawing/chart, relasi OOXML, dan buka/round-trip workbook tanpa repair.
+6. Jalankan end-to-end Development: review -> canonical -> reload -> ekspor; cocokkan jumlah dan relasi, tanpa overwrite dan tanpa orphan.
+7. Perbarui dokumen ini lagi dengan SHA final, jumlah tes aktual, bukti CI, hasil migrasi Development, dan daftar blocker tersisa.
+
+**Batas data:** belum ada persetujuan OCR massal atau promosi otomatis. Proposal yang belum direview tetap non-canonical. Tidak ada perubahan database Production atau deployment.
