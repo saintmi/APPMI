@@ -67,6 +67,7 @@ export function rowToPeristiwa(r) {
     id: r.id,
     jenis: r.jenis,
     idUmat: r.id_umat ?? '',
+    idUmatPasangan: r.id_umat_pasangan ?? undefined,
     nama: r.nama,
     lingkungan: r.lingkungan,
     jenisKelamin: r.jenis_kelamin,
