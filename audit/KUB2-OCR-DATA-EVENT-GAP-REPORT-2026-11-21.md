@@ -97,3 +97,15 @@ Pemeriksaan root folder KUB 1–4 di branch GitHub menemukan empat arsip KK:
 | **Total** | **4 arsip** | **154,750,444** | |
 
 Metadata dan checksum berhasil diverifikasi. Upaya mengambil isi biner melalui koneksi GitHub menghasilkan payload kosong untuk keempat arsip; karena itu belum ada arsip yang diekstrak. OCR lengkap KUB 1 dan KUB 2 harus menunggu empat file RAR tersedia sebagai berkas biner yang dapat dibaca di lingkungan kerja. Jangan mengganti sumber asli dengan workbook hasil OCR terdahulu.
+
+
+
+## 8. Pembaruan setelah ekstraksi empat arsip KK — 21 November 2026
+
+- Keempat arsip RAR5 KUB 1–4 berhasil diekstrak. Jumlah gambar KK: KUB 1=25, KUB 2=36, KUB 3=15, KUB 4=37.
+- KUB 4 memiliki 15 pasangan file duplikat byte-identik (37 file, 22 gambar unik). KUB 1–3 tidak menunjukkan duplikat byte-identik.
+- OCR ulang lokal selesai untuk 25/25 gambar KK KUB 1 dan 36/36 gambar KK KUB 2. Confidence OCR mesin masih rendah (rata-rata kata TSV: 43,4 dan 46,8), sehingga belum ada field identitas yang disetujui atau ditulis ulang ke master. Hasil OCR menunggu review visual.
+- Rekonsiliasi public.kk: KUB 1=25 baris untuk 25 gambar; KUB 2=34 baris untuk 36 gambar (selisih 2 file); KUB 3=15 baris untuk 15 gambar; KUB 4=21 baris untuk 37 file (22 gambar unik setelah deduplikasi).
+- Pipeline seluruh kategori belum selesai: KUB 1 memiliki 178 dokumen (23 OCR selesai di pipeline DB, 155 DISCOVERED, 20 NEEDS_REVIEW); KUB 2 memiliki 272 dokumen (4 OCR selesai, 268 DISCOVERED, 3 NEEDS_REVIEW). OCR ulang batch ini hanya untuk kategori KK.
+- Gap canonical terkini: KUB 1=417 peristiwa, 311 tanggal kosong, 311 keterangan kosong; KUB 2=577 peristiwa, 443 tanggal kosong, 460 keterangan kosong.
+- Tidak ada identitas canonical atau peristiwa canonical yang diubah. Perbedaan nama, tempat/tanggal lahir, orang tua, atau pasangan tetap mengikuti master Umat dan masuk review, bukan auto-overwrite.
