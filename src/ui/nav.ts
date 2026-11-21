@@ -57,6 +57,7 @@ export const MENU: MenuGrup[] = [
     label: 'Impor / Ekspor',
     items: [
       { label: 'Impor', rute: { layar: 'impor' } },
+      { label: 'OCR — Needs Review', rute: { layar: 'ocr-review' } },
       { label: 'Ekspor', rute: { layar: 'ekspor' } },
     ],
   },
