@@ -130,10 +130,6 @@ export default async function handler(req, res) {
       const eventIds = ids(value?.peristiwa ?? []);
       const historyIds = ids(value?.riwayat ?? value?.riwayatPindahAlamat ?? []);
       const markerIds = ids(value?.penanda ?? []);
-      const attachmentIds = [
-        ...(value?.kk ?? []).flatMap((row) => (row.lampiran ?? []).map((item) => item.id)),
-        ...(value?.umat ?? []).flatMap((row) => (row.lampiran ?? []).map((item) => item.id)),
-      ].filter((id) => typeof id === 'string' && id.length > 0);
       const duplicateIds = (value?.keputusanDuplikat ?? []).map((row) => row.idPasangan).filter(Boolean);
 
       // Remove only rows omitted from the submitted snapshot. OCR-linked Umat
