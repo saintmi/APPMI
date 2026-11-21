@@ -96,7 +96,7 @@ Pemeriksaan root folder KUB 1–4 di branch GitHub menemukan empat arsip KK:
 | KUB 4 | KKKUB4.rar | 35,397,857 | ee10370125eb9618d1d27cec045551c6a85d1843 |
 | **Total** | **4 arsip** | **154,750,444** | |
 
-Metadata dan checksum berhasil diverifikasi. Upaya mengambil isi biner melalui koneksi GitHub menghasilkan payload kosong untuk keempat arsip; karena itu belum ada arsip yang diekstrak. OCR lengkap KUB 1 dan KUB 2 harus menunggu empat file RAR tersedia sebagai berkas biner yang dapat dibaca di lingkungan kerja. Jangan mengganti sumber asli dengan workbook hasil OCR terdahulu.
+Keempat arsip RAR5 telah berhasil diekstrak setelah file biner diunggah langsung ke lingkungan kerja. Hasil: KUB 1=25 gambar, KUB 2=36 gambar, KUB 3=15 gambar, KUB 4=37 file (22 gambar unik setelah 15 pasangan duplikat byte-identik). File sumber RAR tidak diubah. OCR ulang lokal selesai untuk seluruh 25 gambar KK KUB 1 dan 36 gambar KK KUB 2, tetapi confidence mesin masih rendah dan seluruh field tetap menunggu review visual. OCR seluruh kategori non-KK KUB 1 dan KUB 2 belum selesai. Rincian rekonsiliasi dan status pipeline tercatat pada addendum berikutnya.
 
 
 
