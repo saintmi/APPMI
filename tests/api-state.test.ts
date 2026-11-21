@@ -134,12 +134,12 @@ describe('api/state PUT audit preservation', () => {
     await handler({ method: 'PUT', headers: { 'if-match': '0' }, body: { data: snapshot() } } as never, res as never);
     expect(db.sql.transaction).toHaveBeenCalledTimes(1);
     const queries = db.sql.transaction.mock.calls[0][0] as Array<{ text: string }>;
-    const umatCleanup = queries.find((query) => /DELETE\\s+FROM\\s+umat/i.test(query.text));
+    const umatCleanup = queries.find((query) => /DELETE\s+FROM\s+umat/i.test(query.text));
     expect(umatCleanup).toBeDefined();
     expect(umatCleanup?.text).toMatch(/NOT EXISTS.*dokumen_umat_match/is);
     expect(umatCleanup?.text).toMatch(/dokumen_peristiwa_proposal/is);
     expect(umatCleanup?.text).toMatch(/id_umat_pasangan/is);
-    expect(umatCleanup?.text).toMatch(/ANY\\(/i);
+    expect(umatCleanup?.text).toMatch(/ANY\(/i);
     expect(res.status).toHaveBeenCalledWith(200);
   });
 
