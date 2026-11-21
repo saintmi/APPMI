@@ -497,7 +497,7 @@ export async function patchTemplate(
           const raw = cell.t === 's' && cell.value !== undefined
             ? sharedStringValues[Number(cell.value)] ?? '[shared-string-index-out-of-range]'
             : cell.value ?? '';
-          return { ref: cell.ref, type: cell.t ?? 'n', value: raw };
+          return { ref: cell.ref, type: cell.t ?? 'n', value: raw, normalized: normalizeHeader(raw), mappedField: aliases[normalizeHeader(raw)] ?? null };
         }).filter((cell) => cell.value !== '') };
       }).filter((row) => row && row.cells.length > 0);
       throw new Error('Header bisnis sheet ' + sheetName + ' tidak ditemukan. Header diagnostic: ' + JSON.stringify(diagnosticRows));
