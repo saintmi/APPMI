@@ -13,7 +13,7 @@ export async function assertSchemaReady() {
     sql`SELECT required.name
       FROM (VALUES
         ('settings'), ('kk'), ('umat'), ('peristiwa'), ('riwayat_pindah_alamat'),
-        ('audit_log'), ('penanda'), ('keputusan_duplikat'), ('lampiran'),
+        ('audit_log'), ('penanda'), ('keputusan_duplikat'), ('lampiran'),\n        ('dokumen_sumber'), ('dokumen_ocr_field'), ('dokumen_umat_match'), ('dokumen_peristiwa_proposal'), ('dokumen_review_audit'),
         ('app_meta'), ('emergency_backups'), ('app_users'), ('user_sessions'), ('auth_login_attempts'), ('schema_migrations')
       ) AS required(name)
       WHERE to_regclass('public.' || required.name) IS NULL`,
@@ -34,7 +34,7 @@ export async function assertSchemaReady() {
         ('auth_login_attempts', 'window_started_at'), ('auth_login_attempts', 'blocked_until'),
         ('lampiran', 'kategori_dokumen'), ('lampiran', 'status_verifikasi'), ('lampiran', 'confidence_ocr'),
         ('lampiran', 'sumber_data'), ('lampiran', 'sha256'), ('lampiran', 'catatan_verifikasi'),
-        ('lampiran', 'diverifikasi_oleh'), ('lampiran', 'diverifikasi_pada')
+        ('lampiran', 'diverifikasi_oleh'), ('lampiran', 'diverifikasi_pada'),\n        ('peristiwa', 'id_umat_pasangan'), ('dokumen_review_audit', 'actor'), ('dokumen_review_audit', 'before_state'), ('dokumen_review_audit', 'after_state')
       ) AS required(table_name, column_name)
       WHERE NOT EXISTS (
         SELECT 1 FROM information_schema.columns c
