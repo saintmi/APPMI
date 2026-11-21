@@ -26,6 +26,15 @@ FOR EACH ROW EXECUTE FUNCTION audit_guard();`;
     expect(statements[1]).toContain('"semi;colon"');
   });
 
+  it('parses the real immutable-audit migration into complete executable statements', () => {
+    const source = readFileSync('db/migrations/0008_marriage_link_and_immutable_review_audit.sql', 'utf8');
+    const statements = splitSqlStatements(source);
+    expect(statements).toHaveLength(5);
+    expect(statements[2]).toContain('RAISE EXCEPTION');
+    expect(statements[2]).toContain('END;');
+    expect(statements[4]).toContain('EXECUTE FUNCTION prevent_dokumen_review_audit_mutation()');
+  });
+
   it('rejects unterminated quoted migration bodies', () => {
     expect(() => splitSqlStatements('CREATE FUNCTION x() RETURNS void AS $$ BEGIN;')).toThrow(/tidak tertutup/);
   });
