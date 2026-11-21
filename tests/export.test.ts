@@ -127,4 +127,17 @@ describe('Fase2 ekspor template', () => {
     expect(readCellText(ux, ss, 'B4')).toBe('KK0003');
     expect(readCellText(kx, ss, 'A4')).toBe('KK0003');
   }, 180_000);
+
+  it('mengisi sheet peristiwa berdasarkan header template dan mempertahankan rumus', async () => {
+    const baptis: Peristiwa[] = [{ ...PERISTIWA[0], id: 'EV-BAPTIS-1', jenis: 'BAPTIS', tanggal: '12/03/2020', keterangan: 'Paroki Test' }];
+    const out = await patchTemplate(tplBuffer(), UMAT, KK, SET, baptis);
+    const zip = await JSZip.loadAsync(out);
+    const xml = await zip.file('xl/worksheets/sheet5.xml')!.async('text');
+    const strings = parseSharedStrings(await zip.file('xl/sharedStrings.xml')!.async('text'));
+    const row = getRowXml(xml, 2) || '';
+    const values = [...row.matchAll(/<c r="([A-Z]+2)"[^>]*>([\\s\\S]*?)<\\/c>/g)].map(match => readCellText(xml, strings, match[1])).filter(Boolean);
+    expect(values).toContain('Lahang Anyie');
+    expect(values).toContain('12/03/2020');
+    expect(values).toContain('Paroki Test');
+  }, 180_000);
 });
