@@ -169,8 +169,8 @@ export default async function handler(req, res) {
             VALUES (${before.dokumen_id},'EVENT_PROPOSAL',${id},'APPROVE',${actor.username},${sql.json(before)},${sql.json(updated[0])},'Event canonical sudah ada; tidak dibuat duplikat',${requestId})`;
           return json(res, 200, { item: updated[0], canonicalChanged: false });
         }
-        const created = await sql`INSERT INTO peristiwa (id,jenis,id_umat,nama,lingkungan,jenis_kelamin,tanggal_lahir,tanggal,keterangan,updated_at)
-          VALUES (${'OCR-' + id},${before.jenis_peristiwa},${a},${person.nama},${person.kub || ''},${person.jenis_kelamin || ''},${person.tanggal_lahir || ''},${String(before.tanggal)},${[before.lokasi,before.nomor_register].filter(Boolean).join(' · ')},now()) RETURNING *`;
+        const created = await sql`INSERT INTO peristiwa (id,jenis,id_umat,id_umat_pasangan,nama,lingkungan,jenis_kelamin,tanggal_lahir,tanggal,keterangan,updated_at)
+          VALUES (${'OCR-' + id},${before.jenis_peristiwa},${a},${b || null},${person.nama},${person.kub || ''},${person.jenis_kelamin || ''},${person.tanggal_lahir || ''},${String(before.tanggal)},${[before.lokasi,before.nomor_register].filter(Boolean).join(' · ')},now()) RETURNING *`;
         const updated = await sql`UPDATE dokumen_peristiwa_proposal SET status_review='APPROVED', reviewed_by=${actor.username}, reviewed_at=now(), id_umat=${a}, id_umat_pasangan=${b || null} WHERE id=${id} RETURNING *`;
         await sql`INSERT INTO dokumen_review_audit(dokumen_id,entity_type,entity_id,action,actor,before_state,after_state,note,request_id)
           VALUES (${before.dokumen_id},'EVENT_PROPOSAL',${id},'CANONICAL_INSERT',${actor.username},${sql.json(before)},${sql.json({proposal:updated[0],event:created[0]})},${note || null},${requestId})`;
