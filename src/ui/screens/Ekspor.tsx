@@ -22,7 +22,7 @@ export default function Ekspor({ st }: { st: AplikasiState }) {
         daftarKUB: st.settings?.daftarKUB ?? [],
         tahunStatistik: st.settings?.tahunStatistik ?? 2026,
         tanggalAcuan: st.settings?.tanggalAcuan ?? '31/12/2026',
-      });
+      }, st.peristiwa);
       const blob = new Blob([out as unknown as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -44,7 +44,7 @@ export default function Ekspor({ st }: { st: AplikasiState }) {
   return (
     <div className="page-card">
       <p className="lead">
-        Ekspor menulis hanya sel input ke template asli (DATA UMAT, DATA KK, REKAP LINGKUNGAN), menyimpan rumus, style, tabel, dan gambar. File yang diunduh siap dicetak dari Excel.
+        Ekspor mengisi DATA UMAT, DATA KK, seluruh sheet peristiwa yang relevan, dan REKAP; sheet petunjuk, daftar, serta struktur template dipertahankan. Sel rumus tidak ditimpa. File yang diunduh siap dicetak dari Excel.
       </p>
       <div className="card">
         <div className="card__header">
@@ -55,6 +55,7 @@ export default function Ekspor({ st }: { st: AplikasiState }) {
           <div className="cluster muted" style={{ fontSize: '0.875rem' }}>
             <span>Umat: {st.umat.length}</span> ·
             <span>KK: {st.kk.length}</span> ·
+            <span>Peristiwa: {st.peristiwa.length}</span> ·
             <span>Lingkungan: {st.settings?.namaLingkungan || '—'}</span>
           </div>
         </div>
