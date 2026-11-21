@@ -102,6 +102,7 @@ export interface Peristiwa {
   id: string;
   jenis: JenisPeristiwa;
   idUmat: string;
+  idUmatPasangan?: string;
   nama: string;           // diambil dari DATA UMAT, tidak diketik
   lingkungan: string;     // dari Pengaturan
   jenisKelamin: string;   // diambil dari DATA UMAT
