@@ -453,10 +453,10 @@ export async function patchTemplate(
   const normalizeHeader = (value: string) => value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleUpperCase('id-ID').replace(/[^A-Z0-9]+/g, ' ').trim();
   const aliases: Record<string, keyof Peristiwa | 'idUmatPasangan' | 'namaPasangan' | 'kub'> = {
     'ID': 'id', 'ID PERISTIWA': 'id', 'ID UMAT': 'idUmat', 'ID PASANGAN': 'idUmatPasangan',
-    'ID UMAT PASANGAN': 'idUmatPasangan', 'NAMA': 'nama', 'NAMA UMAT': 'nama',
+    'ID UMAT PASANGAN': 'idUmatPasangan', 'NAMA': 'nama', 'NAMA UMAT': 'nama', 'NAMA LENGKAP': 'nama',
     'NAMA PASANGAN': 'namaPasangan', 'JENIS KELAMIN': 'jenisKelamin',
-    'TANGGAL LAHIR': 'tanggalLahir', 'TANGGAL': 'tanggal', 'TANGGAL PERISTIWA': 'tanggal',
-    'LINGKUNGAN': 'lingkungan', 'KUB': 'kub', 'KETERANGAN': 'keterangan',
+    'TANGGAL LAHIR': 'tanggalLahir', 'TANGGAL': 'tanggal', 'TANGGAL PERISTIWA': 'tanggal',\n    'TANGGAL BAPTIS': 'tanggal', 'TANGGAL KOMUNI': 'tanggal', 'TANGGAL KOMUNI PERTAMA': 'tanggal',\n    'TANGGAL KRISMA': 'tanggal', 'TANGGAL PERKAWINAN': 'tanggal', 'TANGGAL KEMATIAN': 'tanggal',\n    'TANGGAL DITERIMA': 'tanggal', 'TANGGAL MUTASI': 'tanggal',
+    'LINGKUNGAN': 'lingkungan', 'KUB': 'kub', 'KETERANGAN': 'keterangan',\n    'TEMPAT BAPTIS': 'keterangan', 'TEMPAT KOMUNI': 'keterangan', 'TEMPAT KRISMA': 'keterangan',\n    'TEMPAT PERKAWINAN': 'keterangan', 'TEMPAT KEMATIAN': 'keterangan', 'NAMA GEREJA': 'keterangan',\n    'NAMA PAROKI': 'keterangan', 'NAMA PASTOR': 'keterangan', 'PEMBERI SAKRAMEN': 'keterangan',
     'LOKASI': 'keterangan', 'TEMPAT': 'keterangan', 'JENIS PERISTIWA': 'jenis'
   };
   for (const [sheetName, allowedTypes] of Object.entries(eventSheetTypes)) {
@@ -465,17 +465,25 @@ export async function patchTemplate(
     const records = peristiwa.filter((event) => allowedTypes.includes(event.jenis));
     if (!records.length) continue;
     let xml = await zip.file(part)!.async('text');
-    const headerRow = getRowXml(xml, 1);
-    if (!headerRow) throw new Error('Header sheet ' + sheetName + ' tidak ditemukan.');
-    const headerCells = extractCells(headerRow);
-    const columns = headerCells.map((cell) => {
-      const label = cell.t === 's' && cell.value !== undefined ? sharedStringValues[Number(cell.value)] : cell.value ?? '';
-      return { col: cell.ref.match(/^([A-Z]+)/)?.[1] ?? '', field: aliases[normalizeHeader(label)] };
-    }).filter((entry) => entry.col && entry.field);
-    const usable = columns;
-    if (usable.length < 2) throw new Error('Pemetaan header sheet ' + sheetName + ' tidak cukup untuk ekspor peristiwa.');
+    let headerRowNumber = 0;
+    let columns: Array<{ col: string; field: keyof Peristiwa | 'idUmatPasangan' | 'namaPasangan' | 'kub' }> = [];
+    // Form workbook memakai judul/merged cells di atas header tabel pada sejumlah sheet.
+    // Cari baris header aktual, bukan mengasumsikan semua sheet memakai row 1.
+    for (let candidate = 1; candidate <= 20; candidate++) {
+      const candidateXml = getRowXml(xml, candidate);
+      if (!candidateXml) continue;
+      const mapped = extractCells(candidateXml).map((cell) => {
+        const label = cell.t === 's' && cell.value !== undefined ? sharedStringValues[Number(cell.value)] : cell.value ?? '';
+        return { col: cell.ref.match(/^([A-Z]+)/)?.[1] ?? '', field: aliases[normalizeHeader(label)] };
+      }).filter((entry): entry is { col: string; field: keyof Peristiwa | 'idUmatPasangan' | 'namaPasangan' | 'kub' } => Boolean(entry.col && entry.field));
+      if (mapped.length >= 2) { headerRowNumber = candidate; columns = mapped; break; }
+    }
+    if (!headerRowNumber) {
+      // Sheet tidak mempunyai header data yang dikenali: jangan menulis secara spekulatif.
+      throw new Error('Header bisnis sheet ' + sheetName + ' tidak ditemukan pada 20 baris pertama.');
+    }
     const dim = xml.match(/<dimension[^>]*ref="[^:]+:([A-Z]+)(\\d+)"/);
-    const capacity = dim ? Math.max(0, Number(dim[2]) - 1) : 0;
+    const capacity = dim ? Math.max(0, Number(dim[2]) - headerRowNumber) : 0;
     if (capacity && records.length > capacity) throw new Error('Kapasitas sheet ' + sheetName + ' terlampaui: ' + records.length + '/' + capacity + '.');
     const rowStyles = new Map<string, number>();
     for (const col of columns) {
@@ -484,7 +492,7 @@ export async function patchTemplate(
     }
     for (let index = 0; index < records.length; index++) {
       const event = records[index];
-      const row = index + 2;
+      const row = headerRowNumber + index + 1;
       for (const col of columns) {
         const cell = extractCells(getRowXml(xml, row) || '').find((item) => item.ref === col.col + row);
         if (cell?.hasFormula) continue;
