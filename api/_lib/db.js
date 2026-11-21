@@ -36,7 +36,12 @@ export async function assertSchemaReady() {
         ('lampiran', 'kategori_dokumen'), ('lampiran', 'status_verifikasi'), ('lampiran', 'confidence_ocr'),
         ('lampiran', 'sumber_data'), ('lampiran', 'sha256'), ('lampiran', 'catatan_verifikasi'),
         ('lampiran', 'diverifikasi_oleh'), ('lampiran', 'diverifikasi_pada'),
-        ('peristiwa', 'id_umat_pasangan'), ('dokumen_review_audit', 'actor'), ('dokumen_review_audit', 'before_state'), ('dokumen_review_audit', 'after_state')
+        ('peristiwa', 'id_umat_pasangan'),
+        ('dokumen_sumber', 'source_path'), ('dokumen_sumber', 'kub'), ('dokumen_sumber', 'kategori_folder'), ('dokumen_sumber', 'kategori_terbaca'), ('dokumen_sumber', 'status_pipeline'), ('dokumen_sumber', 'review_status'), ('dokumen_sumber', 'notes'), ('dokumen_sumber', 'updated_at'),
+        ('dokumen_ocr_field', 'dokumen_id'), ('dokumen_ocr_field', 'field_key'), ('dokumen_ocr_field', 'normalized_value'), ('dokumen_ocr_field', 'confidence_percent'), ('dokumen_ocr_field', 'review_status'), ('dokumen_ocr_field', 'reviewed_by'), ('dokumen_ocr_field', 'reviewed_at'), ('dokumen_ocr_field', 'created_at'),
+        ('dokumen_umat_match', 'dokumen_id'), ('dokumen_umat_match', 'id_umat'), ('dokumen_umat_match', 'peran'), ('dokumen_umat_match', 'dasar_pencocokan'), ('dokumen_umat_match', 'status_review'), ('dokumen_umat_match', 'reviewed_by'), ('dokumen_umat_match', 'reviewed_at'), ('dokumen_umat_match', 'created_at'),
+        ('dokumen_peristiwa_proposal', 'dokumen_id'), ('dokumen_peristiwa_proposal', 'id_umat'), ('dokumen_peristiwa_proposal', 'id_umat_pasangan'), ('dokumen_peristiwa_proposal', 'jenis_peristiwa'), ('dokumen_peristiwa_proposal', 'tanggal'), ('dokumen_peristiwa_proposal', 'lokasi'), ('dokumen_peristiwa_proposal', 'nomor_register'), ('dokumen_peristiwa_proposal', 'status_review'), ('dokumen_peristiwa_proposal', 'reviewed_by'), ('dokumen_peristiwa_proposal', 'reviewed_at'),
+        ('dokumen_review_audit', 'dokumen_id'), ('dokumen_review_audit', 'entity_type'), ('dokumen_review_audit', 'entity_id'), ('dokumen_review_audit', 'action'), ('dokumen_review_audit', 'actor'), ('dokumen_review_audit', 'before_state'), ('dokumen_review_audit', 'after_state'), ('dokumen_review_audit', 'request_id')
       ) AS required(table_name, column_name)
       WHERE NOT EXISTS (
         SELECT 1 FROM information_schema.columns c
