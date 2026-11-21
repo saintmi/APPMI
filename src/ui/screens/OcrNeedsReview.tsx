@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AplikasiState } from '../../state/store.ts';
 
+type ReviewField = { id: string; field_key: string; confidence_percent: number | null; review_status: string; normalized_value: string | null };
+type ReviewMatch = { id: string; peran: string; status_review: string; dasar_pencocokan: string; id_umat: string };
+type ReviewProposal = { id: string; jenis_peristiwa: string; tanggal: string | null; status_review: string; id_umat: string; id_umat_pasangan: string | null };
 type Item = {
   dokumen_id: string; source_path: string; kub: string; kategori_folder: string;
   kategori_terbaca: string | null; status_pipeline: string; document_status: string;
-  notes: string | null; fields: any[]; matches: any[]; proposals: any[];
+  notes: string | null; fields: ReviewField[]; matches: ReviewMatch[]; proposals: ReviewProposal[];
 };
 
 export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
@@ -26,7 +29,7 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
     finally { setLoading(false); }
   }, [filter]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => window.clearTimeout(timer); }, [load]);
 
   const act = async (type: string, id: string, action: string, extra: Record<string, unknown> = {}) => {
     const key = type + ':' + id;
@@ -47,9 +50,14 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
   };
 
   const patchLocal = (docId: string, kind: 'fields'|'matches'|'proposals', id: string, key: string, value: string) => {
-    setItems(current => current.map(doc => doc.dokumen_id !== docId ? doc : ({
-      ...doc, [kind]: doc[kind].map((row: any) => row.id === id ? { ...row, [key]: value } : row)
-    })));
+    const updateRows = <T extends { id: string }>(rows: T[]): T[] =>
+      rows.map(row => row.id === id ? ({ ...row, [key]: value } as T) : row);
+    setItems(current => current.map(doc => {
+      if (doc.dokumen_id !== docId) return doc;
+      if (kind === 'fields') return { ...doc, fields: updateRows(doc.fields) };
+      if (kind === 'matches') return { ...doc, matches: updateRows(doc.matches) };
+      return { ...doc, proposals: updateRows(doc.proposals) };
+    }));
   };
 
   return <section className="page-card">
@@ -73,7 +81,7 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
         <div className="card__body">
           <h3>Field OCR ({doc.fields.length})</h3>
           {doc.fields.length === 0 && <p className="muted">Belum ada kandidat field.</p>}
-          {doc.fields.map((field: any) => <div className="card" key={field.id}>
+          {doc.fields.map((field) => <div className="card" key={field.id}>
             <div className="card__body">
               <b>{field.field_key}</b> · Confidence: {field.confidence_percent ?? '—'}% · Status: {field.review_status}
               <label htmlFor={`ocr-field-${field.id}`}>Nilai hasil OCR / koreksi</label>
@@ -87,7 +95,7 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
             </div>
           </div>)}
           <h3>Pengaitan Umat ({doc.matches.length})</h3>
-          {doc.matches.map((match: any) => <div className="card" key={match.id}><div className="card__body">
+          {doc.matches.map((match) => <div className="card" key={match.id}><div className="card__body">
             <b>{match.peran}</b> · Status: {match.status_review} · Dasar: {match.dasar_pencocokan}
             <label htmlFor={`match-${match.id}`}>Pilih Umat canonical</label>
             <select id={`match-${match.id}`} value={match.id_umat} onChange={e => patchLocal(doc.dokumen_id,'matches',match.id,'id_umat',e.target.value)}>
@@ -97,7 +105,7 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
             <button className="btn btn--ghost" disabled={!!busy} onClick={() => void act('MATCH',match.id,'NEEDS_CONFIRMATION')}>Perlu konfirmasi</button>
           </div></div>)}
           <h3>Proposal peristiwa ({doc.proposals.length})</h3>
-          {doc.proposals.map((proposal: any) => <div className="card" key={proposal.id}><div className="card__body">
+          {doc.proposals.map((proposal) => <div className="card" key={proposal.id}><div className="card__body">
             <b>{proposal.jenis_peristiwa}</b> · {proposal.tanggal || 'Tanggal belum ada'} · Status: {proposal.status_review}
             <label htmlFor={`event-person-${proposal.id}`}>Umat utama</label>
             <select id={`event-person-${proposal.id}`} value={proposal.id_umat} onChange={e => patchLocal(doc.dokumen_id,'proposals',proposal.id,'id_umat',e.target.value)}>
