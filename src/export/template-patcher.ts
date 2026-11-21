@@ -71,6 +71,7 @@ export function extractCells(rowXml: string): ParsedCell[] {
     const inner = m[3] ?? '';
     const fm = inner.match(/<f[^>]*>([\s\S]*?)<\/f>/);
     const vm = inner.match(/<v>([\s\S]*?)<\/v>/);
+    const inline = inner.match(/<is>[\s\S]*?<t[^>]*>([\s\S]*?)<\/t>[\s\S]*?<\/is>/);
     const tm = m[2].match(/t="([^"]+)"/);
     const sm = m[2].match(/s="(\d+)"/);
     out.push({
