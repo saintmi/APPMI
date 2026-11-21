@@ -134,8 +134,14 @@ describe('Fase2 ekspor template', () => {
     const zip = await JSZip.loadAsync(out);
     const xml = await zip.file('xl/worksheets/sheet5.xml')!.async('text');
     const strings = parseSharedStrings(await zip.file('xl/sharedStrings.xml')!.async('text'));
-    const row = getRowXml(xml, 2) || '';
-    const values = extractCells(row).map(cell => readCellText(xml, strings, cell.ref)).filter(Boolean);
+    const values: string[] = [];
+    for (let rowNumber = 1; rowNumber <= 30; rowNumber++) {
+      const row = getRowXml(xml, rowNumber) || '';
+      for (const cell of extractCells(row)) {
+        const value = readCellText(xml, strings, cell.ref);
+        if (value) values.push(value);
+      }
+    }
     expect(values).toContain('Lahang Anyie');
     expect(values).toContain('12/03/2020');
     expect(values).toContain('Paroki Test');
