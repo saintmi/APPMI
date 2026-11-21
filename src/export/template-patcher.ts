@@ -455,14 +455,14 @@ export async function patchTemplate(
   const normalizeHeader = (value: string) => value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleUpperCase('id-ID').replace(/[^A-Z0-9]+/g, ' ').trim();
   const aliases: Record<string, keyof Peristiwa | 'idUmatPasangan' | 'namaPasangan' | 'kub'> = {
     'ID': 'id', 'ID PERISTIWA': 'id', 'ID UMAT': 'idUmat', 'ID PASANGAN': 'idUmatPasangan',
-    'ID UMAT PASANGAN': 'idUmatPasangan', 'NAMA': 'nama', 'NAMA UMAT': 'nama', 'NAMA LENGKAP': 'nama',
+    'ID UMAT PASANGAN': 'idUmatPasangan', 'NAMA': 'nama', 'NAMA UMAT': 'nama', 'NAMA LENGKAP': 'nama', 'NAMA BAPTIS': 'nama', 'NAMA YANG DIBAPTIS': 'nama',
     'NAMA PASANGAN': 'namaPasangan', 'JENIS KELAMIN': 'jenisKelamin',
     'TANGGAL LAHIR': 'tanggalLahir', 'TANGGAL': 'tanggal', 'TANGGAL PERISTIWA': 'tanggal',
-    'TANGGAL BAPTIS': 'tanggal', 'TANGGAL KOMUNI': 'tanggal', 'TANGGAL KOMUNI PERTAMA': 'tanggal',
+    'TANGGAL BAPTIS': 'tanggal', 'TGL BAPTIS': 'tanggal', 'TANGGAL KOMUNI': 'tanggal', 'TANGGAL KOMUNI PERTAMA': 'tanggal',
     'TANGGAL KRISMA': 'tanggal', 'TANGGAL PERKAWINAN': 'tanggal', 'TANGGAL KEMATIAN': 'tanggal',
     'TANGGAL DITERIMA': 'tanggal', 'TANGGAL MUTASI': 'tanggal',
     'LINGKUNGAN': 'lingkungan', 'KUB': 'kub', 'KETERANGAN': 'keterangan',
-    'TEMPAT BAPTIS': 'keterangan', 'TEMPAT KOMUNI': 'keterangan', 'TEMPAT KRISMA': 'keterangan',
+    'TEMPAT BAPTIS': 'keterangan', 'PAROKI BAPTIS': 'keterangan', 'GEREJA BAPTIS': 'keterangan', 'TEMPAT KOMUNI': 'keterangan', 'TEMPAT KRISMA': 'keterangan',
     'TEMPAT PERKAWINAN': 'keterangan', 'TEMPAT KEMATIAN': 'keterangan', 'NAMA GEREJA': 'keterangan',
     'NAMA PAROKI': 'keterangan', 'NAMA PASTOR': 'keterangan', 'PEMBERI SAKRAMEN': 'keterangan',
     'LOKASI': 'keterangan', 'TEMPAT': 'keterangan', 'JENIS PERISTIWA': 'jenis'
