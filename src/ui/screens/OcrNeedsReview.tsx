@@ -1,0 +1,123 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { AplikasiState } from '../../state/store.ts';
+
+type Item = {
+  dokumen_id: string; source_path: string; kub: string; kategori_folder: string;
+  kategori_terbaca: string | null; status_pipeline: string; document_status: string;
+  notes: string | null; fields: any[]; matches: any[]; proposals: any[];
+};
+
+export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
+  const [items, setItems] = useState<Item[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState('');
+  const [message, setMessage] = useState('');
+  const [filter, setFilter] = useState('OPEN');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const response = await fetch(`/api/ocr-review?status=${filter}`, { credentials: 'same-origin' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Gagal memuat antrean.');
+      setItems(data.items || []);
+      setMessage('');
+    } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
+    finally { setLoading(false); }
+  }, [filter]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const act = async (type: string, id: string, action: string, extra: Record<string, unknown> = {}) => {
+    const key = type + ':' + id;
+    setBusy(key); setMessage('');
+    try {
+      const response = await fetch('/api/ocr-review', {
+        method: 'PATCH', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-Request-Id': crypto.randomUUID() },
+        body: JSON.stringify({ type, id, action, ...extra }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Perubahan gagal.');
+      if (data.conflict) setMessage('Konflik terdeteksi. Nilai canonical dipertahankan; proposal dipindahkan ke Perlu Konfirmasi.');
+      else setMessage(data.canonicalChanged ? 'Disetujui dan diterapkan hanya pada field canonical yang sebelumnya kosong.' : 'Review tersimpan.');
+      await load();
+    } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
+    finally { setBusy(''); }
+  };
+
+  const patchLocal = (docId: string, kind: 'fields'|'matches'|'proposals', id: string, key: string, value: string) => {
+    setItems(current => current.map(doc => doc.dokumen_id !== docId ? doc : ({
+      ...doc, [kind]: doc[kind].map((row: any) => row.id === id ? { ...row, [key]: value } : row)
+    })));
+  };
+
+  return <section className="page-card">
+    <p className="lead">Tinjau dokumen dan kandidat OCR. Bukti sumber tidak diubah. Nilai canonical yang sudah terisi tidak akan ditimpa; konflik otomatis dialihkan ke Perlu Konfirmasi.</p>
+    <div className="cluster">
+      <label htmlFor="ocr-filter">Status antrean</label>
+      <select id="ocr-filter" value={filter} onChange={e => setFilter(e.target.value)}>
+        <option value="OPEN">Terbuka</option><option value="ALL">Semua</option>
+        <option value="PENDING">Menunggu</option><option value="NEEDS_CONFIRMATION">Perlu Konfirmasi</option>
+        <option value="APPROVED">Disetujui</option><option value="REJECTED">Ditolak</option>
+      </select>
+      <button className="btn btn--secondary" onClick={() => void load()} disabled={loading}>Muat ulang</button>
+    </div>
+    {message && <p role="status" className="msg-info">{message}</p>}
+    {loading ? <p>Memuat antrean…</p> : items.length === 0 ? <div className="empty-state"><h2 className="empty-state__title">Tidak ada dokumen pada filter ini</h2></div> :
+      items.map(doc => <article className="card" key={doc.dokumen_id}>
+        <div className="card__header">
+          <div className="card__title">{doc.source_path}</div>
+          <div className="card__subtitle">{doc.kub} · Folder: {doc.kategori_folder} · Terbaca: {doc.kategori_terbaca || 'Belum diklasifikasi'} · {doc.status_pipeline}</div>
+        </div>
+        <div className="card__body">
+          <h3>Field OCR ({doc.fields.length})</h3>
+          {doc.fields.length === 0 && <p className="muted">Belum ada kandidat field.</p>}
+          {doc.fields.map((field: any) => <div className="card" key={field.id}>
+            <div className="card__body">
+              <b>{field.field_key}</b> · Confidence: {field.confidence_percent ?? '—'}% · Status: {field.review_status}
+              <label htmlFor={`ocr-field-${field.id}`}>Nilai hasil OCR / koreksi</label>
+              <input id={`ocr-field-${field.id}`} value={field.normalized_value || ''} onChange={e => patchLocal(doc.dokumen_id,'fields',field.id,'normalized_value',e.target.value)} />
+              <div className="cluster">
+                <button className="btn btn--secondary" disabled={!!busy} onClick={() => void act('FIELD',field.id,'CORRECT',{value:field.normalized_value || ''})}>Simpan koreksi</button>
+                <button className="btn btn--primary" disabled={!!busy || field.review_status==='APPROVED'} onClick={() => void act('FIELD',field.id,'APPROVE')}>Setujui & isi field kosong</button>
+                <button className="btn btn--ghost" disabled={!!busy} onClick={() => void act('FIELD',field.id,'NEEDS_CONFIRMATION')}>Perlu konfirmasi</button>
+                <button className="btn btn--danger" disabled={!!busy} onClick={() => void act('FIELD',field.id,'REJECT')}>Tolak</button>
+              </div>
+            </div>
+          </div>)}
+          <h3>Pengaitan Umat ({doc.matches.length})</h3>
+          {doc.matches.map((match: any) => <div className="card" key={match.id}><div className="card__body">
+            <b>{match.peran}</b> · Status: {match.status_review} · Dasar: {match.dasar_pencocokan}
+            <label htmlFor={`match-${match.id}`}>Pilih Umat canonical</label>
+            <select id={`match-${match.id}`} value={match.id_umat} onChange={e => patchLocal(doc.dokumen_id,'matches',match.id,'id_umat',e.target.value)}>
+              {st.umat.map(u => <option key={u.id} value={u.id}>{u.id} — {u.nama} ({u.KUB})</option>)}
+            </select>
+            <button className="btn btn--primary" disabled={!!busy} onClick={() => void act('MATCH',match.id,'LINK',{idUmat:match.id_umat})}>Sahkan pengaitan</button>
+            <button className="btn btn--ghost" disabled={!!busy} onClick={() => void act('MATCH',match.id,'NEEDS_CONFIRMATION')}>Perlu konfirmasi</button>
+          </div></div>)}
+          <h3>Proposal peristiwa ({doc.proposals.length})</h3>
+          {doc.proposals.map((proposal: any) => <div className="card" key={proposal.id}><div className="card__body">
+            <b>{proposal.jenis_peristiwa}</b> · {proposal.tanggal || 'Tanggal belum ada'} · Status: {proposal.status_review}
+            <label htmlFor={`event-person-${proposal.id}`}>Umat utama</label>
+            <select id={`event-person-${proposal.id}`} value={proposal.id_umat} onChange={e => patchLocal(doc.dokumen_id,'proposals',proposal.id,'id_umat',e.target.value)}>
+              {st.umat.map(u => <option key={u.id} value={u.id}>{u.id} — {u.nama}</option>)}
+            </select>
+            {proposal.jenis_peristiwa.includes('PERKAWINAN') && <>
+              <label htmlFor={`event-spouse-${proposal.id}`}>Pasangan</label>
+              <select id={`event-spouse-${proposal.id}`} value={proposal.id_umat_pasangan || ''} onChange={e => patchLocal(doc.dokumen_id,'proposals',proposal.id,'id_umat_pasangan',e.target.value)}>
+                <option value="">Pilih pasangan</option>
+                {st.umat.map(u => <option key={u.id} value={u.id}>{u.id} — {u.nama}</option>)}
+              </select>
+            </>}
+            <div className="cluster">
+              <button className="btn btn--primary" disabled={!!busy} onClick={() => void act('EVENT_PROPOSAL',proposal.id,'APPROVE',{idUmat:proposal.id_umat,idUmatPasangan:proposal.id_umat_pasangan})}>Setujui peristiwa</button>
+              <button className="btn btn--ghost" disabled={!!busy} onClick={() => void act('EVENT_PROPOSAL',proposal.id,'NEEDS_CONFIRMATION')}>Perlu konfirmasi</button>
+              <button className="btn btn--danger" disabled={!!busy} onClick={() => void act('EVENT_PROPOSAL',proposal.id,'REJECT')}>Tolak</button>
+            </div>
+          </div></div>)}
+        </div>
+      </article>)
+    }
+  </section>;
+}
