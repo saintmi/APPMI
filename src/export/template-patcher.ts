@@ -452,7 +452,7 @@ export async function patchTemplate(
     'KEMATIAN': ['KEMATIAN'],
     'SEMINARI BIARA': ['SEMINARI BIARA'],
   };
-  const normalizeHeader = (value: string) => value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleUpperCase('id-ID').replace(/[^A-Z0-9]+/g, ' ').trim();
+  const normalizeHeader = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleUpperCase('id-ID').replace(/[^A-Z0-9]+/g, ' ').trim();
   const aliases: Record<string, keyof Peristiwa | 'idUmatPasangan' | 'namaPasangan' | 'kub'> = {
     'ID': 'id', 'ID PERISTIWA': 'id', 'ID UMAT': 'idUmat', 'ID PASANGAN': 'idUmatPasangan',
     'ID UMAT PASANGAN': 'idUmatPasangan', 'NAMA': 'nama', 'NAMA UMAT': 'nama', 'NAMA LENGKAP': 'nama', 'NAMA BAPTIS': 'nama', 'NAMA YANG DIBAPTIS': 'nama',
