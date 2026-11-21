@@ -217,3 +217,12 @@ Empat dokumen tambahan telah diperiksa secara visual dan diregistrasikan: satu N
 - Tahap OCR seluruh kategori belum selesai. Baseline pipeline: KUB 1 178 dokumen (23 OCR selesai; 155 DISCOVERED; 20 NEEDS_REVIEW); KUB 2 272 dokumen (4 OCR selesai; 268 DISCOVERED; 3 NEEDS_REVIEW). Batch baru ini baru mengulang OCR kategori KK.
 - Gap canonical: KUB 1 417 peristiwa (311 tanggal kosong, 311 keterangan kosong); KUB 2 577 peristiwa (443 tanggal kosong, 460 keterangan kosong). Kekosongan tidak otomatis berarti peristiwa harus dibuat.
 - Tidak ada perubahan pada identitas canonical atau peristiwa canonical. Lanjutkan dengan review visual dan rekonsiliasi KK sebelum OCR dokumen non-KK secara berurutan.
+
+
+### Koreksi dan status verifikasi ulang — 21 November 2026
+
+Query ulang pada Neon Development mengonfirmasi angka canonical KUB 2: 109 Umat, 576 Peristiwa, 442 tanggal kosong, dan 459 keterangan kosong. Angka ini menggantikan angka gap KUB 2 sebelumnya yang berbeda. Query dilakukan dengan relasi Peristiwa ke Umat melalui `id_umat`, bukan menghitung seluruh tabel Peristiwa lintas KUB.
+
+Status registry yang terverifikasi: KUB 1 = 178 dokumen (155 DISCOVERED, 20 NEEDS_REVIEW, 3 CATEGORY_MISMATCH); KUB 2 = 272 dokumen (268 DISCOVERED, 3 NEEDS_REVIEW, 1 CATEGORY_MISMATCH). Status OCR ulang KK lokal tidak otomatis mengubah status pipeline DB.
+
+Cakupan yang selesai: ekstraksi keempat arsip KK; OCR mesin 25 scan KK KUB 1 dan 36 scan KK KUB 2. Cakupan yang belum selesai: review visual hasil KK, rekonsiliasi selisih jumlah scan dengan baris KK, OCR non-KK KUB 1 dan KUB 2, serta review semua kandidat field dan proposal terhadap canonical. Tidak ada promosi data canonical dalam pembaruan ini.
