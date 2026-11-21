@@ -28,6 +28,7 @@ import Penanda from './screens/Penanda.tsx';
 import Duplikat from './screens/Duplikat.tsx';
 import Impor from './screens/Impor.tsx';
 import ModeTabel from './screens/ModeTabel.tsx';
+import OcrNeedsReview from './screens/OcrNeedsReview.tsx';
 
 export default function AppShell() {
   const st = useAplikasi();
@@ -196,5 +197,6 @@ function layarDariRute(r: Rute, st: AplikasiState): ReactNode {
     case 'penanda': return <Penanda />;
     case 'duplikat': return <Duplikat />;
     case 'perubahan': return <Perubahan />;
+    case 'ocr-review': return <OcrNeedsReview st={st} />;
   }
 }
