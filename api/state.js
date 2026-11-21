@@ -124,6 +124,33 @@ export default async function handler(req, res) {
       // references are immutable evidence and must never be cascaded by a normal
       // application snapshot save.
 
+      const ids = (rows, key = 'id') => rows.map((row) => row?.[key]).filter((id) => typeof id === 'string' && id.length > 0);
+      const umatIds = ids(value?.umat ?? []);
+      const kkIds = ids(value?.kk ?? []);
+      const eventIds = ids(value?.peristiwa ?? []);
+      const historyIds = ids(value?.riwayat ?? value?.riwayatPindahAlamat ?? []);
+      const markerIds = ids(value?.penanda ?? []);
+      const attachmentIds = [
+        ...(value?.kk ?? []).flatMap((row) => (row.lampiran ?? []).map((item) => item.id)),
+        ...(value?.umat ?? []).flatMap((row) => (row.lampiran ?? []).map((item) => item.id)),
+      ].filter((id) => typeof id === 'string' && id.length > 0);
+      const duplicateIds = (value?.keputusanDuplikat ?? []).map((row) => row.idPasangan).filter(Boolean);
+
+      // Remove only rows omitted from the submitted snapshot. OCR-linked Umat
+      // remain canonical even if an older client snapshot no longer contains them.
+      queries.push(sql`DELETE FROM lampiran`);
+      queries.push(sql`DELETE FROM keputusan_duplikat WHERE NOT (id_pasangan = ANY(${duplicateIds}::text[]))`);
+      queries.push(sql`DELETE FROM penanda WHERE NOT (id = ANY(${markerIds}::text[]))`);
+      queries.push(sql`DELETE FROM riwayat_pindah_alamat WHERE NOT (id = ANY(${historyIds}::text[]))`);
+      queries.push(sql`DELETE FROM peristiwa WHERE NOT (id = ANY(${eventIds}::text[]))`);
+      queries.push(sql`DELETE FROM umat u
+        WHERE NOT (u.id = ANY(${umatIds}::text[]))
+          AND NOT EXISTS (SELECT 1 FROM dokumen_umat_match m WHERE m.id_umat = u.id)
+          AND NOT EXISTS (SELECT 1 FROM dokumen_peristiwa_proposal p WHERE p.id_umat = u.id OR p.id_umat_pasangan = u.id)`);
+      queries.push(sql`DELETE FROM kk WHERE NOT (id = ANY(${kkIds}::text[]))`);
+      queries.push(sql`DELETE FROM settings WHERE id = 1`);
+
+
       if (value?.settings) {
         const s = value.settings;
         queries.push(sql`INSERT INTO settings (id, nama_lingkungan, daftar_kub, tahun_statistik, tanggal_acuan, tema, bahasa, format_tanggal, cadangan_otomatis, interval_cadangan_menit, retensi_audit_hari, pengaturan_lain, updated_by, updated_at) VALUES (1, ${s.namaLingkungan ?? ''}, ${JSON.stringify(s.daftarKUB ?? [])}::jsonb, ${s.tahunStatistik ?? 2026}, ${s.tanggalAcuan ?? '31/12/2026'}, ${s.tema ?? 'sistem'}, ${s.bahasa ?? 'id'}, ${s.formatTanggal ?? 'DD/MM/YYYY'}, ${s.cadanganOtomatis ?? true}, ${s.intervalCadanganMenit ?? 5}, ${s.retensiAuditHari ?? 365}, ${JSON.stringify(s.pengaturanLain ?? {})}::jsonb, ${s.updatedBy ?? null}, now())`);
@@ -173,32 +200,6 @@ export default async function handler(req, res) {
           queries.push(sql`INSERT INTO lampiran (id, entitas, id_entitas, nama, tipe, ukuran, sumber, id_drive, diunggah_pada, data_base64, kategori_dokumen, status_verifikasi, confidence_ocr, sumber_data, sha256, catatan_verifikasi, diverifikasi_oleh, diverifikasi_pada) VALUES (${l.id}, 'umat', ${u.id}, ${l.nama}, ${l.tipe}, ${l.ukuran ?? 0}, ${l.sumber ?? 'lokal'}, ${l.idDrive ?? null}, ${l.diunggahPada}, ${l.data?.data ?? null}, ${l.kategoriDokumen ?? 'LAINNYA'}, ${l.statusVerifikasi ?? 'MENUNGGU'}, ${l.confidenceOcr ?? null}, ${l.sumberData ?? 'UNGGAH'}, ${l.sha256 ?? null}, ${l.catatanVerifikasi ?? null}, ${l.diverifikasiOleh ?? null}, ${l.diverifikasiPada ?? null})`);
         }
       }
-      const ids = (rows, key = 'id') => rows.map((row) => row?.[key]).filter((id) => typeof id === 'string' && id.length > 0);
-      const umatIds = ids(value?.umat ?? []);
-      const kkIds = ids(value?.kk ?? []);
-      const eventIds = ids(value?.peristiwa ?? []);
-      const historyIds = ids(value?.riwayat ?? value?.riwayatPindahAlamat ?? []);
-      const markerIds = ids(value?.penanda ?? []);
-      const attachmentIds = [
-        ...(value?.kk ?? []).flatMap((row) => (row.lampiran ?? []).map((item) => item.id)),
-        ...(value?.umat ?? []).flatMap((row) => (row.lampiran ?? []).map((item) => item.id)),
-      ].filter((id) => typeof id === 'string' && id.length > 0);
-      const duplicateIds = (value?.keputusanDuplikat ?? []).map((row) => row.idPasangan).filter(Boolean);
-
-      // Remove only rows omitted from the submitted snapshot. OCR-linked Umat
-      // remain canonical even if an older client snapshot no longer contains them.
-      queries.push(sql`DELETE FROM lampiran WHERE NOT (id = ANY(${attachmentIds}::text[]))`);
-      queries.push(sql`DELETE FROM keputusan_duplikat WHERE NOT (id_pasangan = ANY(${duplicateIds}::text[]))`);
-      queries.push(sql`DELETE FROM penanda WHERE NOT (id = ANY(${markerIds}::text[]))`);
-      queries.push(sql`DELETE FROM riwayat_pindah_alamat WHERE NOT (id = ANY(${historyIds}::text[]))`);
-      queries.push(sql`DELETE FROM peristiwa WHERE NOT (id = ANY(${eventIds}::text[]))`);
-      queries.push(sql`DELETE FROM umat u
-        WHERE NOT (u.id = ANY(${umatIds}::text[]))
-          AND NOT EXISTS (SELECT 1 FROM dokumen_umat_match m WHERE m.id_umat = u.id)
-          AND NOT EXISTS (SELECT 1 FROM dokumen_peristiwa_proposal p WHERE p.id_umat = u.id OR p.id_umat_pasangan = u.id)`);
-      queries.push(sql`DELETE FROM kk WHERE NOT (id = ANY(${kkIds}::text[]))`);
-      if (!value?.settings) queries.push(sql`DELETE FROM settings WHERE id = 1`);
-
       await sql.transaction(queries);
       res.setHeader('ETag', String(expectedRevision + 1));
       res.status(200).json({ ok: true, revision: expectedRevision + 1 }); return;
