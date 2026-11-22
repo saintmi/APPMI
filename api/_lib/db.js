@@ -14,7 +14,7 @@ export async function assertSchemaReady() {
       FROM (VALUES
         ('settings'), ('kk'), ('umat'), ('peristiwa'), ('riwayat_pindah_alamat'),
         ('audit_log'), ('penanda'), ('keputusan_duplikat'), ('lampiran'),
-        ('dokumen_sumber'), ('dokumen_ocr_field'), ('dokumen_umat_match'), ('dokumen_peristiwa_proposal'), ('dokumen_review_audit'), ('dokumen_review_requests'),
+        ('dokumen_sumber'), ('dokumen_ocr_field'), ('dokumen_umat_match'), ('dokumen_peristiwa_proposal'), ('dokumen_review_audit'), ('dokumen_review_requests'), ('storage_objects'),
         ('app_meta'), ('emergency_backups'), ('app_users'), ('user_sessions'), ('auth_login_attempts'), ('schema_migrations')
       ) AS required(name)
       WHERE to_regclass('public.' || required.name) IS NULL`,
@@ -37,6 +37,7 @@ export async function assertSchemaReady() {
         ('lampiran', 'sumber_data'), ('lampiran', 'sha256'), ('lampiran', 'catatan_verifikasi'),
         ('lampiran', 'diverifikasi_oleh'), ('lampiran', 'diverifikasi_pada'),
         ('peristiwa', 'id_umat_pasangan'),
+        ('storage_objects', 'id'), ('storage_objects', 'owner_type'), ('storage_objects', 'owner_id'), ('storage_objects', 'bucket'), ('storage_objects', 'object_key'), ('storage_objects', 'file_name'), ('storage_objects', 'content_type'), ('storage_objects', 'size'),
         ('dokumen_sumber', 'source_path'), ('dokumen_sumber', 'kub'), ('dokumen_sumber', 'kategori_folder'), ('dokumen_sumber', 'kategori_terbaca'), ('dokumen_sumber', 'status_pipeline'), ('dokumen_sumber', 'review_status'), ('dokumen_sumber', 'notes'), ('dokumen_sumber', 'updated_at'),
         ('dokumen_ocr_field', 'dokumen_id'), ('dokumen_ocr_field', 'field_key'), ('dokumen_ocr_field', 'normalized_value'), ('dokumen_ocr_field', 'confidence_percent'), ('dokumen_ocr_field', 'review_status'), ('dokumen_ocr_field', 'reviewed_by'), ('dokumen_ocr_field', 'reviewed_at'), ('dokumen_ocr_field', 'created_at'),
         ('dokumen_umat_match', 'dokumen_id'), ('dokumen_umat_match', 'id_umat'), ('dokumen_umat_match', 'peran'), ('dokumen_umat_match', 'dasar_pencocokan'), ('dokumen_umat_match', 'status_review'), ('dokumen_umat_match', 'reviewed_by'), ('dokumen_umat_match', 'reviewed_at'), ('dokumen_umat_match', 'created_at'),
