@@ -69,11 +69,35 @@ describe('source document access', () => {
     expect(state.sql).not.toHaveBeenCalled();
   });
 
+  it('rejects direct file-only access without approved Umat and event context', async () => {
+    const res = response();
+    await handler({ method: 'GET', headers: {}, query: { fileId: 'DOC-1' } }, res);
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(state.signedUrl).not.toHaveBeenCalled();
+    expect(state.sql).not.toHaveBeenCalled();
+  });
+
   it('does not expose a document that has not been synchronized to private storage', async () => {
     const res = response();
     await handler({ method: 'GET', headers: {}, query: { fileId: 'DOC-1' } }, res);
     expect(res.status).toHaveBeenCalledWith(404);
     expect(state.signedUrl).not.toHaveBeenCalled();
+  });
+
+  it('audits access before returning a signed URL for an approved document', async () => {
+    state.sql.mockResolvedValueOnce([{
+      dokumen_id: 'DOC-1', source_path: 'docs/KUB 1/BAPTIS.jpg', kub: 'KUB 1',
+      kategori_folder: 'BAPTIS', kategori_terbaca: 'BAPTIS', mime_type: 'image/jpeg',
+      file_size_bytes: 12345, bucket: 'private', object_key: 'source-documents/DOC-1',
+    }]).mockResolvedValueOnce([]);
+    const res = response();
+    await handler({ method: 'GET', headers: {}, query: { umatId: 'U-1', eventId: 'P-1', fileId: 'DOC-1' } }, res);
+    expect(res.status).toHaveBeenCalledWith(302);
+    expect(res.headers.Location).toBe('https://storage.example.test/signed-document');
+    expect(state.signedUrl).toHaveBeenCalledTimes(1);
+    expect(state.sql).toHaveBeenCalledTimes(2);
+    const auditQuery = state.sql.mock.calls[1];
+    expect(auditQuery[0].join('')).toContain('source_document_access_audit');
   });
 
   it('returns only source scans linked to approved Umat and event reviews', async () => {
