@@ -15,9 +15,9 @@ import handler from '../api/ocr-review.js';
 function response() {
   const res: Record<string, unknown> = {};
   res.status = vi.fn(() => res);
-  res.json = vi.fn(() => res);
+  res.json = vi.fn((body: unknown) => { res.body = body; return res; });
   res.end = vi.fn(() => res);
-  return res as { status: ReturnType<typeof vi.fn>; json: ReturnType<typeof vi.fn>; end: ReturnType<typeof vi.fn> };
+  return res as { status: ReturnType<typeof vi.fn>; json: ReturnType<typeof vi.fn>; end: ReturnType<typeof vi.fn>; body?: unknown };
 }
 
 describe('API OCR review authorization and queue validation', () => {
@@ -59,6 +59,31 @@ describe('API OCR review authorization and queue validation', () => {
   it('rejects invalid queue status before querying data', async () => {
     const res = response();
     await handler({ method: 'GET', headers: {}, query: { status: 'PURGE' } }, res);
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(state.sql).not.toHaveBeenCalled();
+  });
+
+  it('returns a stable next cursor when the review queue exceeds the page limit', async () => {
+    state.sql.mockResolvedValue([
+      { dokumen_id: 'D-3', created_at: '2026-11-22T03:00:00.000Z' },
+      { dokumen_id: 'D-2', created_at: '2026-11-22T02:00:00.000Z' },
+      { dokumen_id: 'D-1', created_at: '2026-11-22T01:00:00.000Z' },
+    ]);
+    const res = response();
+    await handler({ method: 'GET', headers: {}, query: { limit: '2' } }, res);
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.body).toEqual({
+      items: [
+        { dokumen_id: 'D-3', created_at: '2026-11-22T03:00:00.000Z' },
+        { dokumen_id: 'D-2', created_at: '2026-11-22T02:00:00.000Z' },
+      ],
+      nextCursor: { createdAt: '2026-11-22T02:00:00.000Z', id: 'D-2' },
+    });
+  });
+
+  it('rejects incomplete or invalid queue cursors before querying data', async () => {
+    const res = response();
+    await handler({ method: 'GET', headers: {}, query: { beforeCreatedAt: 'not-a-date' } }, res);
     expect(res.status).toHaveBeenCalledWith(400);
     expect(state.sql).not.toHaveBeenCalled();
   });

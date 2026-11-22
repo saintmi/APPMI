@@ -34,16 +34,34 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const status = String(req.query?.status || 'OPEN').toUpperCase();
       if (!['OPEN', 'ALL', ...STATUSES].includes(status)) return json(res, 400, { error: 'Filter status tidak valid.' });
+      const limitParam = req.query?.limit;
+      if (limitParam !== undefined && (typeof limitParam !== 'string' || !/^\\d+$/.test(limitParam))) {
+        return json(res, 400, { error: 'Batas halaman tidak valid.' });
+      }
+      const limit = limitParam === undefined ? 100 : Number(limitParam);
+      if (!Number.isInteger(limit) || limit < 1 || limit > 250) return json(res, 400, { error: 'Batas halaman harus 1–250.' });
+      const beforeCreatedAt = typeof req.query?.beforeCreatedAt === 'string' ? req.query.beforeCreatedAt : null;
+      const beforeId = typeof req.query?.beforeId === 'string' ? req.query.beforeId : null;
+      if ((beforeCreatedAt === null) !== (beforeId === null) ||
+          (beforeCreatedAt !== null && (!Number.isFinite(Date.parse(beforeCreatedAt)) || !validText(beforeId, 160)))) {
+        return json(res, 400, { error: 'Cursor halaman tidak valid.' });
+      }
       const rows = await sql`SELECT d.id AS dokumen_id, d.source_path, d.mime_type, d.file_size_bytes, d.kub, d.kategori_folder,
           d.kategori_terbaca, d.status_pipeline, d.review_status AS document_status,
-          d.notes, d.updated_at,
+          d.notes, d.created_at, d.updated_at,
           COALESCE((SELECT json_agg(f ORDER BY f.created_at) FROM dokumen_ocr_field f WHERE f.dokumen_id=d.id), '[]'::json) AS fields,
           COALESCE((SELECT json_agg(m ORDER BY m.created_at) FROM dokumen_umat_match m WHERE m.dokumen_id=d.id), '[]'::json) AS matches,
           COALESCE((SELECT json_agg(p ORDER BY p.created_at) FROM dokumen_peristiwa_proposal p WHERE p.dokumen_id=d.id), '[]'::json) AS proposals
         FROM dokumen_sumber d
         WHERE ${status === 'OPEN' ? sql`d.review_status IN ('PENDING','NEEDS_CONFIRMATION')` : status === 'ALL' ? sql`TRUE` : sql`d.review_status = ${status}`}
-        ORDER BY d.updated_at DESC LIMIT 250`;
-      return json(res, 200, { items: rows });
+          AND (${beforeCreatedAt}::timestamptz IS NULL OR (d.created_at, d.id) < (${beforeCreatedAt}::timestamptz, ${beforeId}::text))
+        ORDER BY d.created_at DESC, d.id DESC
+        LIMIT ${limit + 1}`;
+      const hasMore = rows.length > limit;
+      const items = hasMore ? rows.slice(0, limit) : rows;
+      const last = items[items.length - 1];
+      const nextCursor = hasMore && last ? { createdAt: last.created_at, id: last.dokumen_id } : null;
+      return json(res, 200, { items, nextCursor });
     }
 
     const body = req.body || {};

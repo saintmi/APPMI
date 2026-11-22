@@ -4,6 +4,7 @@ import type { AplikasiState } from '../../state/store.ts';
 type ReviewField = { id: string; field_key: string; confidence_percent: number | null; review_status: string; normalized_value: string | null };
 type ReviewMatch = { id: string; peran: string; status_review: string; dasar_pencocokan: string; id_umat: string };
 type ReviewProposal = { id: string; jenis_peristiwa: string; tanggal: string | null; status_review: string; id_umat: string; id_umat_pasangan: string | null };
+type QueueCursor = { createdAt: string; id: string };
 type Item = {
   dokumen_id: string; source_path: string; mime_type: string | null; file_size_bytes: number | null; kub: string; kategori_folder: string;
   kategori_terbaca: string | null; status_pipeline: string; document_status: string;
@@ -16,18 +17,42 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
   const [filter, setFilter] = useState('OPEN');
+  const [nextCursor, setNextCursor] = useState<QueueCursor | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setItems([]);
+    setNextCursor(null);
     try {
-      const response = await fetch(`/api/ocr-review?status=${filter}`, { credentials: 'same-origin' });
+      const params = new URLSearchParams({ status: filter, limit: '100' });
+      const response = await fetch(`/api/ocr-review?${params.toString()}`, { credentials: 'same-origin' });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Gagal memuat antrean.');
       setItems(data.items || []);
+      setNextCursor(data.nextCursor || null);
       setMessage('');
     } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
     finally { setLoading(false); }
   }, [filter]);
+
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const params = new URLSearchParams({
+        status: filter, limit: '100',
+        beforeCreatedAt: nextCursor.createdAt, beforeId: nextCursor.id,
+      });
+      const response = await fetch(`/api/ocr-review?${params.toString()}`, { credentials: 'same-origin' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Gagal memuat halaman berikutnya.');
+      setItems(current => [...current, ...(data.items || [])]);
+      setNextCursor(data.nextCursor || null);
+      setMessage('');
+    } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
+    finally { setLoadingMore(false); }
+  };
 
   useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => window.clearTimeout(timer); }, [load]);
 
@@ -149,5 +174,11 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
         </div>
       </article>)
     }
+    {nextCursor && <div className="cluster" style={{ justifyContent: 'center', marginTop: 16 }}>
+      <button className="btn btn--secondary" onClick={() => void loadMore()} disabled={loadingMore}>
+        {loadingMore ? 'Memuat…' : 'Muat 100 dokumen berikutnya'}
+      </button>
+    </div>}
+    <p className="muted" style={{ textAlign: 'center' }}>Menampilkan {items.length} dokumen pada antrean ini.</p>
   </section>;
 }
