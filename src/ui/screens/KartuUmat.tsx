@@ -166,8 +166,9 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
             {penandaUmat.length === 0 && (
               <p className="muted" style={{ textAlign: 'center' }}>Tidak ada penanda aktif untuk umat ini.</p>
             )}
-            <div className="cluster" style={{ marginBottom: 8 }}>
-              <a className="btn btn--secondary btn--sm" href="#dokumen-scan-umat">Periksa scan dokumen umat ↓</a>
+            <div className="cluster" style={{ marginBottom: 8, flexWrap: 'wrap' }}>
+              <a className="btn btn--secondary btn--sm" href="#dokumen-scan-umat">Periksa scan arsip terverifikasi ↓</a>
+              <a className="btn btn--secondary btn--sm" href="#lampiran-scan-umat">Periksa lampiran scan petugas ↓</a>
             </div>
             <ul className="warning-list">
               {penandaUmat.map((p) => {
@@ -448,7 +449,7 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
         </div>
       </div>
 
-      <div className="detail-section">
+      <div id="lampiran-scan-umat" className="detail-section">
         <div className="detail-section__header">
           <div className="detail-section__title">Lampiran</div>
         </div>
