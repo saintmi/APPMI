@@ -25,11 +25,20 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
   const previewItem = lampiran.find(item => item.id === previewId && item.data);
 
   useEffect(() => {
-    if (!previewItem?.data) { setPreviewUrl(''); return; }
-    const url = URL.createObjectURL(new Blob([previewItem.data], { type: previewItem.tipe }));
+    if (!previewUrl) return;
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+
+  const togglePreview = (item: Lampiran) => {
+    if (previewId === item.id) {
+      setPreviewId(null);
+      setPreviewUrl('');
+      return;
+    }
+    const url = item.data ? URL.createObjectURL(new Blob([item.data], { type: item.tipe })) : '';
     setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [previewItem]);
+    setPreviewId(url ? item.id : null);
+  };
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -144,7 +153,7 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
                       type="button"
                       className="btn btn--secondary btn--sm"
                       aria-expanded={previewId === l.id}
-                      onClick={() => setPreviewId(current => current === l.id ? null : l.id)}
+                      onClick={() => togglePreview(l)}
                     >
                       {previewId === l.id ? 'Tutup pratinjau' : 'Pratinjau'}
                     </button>
@@ -173,7 +182,7 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
           <section className="card" aria-label={`Pratinjau ${previewItem.nama}`} style={{ marginTop: 12 }}>
             <div className="card__header">
               <div className="card__title">Pratinjau: {previewItem.nama}</div>
-              <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPreviewId(null)}>Tutup</button>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => { setPreviewId(null); setPreviewUrl(''); }}>Tutup</button>
             </div>
             <div className="card__body">
               {previewItem.tipe.startsWith('image/') ? (
