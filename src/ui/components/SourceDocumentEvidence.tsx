@@ -1,18 +1,22 @@
 import { useEffect, useState } from 'react';
 
 type BuktiSumber = {
-  link_id: string;
-  dokumen_id: string;
-  source_path: string;
+  dokumenId: string;
+  namaFile: string;
+  sourcePath: string;
   kub: string;
-  kategori_folder: string;
-  kategori_terbaca: string | null;
-  mime_type: string | null;
-  file_size_bytes: number | null;
-  file_name: string;
-  content_type: string | null;
-  previewUrl: string | null;
+  kategori: string | null;
+  mimeType: string | null;
+  ukuran: number | null;
+  url: string;
 };
+
+function formatUkuran(bytes: number | null) {
+  if (!bytes || bytes <= 0) return '';
+  return bytes >= 1024 * 1024
+    ? (bytes / (1024 * 1024)).toFixed(1) + ' MB'
+    : Math.ceil(bytes / 1024) + ' KB';
+}
 
 export default function SourceDocumentEvidence({
   idUmat,
@@ -47,25 +51,26 @@ export default function SourceDocumentEvidence({
     return () => controller.abort();
   }, [idUmat, idPeristiwa]);
 
-  if (status === 'loading') return <span className="muted">Memuat dokumen sumber…</span>;
-  if (status === 'error') return <span className="muted">Dokumen sumber tidak dapat dimuat. Periksa akses atau koneksi.</span>;
-  if (!items.length) return <span className="muted">Belum ada dokumen sumber yang ditautkan dan disetujui untuk peristiwa ini.</span>;
+  if (status === 'loading') return <span className="muted">Memuat scan arsip…</span>;
+  if (status === 'error') return <span className="muted">Scan arsip tidak dapat dimuat. Periksa koneksi atau hak akses.</span>;
+  if (!items.length) return <span className="muted">Belum ada scan arsip yang dikaitkan melalui hasil verifikasi dokumen.</span>;
 
   return (
-    <div className="cluster" style={{ gap: 6, flexWrap: 'wrap' }}>
+    <div className="stack" style={{ gap: 6 }}>
       {items.map((item) => (
-        <a
-          key={item.link_id}
-          className="btn btn--ghost btn--sm"
-          href={item.previewUrl || undefined}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-disabled={!item.previewUrl}
-          onClick={(event) => { if (!item.previewUrl) event.preventDefault(); }}
-          title={`KUB ${item.kub} · ${item.kategori_terbaca || item.kategori_folder}`}
-        >
-          ↗ {item.file_name || item.source_path}
-        </a>
+        <div key={item.dokumenId} className="cluster" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <a
+            className="btn btn--primary btn--sm"
+            href={item.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Buka scan asli setelah relasi Umat dan peristiwa disetujui"
+          >
+            <span aria-hidden="true">↗ </span>Buka scan
+          </a>
+          <span className="muted">{item.namaFile}</span>
+          <span className="muted">{item.kategori || 'Dokumen'} · {item.kub}{formatUkuran(item.ukuran) ? ' · ' + formatUkuran(item.ukuran) : ''}</span>
+        </div>
       ))}
     </div>
   );
