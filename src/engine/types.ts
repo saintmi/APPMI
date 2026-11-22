@@ -42,6 +42,13 @@ export interface Kk {
   alamat: string;
   KUB: string;
   lampiran: Lampiran[]; // scan KTP, KK, dll.
+  // Field tambahan yang memang mempunyai kolom pada workbook statistik.
+  basisStasi?: string;
+  telp?: string;
+  email?: string;
+  statusPerkawinan?: string;
+  tanggalInput?: Tanggal;
+  keterangan?: string;
   // data hasil scan KK (opsional, agar data lama tetap valid)
   rtRw?: string;
   kodePos?: string;
@@ -68,6 +75,19 @@ export interface Umat {
   KUB: string;
   alamat: string;
   lampiran: Lampiran[]; // scan KTP, KK, Kartu Baptis, dll.
+  // Field tambahan yang mempunyai padanan pada workbook statistik.
+  basisStasi?: string;
+  daerahDesa?: string;
+  telp?: string;
+  email?: string;
+  keterangan?: string;
+  tanggalBaptis?: Tanggal;
+  parokiBaptis?: string;
+  noBukuBaptis?: string;
+  tanggalKomuniI?: Tanggal;
+  parokiKomuniI?: string;
+  tanggalKrisma?: Tanggal;
+  parokiKrisma?: string;
   // data tambahan dari scan KK (opsional, agar data lama tetap valid)
   nik?: string;
   tempatLahir?: string;
@@ -110,6 +130,21 @@ export interface Peristiwa {
   tanggalLahir: Tanggal;  // diambil dari DATA UMAT
   tanggal: Tanggal | null;
   keterangan: string;
+  // Atribut terstruktur yang dipetakan ke kolom khusus worksheet peristiwa.
+  paroki?: string;
+  nomorRegister?: string;
+  asalGerejaKristen?: string;
+  tanpaBaptis?: boolean;
+  agamaBaru?: string;
+  jenisMutasi?: 'Masuk' | 'Keluar' | 'Pindah Alamat' | string;
+  ruteMutasi?: string;
+  asalTujuan?: string;
+  parokiKeuskupan?: string;
+  agamaPasangan?: string;
+  pelaksanaanLewat?: string;
+  jalurSeminariBiara?: string;
+  statusSeminari?: string;
+  tanggalMulaiStatus?: Tanggal;
   // kolom khusus per sheet (id KK untuk perkawinan, dst.)
 }
 
