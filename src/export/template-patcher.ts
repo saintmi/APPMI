@@ -55,7 +55,7 @@ export function buildNumberCell(ref: string, s: number, v: string): string {
 }
 
 export function getRowXml(xml: string, row: number): string | null {
-  const m = xml.match(new RegExp('<row [^>]*r="' + row + '"[^>]*>([\\s\\S]*?)</row>'));
+  const m = xml.match(new RegExp('<row\\b(?=[^>]*\\br="' + row + '")[^>]*>[\\s\\S]*?</row>'));
   return m ? m[0] : null;
 }
 
@@ -130,7 +130,20 @@ export function writeCellIntoSheetXml(
 ): string {
   const p = parseRef(ref);
   const rowXml = getRowXml(sheetXml, p.row);
-  if (!rowXml) return sheetXml;
+  if (!rowXml) {
+    const sheetData = sheetXml.match(/<sheetData>([\\s\\S]*?)<\\/sheetData>/);
+    if (!sheetData) return sheetXml;
+    const newRow = '<row r="' + p.row + '">' + cellXml + '</row>';
+    const rows = [...sheetData[1].matchAll(/<row\\b[^>]*(?:\\/>|>[\\s\\S]*?<\\/row>)/g)];
+    const nextRow = rows.find((match) => {
+      const tag = match[0].match(/^<row\\b[^>]*\\/? >?/)?.[0] ?? match[0].match(/^<row\\b[^>]*>/)?.[0] ?? '';
+      return Number(xmlAttributes(tag).r) > p.row;
+    });
+    const body = nextRow
+      ? sheetData[1].replace(nextRow[0], newRow + nextRow[0])
+      : sheetData[1] + newRow;
+    return sheetXml.replace(sheetData[0], '<sheetData>' + body + '</sheetData>');
+  }
   const cells = extractCells(rowXml);
   const ex = cells.find((c) => c.ref === ref);
   if (ex && ex.hasFormula && !opts?.allowFormulaOverwrite) return sheetXml;
