@@ -2,8 +2,8 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.17.4**
-- Tanggal: **21 November 2026**
+- Versi dokumen: **1.17.7**
+- Tanggal: **22 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
 - Status: **Aktif — prioritas utama penyelesaian aplikasi P0–P6 agar petugas segera dapat bekerja; OCR adalah fitur tindak lanjut non-blocking**
@@ -1566,3 +1566,56 @@ Audit source pada `api/state.js` menemukan bahwa jalur snapshot masih menghapus 
 - Workbook round-trip 17 sheet: **test ditambahkan; menunggu CI**.
 - P0–P6: **belum final acceptance**.
 - Branch pengembangan tetap develop/production-readiness; main, Production, dan deployment tidak disentuh.
+
+
+## Addendum 1.17.7 — 22 November 2026
+
+### Perubahan kode dan database pada develop/production-readiness
+
+1. **Pratinjau dokumen sumber**
+   - Endpoint source-documents mendukung pratinjau fileId-only hanya untuk admin yang terautentikasi.
+   - File harus terdaftar dan memiliki storage object berstatus VERIFIED.
+   - Akses pratinjau dicatat dengan access_context REVIEW_PREVIEW sebelum URL sementara dilepas.
+   - Akses bukti peristiwa yang telah disetujui tetap menggunakan access_context APPROVED_EVENT.
+   - Migration 0015 membuat konteks audit eksplisit dan memperbolehkan pasangan Umat/peristiwa bernilai NULL hanya untuk konteks pratinjau.
+
+2. **Konsistensi review OCR**
+   - Migration 0016 menambahkan unique index untuk membatasi satu pengaitan Umat berstatus APPROVED per dokumen.
+   - Migration 0016 juga menambahkan unique index identitas peristiwa OCR berdasarkan jenis, pasangan Umat yang dinormalisasi, dan tanggal.
+   - API memetakan pelanggaran unique constraint sebagai konflik 409; tidak ada data canonical yang ditimpa.
+   - Migration 0017 menambahkan indeks created_at/id dan API/UI memakai cursor pagination 100 dokumen per halaman; batas API 1–250.
+   - Pemeriksaan schema readiness kini mensyaratkan constraint audit dan indeks concurrency/pagination tersebut.
+
+3. **Lampiran dan sinkronisasi storage**
+   - Serializer snapshot menghapus payload biner untuk lampiran Umat maupun KK, tetapi mempertahankan metadata.
+   - Script migrasi dan sinkronisasi memverifikasi identitas Neon branch dan nama database dari koneksi aktual; label environment saja tidak cukup.
+   - Status MISSING, FAILED, dan MISMATCH dicatat secara eksplisit. Status MISMATCH tidak ditimpa menjadi FAILED oleh penanganan error umum.
+   - Tidak ada source scan yang diunggah pada sesi ini.
+
+4. **Ekspor workbook**
+   - Workbook resmi memiliki 17 worksheet dan 13 defined-name FilterData.
+   - Pengujian ekspor mempertahankan 13 defined names serta memverifikasi perluasan rentang DATA UMAT ke AA2001 dan DATA KK ke L501.
+   - Jenis legacy MUTASI dimasukkan ke pemetaan sheet MUTASI.
+   - KRISMA dan PINDAH ALAMAT belum mempunyai tujuan yang terverifikasi pada kontrak workbook 17-sheet. Ekspor dihentikan dengan pesan eksplisit jika jenis yang belum dipetakan ditemukan; data tidak boleh dihilangkan diam-diam.
+
+### Rekonsiliasi Neon Development
+
+- dokumen_sumber: 450; pipeline DISCOVERED 423, NEEDS_REVIEW 23, CATEGORY_MISMATCH 4.
+- review_status: 450 PENDING.
+- dokumen_ocr_field: 184 baris pada 26 dokumen.
+- dokumen_umat_match: 33 kandidat pada 27 dokumen.
+- dokumen_peristiwa_proposal: 30 proposal pada 21 dokumen.
+- dokumen_review_requests: 0; dokumen_review_audit: 0; source_document_access_audit: 0.
+- storage_objects: 0. Bucket appmi-source-documents tersedia dan private, tetapi belum berisi objek.
+- Tabel peristiwa memuat 312 KRISMA, 82 MUTASI, dan 1 PINDAH ALAMAT. MUTASI telah dipetakan; 313 peristiwa KRISMA/PINDAH ALAMAT masih menjadi blocker pemetaan ekspor.
+- Repository tree memuat 789 file di bawah direktori sumber KUB; keberadaan file di GitHub belum berarti file sudah tersinkron ke object storage.
+
+### Guardrail dan status acceptance
+
+- Migration 0015, 0016, dan 0017 telah diterapkan pada Neon Development dan checksum ledger diverifikasi.
+- Append-only triggers pada source_document_access_audit tetap aktif.
+- Production database dan main tidak diubah.
+- Vercel/deployment dilewati sesuai instruksi; tidak ada deployment yang dijalankan.
+- Pada commit kode 7a8800cc, TypeScript/build, ESLint, dependency vulnerability gate, dan workbook manifest telah lulus. Unit/regression suite masih berjalan saat addendum ini dicatat; hasil akhirnya wajib diperiksa sebelum acceptance.
+- APPMI tetap berstatus aktif. P0–P6 belum dinyatakan final acceptance. Pratinjau scan, OCR massal, dan rekonsiliasi seluruh dokumen masih bergantung pada sinkronisasi object storage Development dan penyelesaian pemetaan workbook.
+
