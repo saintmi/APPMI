@@ -5,7 +5,7 @@ type ReviewField = { id: string; field_key: string; confidence_percent: number |
 type ReviewMatch = { id: string; peran: string; status_review: string; dasar_pencocokan: string; id_umat: string };
 type ReviewProposal = { id: string; jenis_peristiwa: string; tanggal: string | null; status_review: string; id_umat: string; id_umat_pasangan: string | null };
 type QueueCursor = { createdAt: string; id: string };
-type OcrRun = { ocr_status: string; mean_confidence: number | null; char_count: number; raw_text: string | null; engine: string; processed_at: string };
+type OcrRun = { ocr_status: string; mean_confidence: number | null; char_count: number; raw_text: string | null; duplicate_of_dokumen_id: string | null; engine: string; processed_at: string };
 type Item = {
   dokumen_id: string; source_path: string; mime_type: string | null; file_size_bytes: number | null; kub: string; kategori_folder: string;
   kategori_terbaca: string | null; status_pipeline: string; document_status: string;
@@ -142,6 +142,7 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
             <summary style={{ cursor: 'pointer', fontWeight: 600, padding: 8 }}>Lihat hasil OCR mentah (Tesseract)</summary>
             {doc.ocr_run ? <>
               <p className="muted">Status: {doc.ocr_run.ocr_status} · Confidence: {doc.ocr_run.mean_confidence ?? '—'}% · Karakter: {doc.ocr_run.char_count} · Engine: {doc.ocr_run.engine}</p>
+              {doc.ocr_run.duplicate_of_dokumen_id && <p className="muted">Konten identik; teks OCR dirujuk dari dokumen {doc.ocr_run.duplicate_of_dokumen_id}.</p>}
               {doc.ocr_run.raw_text?.trim() ? (
                 <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: 420, overflow: 'auto', padding: 12, border: '1px solid var(--color-border)', borderRadius: 8 }}>{doc.ocr_run.raw_text}</pre>
               ) : <p role="status" className="msg-info">Hasil OCR kosong. Dokumen wajib diperiksa dari scan asli.</p>}
