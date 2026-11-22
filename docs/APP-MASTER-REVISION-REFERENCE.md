@@ -1352,3 +1352,23 @@ Pengujian langsung pada Neon Development menggunakan fixture sintetis di dalam b
 - Implementasi ini baru mencakup lampiran yang sudah tersimpan pada u.lampiran. Registry dokumen_sumber dan file sumber yang masih berada di repositori/penyimpanan eksternal belum otomatis tersedia pada profil Umat; relasi registry-to-canonical dan secure document viewer tetap menjadi pekerjaan berikutnya sebelum UX bukti dinyatakan lengkap.
 - Tidak ada perubahan data canonical, migrasi, Production, merge main, atau deployment pada perubahan UI ini.
 
+
+
+## Addendum 1.17.2 — Petugas wajib dapat melihat scan asli pada UX verifikasi
+
+Keputusan implementasi:
+- Antrean OCR menampilkan pratinjau scan asli (gambar/PDF) langsung pada kartu dokumen, sebelum petugas menyetujui field, pencocokan Umat, atau proposal peristiwa.
+- Detail Umat menampilkan tautan scan arsip untuk peristiwa terkait setelah relasi Umat dan proposal peristiwa berstatus APPROVED.
+- Akses file harus melalui API terautentikasi dan URL object-storage sementara; jangan menampilkan bucket/object key atau URL permanen.
+- Berkas sumber tetap immutable. Membuka/pratinjau scan tidak mengubah data canonical atau status review.
+- Source scan disinkronkan dari source_path registry ke private object storage. Metadata sinkronisasi dicatat di storage_objects dengan owner_type='dokumen_sumber' dan owner_id=dokumen_sumber.id.
+- Sinkronisasi dijalankan secara eksplisit pada Development dengan guard MIGRATION_TARGET=development dan EXPECTED_NEON_BRANCH_ID yang sesuai. Tidak boleh berjalan otomatis saat deployment dan tidak boleh mengarah ke Production.
+- Dokumen hanya muncul pada timeline peristiwa jika match Umat dan proposal peristiwa telah disetujui, serta jenis/tanggal peristiwa cocok. Ambiguitas tetap perlu konfirmasi manusia.
+- Jangan bundel seluruh folder scan ke serverless function. Inventory repository menunjukkan 789 berkas sekitar 1,06 GB; registry Development memuat 450 scan gambar sekitar 595 MB. Gunakan private object storage.
+
+Implementasi branch:
+- API GET /api/source-documents memeriksa sesi/role dan membuat signed URL 120 detik.
+- OCR review UX menyediakan pratinjau gambar/PDF sumber.
+- Kartu Umat menampilkan scan yang telah memiliki relasi Umat dan peristiwa yang disetujui.
+- scripts/sync-source-documents-storage.js dan npm run storage:sync-source-docs menyiapkan sinkronisasi metadata/file ke object storage.
+- Sinkronisasi arsip belum dijalankan; sampai selesai, pratinjau akan menampilkan status belum tersinkron. Ini tidak boleh ditutupi dengan fallback ke URL publik.
