@@ -34,8 +34,7 @@ function validCategory(value) {
 }
 function s3Ready() {
   return process.env.AWS_BUCKET === EXPECTED_BUCKET && process.env.AWS_ENDPOINT_URL_S3 === EXPECTED_ENDPOINT &&
-    process.env.DATABASE_URL && process.env.MIGRATION_TARGET === 'development' &&
-    process.env.EXPECTED_NEON_BRANCH_ID === EXPECTED_BRANCH;
+    !!process.env.DATABASE_URL && !!process.env.AWS_ACCESS_KEY_ID && !!process.env.AWS_SECRET_ACCESS_KEY;
 }
 async function assertDevelopmentDatabase() {
   const [identity] = await sql`SELECT current_setting('neon.branch_id', true) AS branch_id, current_database() AS database_name`;
@@ -121,7 +120,7 @@ export default async function handler(req, res) {
       return json(res, 400, { error: 'Aksi atau ID dokumen tidak valid.' });
     }
     const key = `source-documents/${docId}`;
-    const head = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: key, ChecksumMode: 'ENABLED' }));
+    const head = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
     if (Number(head.ContentLength) !== size || head.ContentType !== contentType ||
         head.Metadata?.['source-document-id'] !== docId ||
         head.Metadata?.['umat-id'] !== umatId ||
@@ -144,6 +143,40 @@ export default async function handler(req, res) {
       WHERE checksum_sha256 = ${actualSha256} AND sync_status = 'VERIFIED' LIMIT 1`;
     if (duplicate.length && duplicate[0].owner_id !== docId) {
       return json(res, 409, { error: 'Scan identik sudah terdaftar pada dokumen lain; tidak dibuatkan salinan kedua.', duplicateDocumentId: duplicate[0].owner_id });
+    }
+
+    const ocrInput = body.ocr && typeof body.ocr === 'object' ? body.ocr : null;
+    let ocrRunId = null;
+    let ocrStatus = null;
+    let ocrText = null;
+    let ocrTextSha = null;
+    let ocrConfidence = null;
+    let ocrCharCount = 0;
+    let pipelineStatus = null;
+    const ocrEngine = 'Tesseract.js 7.0.0';
+    const ocrLanguage = 'ind';
+    const ocrPsm = '6';
+    if (ocrInput) {
+      if (ocrInput.failed === true) {
+        ocrStatus = 'OCR_FAILED';
+        ocrConfidence = 0;
+        pipelineStatus = 'FAILED';
+      } else {
+        if (typeof ocrInput.rawText !== 'string' || ocrInput.rawText.length > 250000 ||
+            typeof ocrInput.confidence !== 'number' || !Number.isFinite(ocrInput.confidence) ||
+            ocrInput.confidence < 0 || ocrInput.confidence > 100) {
+          return json(res, 400, { error: 'Hasil OCR tidak valid atau melebihi batas ukuran.' });
+        }
+        ocrText = ocrInput.rawText;
+        ocrCharCount = ocrText.length;
+        ocrConfidence = ocrInput.confidence;
+        ocrTextSha = ocrText.length ? createHash('sha256').update(ocrText, 'utf8').digest('hex') : null;
+        ocrStatus = !ocrText.trim() || ocrConfidence < 60 ? 'LOW_QUALITY' : 'OCR_DONE';
+        pipelineStatus = ocrStatus;
+      }
+      ocrRunId = 'ocr_' + createHash('sha256')
+        .update([docId, actualSha256, ocrEngine, ocrLanguage, ocrPsm].join(':'))
+        .digest('hex').slice(0, 24);
     }
 
     const name = safeName(fileName);
@@ -178,6 +211,26 @@ export default async function handler(req, res) {
         FROM doc
         ON CONFLICT (dokumen_id, id_umat, peran) DO NOTHING
         RETURNING id
+      ),
+      ocr_run AS (
+        INSERT INTO dokumen_ocr_runs
+          (id, dokumen_id, source_sha256, engine, language, page_segmentation, raw_text, text_sha256,
+           char_count, mean_confidence, ocr_status, duplicate_of_dokumen_id, artifact_run_id)
+        SELECT ${ocrRunId}, doc.id, ${actualSha256}, ${ocrEngine}, ${ocrLanguage}, ${ocrPsm},
+          ${ocrText}, ${ocrTextSha}, ${ocrCharCount}, ${ocrConfidence}, ${ocrStatus}, NULL, 'NEW_UMAT_UPLOAD'
+        FROM doc
+        WHERE ${ocrRunId}::text IS NOT NULL
+        ON CONFLICT (dokumen_id, source_sha256, engine, language, page_segmentation) DO NOTHING
+        RETURNING id
+      ),
+      pipeline AS (
+        UPDATE dokumen_sumber
+        SET status_pipeline = ${pipelineStatus},
+            ocr_method = ${ocrRunId ? ocrEngine + ' ' + ocrLanguage + ' PSM ' + ocrPsm : null},
+            ocr_completed_at = CASE WHEN ${ocrRunId}::text IS NOT NULL THEN now() ELSE NULL END,
+            updated_at = now()
+        WHERE id = (SELECT id FROM doc) AND ${ocrRunId}::text IS NOT NULL
+        RETURNING id
       )
       SELECT id FROM doc
     `;
@@ -189,7 +242,8 @@ export default async function handler(req, res) {
       status: 'READY_FOR_OCR',
       storageVerified: true,
       linkStatus: 'PENDING',
-      message: 'Scan tersimpan dan checksum terverifikasi. Dokumen masuk antrean OCR; data canonical belum diubah.',
+      ocrStatus,
+      message: 'Scan tersimpan dan checksum terverifikasi. Hasil OCR tetap menunggu verifikasi petugas; data canonical belum diubah.',
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

@@ -46,9 +46,14 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Verify source inventory, Git blob identity and file sizes (no writes)
-        run: npm run storage:sync-source-docs -- --dry-run
-        continue-on-error: true
-
-      - name: Upload matching files, HEAD-verify size and SHA-256, then register VERIFIED
+      - name: Compress verified source scans, enforce 225 MiB budget, upload and read-back verify
         run: npm run storage:sync-source-docs
+
+      - name: Upload storage sync evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: APPMI-Source-Storage-Sync-Evidence
+          path: source-storage-sync-report.json
+          if-no-files-found: warn
+          retention-days: 30

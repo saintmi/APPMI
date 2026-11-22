@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ocrKk } from '../../ocr/ocr-service.ts';
 
 type Props = { idUmat: string; onUploaded?: () => void };
 type Category = 'KTP' | 'KK' | 'KARTU_BAPTIS' | 'KOMUNI_PERTAMA' | 'KRISMA' | 'PERKAWINAN' | 'LAINNYA';
@@ -57,6 +58,15 @@ export default function SourceDocumentUpload({ idUmat, onUploaded }: Props) {
     try {
       const prepared = await compressedScan(file);
       const { sha256 } = await digest(prepared);
+      let ocr: { rawText?: string; confidence?: number; failed?: boolean } | null = null;
+      if (prepared.type.startsWith('image/')) {
+        try {
+          const result = await ocrKk.recognize(prepared);
+          ocr = { rawText: result.rawText, confidence: Math.round(result.confidence * 10000) / 100 };
+        } catch {
+          ocr = { failed: true };
+        }
+      }
       const prepareResponse = await fetch('/api/source-documents-intake', {
         method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -76,12 +86,12 @@ export default function SourceDocumentUpload({ idUmat, onUploaded }: Props) {
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           action: 'complete', umatId: idUmat, docId: preparation.docId,
-          fileName: prepared.name, contentType: prepared.type, size: prepared.size, sha256, category,
+          fileName: prepared.name, contentType: prepared.type, size: prepared.size, sha256, category, ocr,
         }),
       });
       const completed = await completeResponse.json();
       if (!completeResponse.ok) throw new Error(completed.error || 'Verifikasi unggahan gagal.');
-      setMessage('Scan tersimpan dan checksum terverifikasi. Dokumen masuk antrean OCR dan pengaitan menunggu review.');
+      setMessage(completed.ocrStatus ? `Scan tersimpan; OCR: ${completed.ocrStatus}. Hasil dan pengaitan tetap menunggu verifikasi petugas.` : 'Scan tersimpan dan checksum terverifikasi. PDF menunggu OCR/manual review.');
       setFile(null);
       const input = document.getElementById('new-umat-source-scan') as HTMLInputElement | null;
       if (input) input.value = '';

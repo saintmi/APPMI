@@ -40,8 +40,8 @@ describe('new Umat source document intake', () => {
     process.env.AWS_BUCKET = 'appmi-source-documents';
     process.env.AWS_ENDPOINT_URL_S3 = 'https://br-billowing-cherry-a11u5dsk.storage.c-1.ap-southeast-1.aws.neon.tech';
     process.env.DATABASE_URL = 'postgres://test';
-    process.env.MIGRATION_TARGET = 'development';
-    process.env.EXPECTED_NEON_BRANCH_ID = 'br-billowing-cherry-a11u5dsk';
+    process.env.AWS_ACCESS_KEY_ID = 'test-access-key';
+    process.env.AWS_SECRET_ACCESS_KEY = 'test-secret-key';
     state.sql.mockReset();
     state.sql.mockResolvedValue([]);
     state.verifyToken.mockReset();
@@ -114,7 +114,7 @@ describe('new Umat source document intake', () => {
     }).mockResolvedValueOnce({ Body: { transformToByteArray: async () => bytes } });
     const res = response();
     await handler({ method: 'POST', headers: {}, body: bodyFor('complete', {
-      docId, size: bytes.length, sha256,
+      docId, size: bytes.length, sha256, ocr: { rawText: 'Nama: Contoh Umat', confidence: 91.5 },
     }) }, res);
     expect(res.status).toHaveBeenCalledWith(201);
     expect(res.body).toEqual(expect.objectContaining({
@@ -124,5 +124,6 @@ describe('new Umat source document intake', () => {
     expect(state.sql.mock.calls[3][0].join('')).toContain('INSERT INTO dokumen_sumber');
     expect(state.sql.mock.calls[3][0].join('')).toContain('INSERT INTO storage_objects');
     expect(state.sql.mock.calls[3][0].join('')).toContain('INSERT INTO dokumen_umat_match');
+    expect(state.sql.mock.calls[3][0].join('')).toContain('INSERT INTO dokumen_ocr_runs');
   });
 });
