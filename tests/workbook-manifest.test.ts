@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { auditWorkbook } from '../scripts/audit-template.mjs';
 import { klasifikasiSheet, sheetKeJenisPeristiwa } from '../src/import/detector.ts';
+import { WORKBOOK_SHEET_NAMES, WORKBOOK_TABLE_HEADERS } from '../src/export/workbook-schema.ts';
 
 const TEMPLATE = path.resolve('public/template/Form_Statistik_Umat.xlsx');
 
@@ -55,12 +56,23 @@ describe('manifest workbook template', () => {
     for (const sheet of tabular) {
       expect(sheet.tableDefinitions.length).toBe(sheet.tables.length);
       for (const table of sheet.tableDefinitions) {
-        expect(table.ref).toMatch(/^[A-Z]+\\d+:[A-Z]+\\d+$/);
+        expect(table.ref).toMatch(/^[A-Z]+\d+:[A-Z]+\d+$/);
         expect(table.columns.length).toBeGreaterThan(0);
         expect(table.columns.every((column) => column.name.length > 0)).toBe(true);
       }
     }
     expect(manifest.sheets.find((sheet) => sheet.name === 'BAPTIS')?.previewRows.length).toBeGreaterThan(0);
+  }, 30_000);
+
+  it('matches every audited Excel Table column against the canonical export schema', async () => {
+    const manifest = await auditWorkbook(await fs.readFile(TEMPLATE), 17);
+    expect(manifest.sheets.map((sheet) => sheet.name)).toEqual(WORKBOOK_SHEET_NAMES);
+    for (const [sheetName, expectedHeaders] of Object.entries(WORKBOOK_TABLE_HEADERS)) {
+      const sheet = manifest.sheets.find((item) => item.name === sheetName);
+      expect(sheet, sheetName + ' worksheet').toBeTruthy();
+      expect(sheet!.tableDefinitions).toHaveLength(1);
+      expect(sheet!.tableDefinitions[0].columns.map((column) => column.name)).toEqual(expectedHeaders);
+    }
   }, 30_000);
 
   it('records formula, validation, table, drawing and named-range metadata', async () => {
