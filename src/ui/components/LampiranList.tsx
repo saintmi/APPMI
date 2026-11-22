@@ -3,7 +3,7 @@
 // File disimpan sebagai Blob di IndexedDB (Dexie), bekerja offline.
 // ============================================================================
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getUser } from '../../auth/auth.ts';
 import { useAplikasi } from '../../state/store.ts';
 import type { Lampiran } from '../../engine/types.ts';
@@ -20,6 +20,16 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
   const [memuat, setMemuat] = useState(false);
   const [pesan, setPesan] = useState('');
   const [kategori, setKategori] = useState<'KTP' | 'KK' | 'KARTU_BAPTIS' | 'KOMUNI_PERTAMA' | 'KRISMA' | 'PERKAWINAN' | 'LAINNYA'>('LAINNYA');
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const previewItem = lampiran.find(item => item.id === previewId && item.data);
+
+  useEffect(() => {
+    if (!previewItem?.data) { setPreviewUrl(''); return; }
+    const url = URL.createObjectURL(new Blob([previewItem.data], { type: previewItem.tipe }));
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [previewItem]);
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -129,6 +139,16 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
                     })}>Perlu revisi</button>
                   )}
                   {!l.data && <span className="muted" role="note">Berkas tidak tersedia di perangkat ini</span>}
+                  {l.data && (l.tipe.startsWith('image/') || l.tipe === 'application/pdf') && (
+                    <button
+                      type="button"
+                      className="btn btn--secondary btn--sm"
+                      aria-expanded={previewId === l.id}
+                      onClick={() => setPreviewId(current => current === l.id ? null : l.id)}
+                    >
+                      {previewId === l.id ? 'Tutup pratinjau' : 'Pratinjau'}
+                    </button>
+                  )}
                   <div className="cluster" style={{ gap: 4, marginLeft: 'auto' }}>
                     <button
                       className="btn btn--ghost btn--sm"
@@ -148,6 +168,21 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
               </li>
             ))}
           </ul>
+        )}
+        {previewItem?.data && previewUrl && (
+          <section className="card" aria-label={`Pratinjau ${previewItem.nama}`} style={{ marginTop: 12 }}>
+            <div className="card__header">
+              <div className="card__title">Pratinjau: {previewItem.nama}</div>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPreviewId(null)}>Tutup</button>
+            </div>
+            <div className="card__body">
+              {previewItem.tipe.startsWith('image/') ? (
+                <img src={previewUrl} alt={`Scan ${previewItem.nama}`} style={{ display: 'block', maxWidth: '100%', maxHeight: 680, objectFit: 'contain', margin: '0 auto' }} />
+              ) : (
+                <iframe title={`Scan ${previewItem.nama}`} src={previewUrl} style={{ width: '100%', height: 680, border: '1px solid var(--color-border)', borderRadius: 8 }} />
+              )}
+            </div>
+          </section>
         )}
       </div>
     </div>
