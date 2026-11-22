@@ -25,6 +25,12 @@ describe('database schema readiness gate', () => {
     }
   });
 
+  it('fails closed when append-only audit triggers or routines are missing alone', async () => {
+    db.sql.mockResolvedValueOnce([]).mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ name: 'source_document_access_audit_no_update_delete' }]);
+    await expect(assertSchemaReady()).rejects.toThrow(/source_document_access_audit_no_update_delete/);
+  });
+
   it('fails closed with the exact missing schema components', async () => {
     db.sql.mockResolvedValueOnce([{ name: 'auth_login_attempts' }])
       .mockResolvedValueOnce([{ table_name: 'settings', column_name: 'tema' }])
