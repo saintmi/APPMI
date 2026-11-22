@@ -1423,3 +1423,12 @@ Implementasi branch:
 - Pemeriksaan ukuran aktual Neon Development dan kapasitas object storage belum dapat dinyatakan selesai pada addendum ini; keduanya harus dibuktikan melalui pemeriksaan runtime dan konfigurasi provider tanpa menampilkan credential.
 - Tidak ada binary scan yang boleh dimasukkan ke Neon untuk memenuhi UX pratinjau.
 - Seluruh perubahan tetap pada branch pengembangan. Tidak ada merge ke main, deployment, atau perubahan Production.
+
+
+### Implementasi lanjutan Addendum 1.17.3
+
+- Migration 0012 menambahkan checksum SHA-256, waktu verifikasi, dan status sinkronisasi pada metadata storage_objects. Migration ini additive; tidak memindahkan atau menghapus data.
+- Sinkronisasi scan menghitung SHA-256 lokal, mengunggah objek dengan metadata checksum, memeriksa ulang ukuran dan checksum melalui HEAD object, lalu baru menulis metadata berstatus VERIFIED ke Neon.
+- API pratinjau hanya menyajikan objek yang berstatus VERIFIED; objek yang belum diverifikasi tidak boleh dianggap tersedia.
+- Perintah pemeriksaan kapasitas read-only tersedia melalui npm run db:storage-budget. Perintah ini dibatasi untuk konfigurasi Development dan melaporkan ukuran database, persentase dari anggaran 350 MiB, status ambang, serta 20 relasi terbesar.
+- Migration 0012 belum diterapkan pada Neon Development karena koneksi Neon dari sesi eksekusi ini ditolak autentikasi (HTTP 401). CI dan pemeriksaan runtime wajib selesai sebelum penerapan dan acceptance; Production tetap tidak disentuh.
