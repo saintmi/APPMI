@@ -470,6 +470,19 @@ function addTableColumn(xml: string, id: number, name: string): string {
   return xml.replace('</tableColumns>', '<tableColumn id="' + id + '" name="' + name + '"/></tableColumns>');
 }
 
+function addListValidation(xml: string, sqref: string, formula: string): string {
+  const tag = '<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="' + sqref + '"><formula1>' + formula + '</formula1></dataValidation>';
+  if (xml.includes('sqref="' + sqref + '"')) return xml;
+  const root = xml.match(/<dataValidations\\b[^>]*>/)?.[0];
+  if (root) {
+    const attrs = xmlAttributes(root);
+    const count = Number(attrs.count ?? 0) + 1;
+    const updatedRoot = root.replace(/count="\\d+"/, 'count="' + count + '"');
+    return xml.replace(root, updatedRoot).replace('</dataValidations>', tag + '</dataValidations>');
+  }
+  return xml.replace('</worksheet>', '<dataValidations count="1">' + tag + '</dataValidations></worksheet>');
+}
+
 function updateCalcProperties(xml: string): string {
   const tag = xml.match(/<calcPr\b[^>]*\/?>/)?.[0];
   const set = (attrs: string, name: string, value: string) => {
@@ -1007,10 +1020,168 @@ export async function patchTemplate(
   let mutasiXml = await zip.file(mutasiPart)!.async('text');
   mutasiXml = mutasiXml.replace('LIST!$D$2:$D$3', 'LIST!$D$2:$D$4');
   zip.file(mutasiPart, mutasiXml);
+  if (kubOptions.length) {
+    umatValidationXml = addListValidation(umatValidationXml, 'AA2:AA2001', 'LIST!$J$2:$J
+  const kubOptions = [...new Set(settings.daftarKUB.map((value) => value.trim()).filter(Boolean))];
+  const usedKUB = [...umat.map((person) => person.KUB), ...kkList.map((household) => household.KUB)].filter(Boolean);
+  const unknownKUB = [...new Set(usedKUB.filter((value) => !kubOptions.includes(value)))];
+  if (unknownKUB.length) throw new Error('KUB pada DATA UMAT/DATA KK tidak ada dalam Settings.daftarKUB: ' + unknownKUB.join(', '));
+
   const listPart = fileByName.LIST!;
   let listXml = await zip.file(listPart)!.async('text');
   const listStyle = styleForCell(listXml, 'D3');
   listXml = writeTypedCell(listXml, 'D4', listStyle, 'Pindah Alamat', intern);
+  if (kubOptions.length) {
+    const lastKubRow = kubOptions.length + 1;
+    listXml = ensureRowsExist(listXml, 1, lastKubRow);
+    listXml = writeTypedCell(listXml, 'J1', styleForCell(listXml, 'I1'), 'Daftar KUB', intern);
+    for (let index = 0; index < kubOptions.length; index++) {
+      const row = index + 2;
+      listXml = writeTypedCell(listXml, 'J' + row, styleForCell(listXml, 'I2'), kubOptions[index], intern);
+    }
+  }
+  zip.file(listPart, listXml);
+
+  const petunjukPart = fileByName.PETUNJUK!;
+  let petunjukXml = await zip.file(petunjukPart)!.async('text');
+  petunjukXml = writeTypedCell(
+    petunjukXml, 'C4', styleForCell(petunjukXml, 'C4'),
+    'Satu baris DATA UMAT = satu orang. Peristiwa tahunan dicatat pada sheet kejadian; Baptis, Komuni Pertama, dan Krisma juga diringkas pada DATA UMAT. Riwayat perubahan alamat dicatat pada MUTASI.',
+    intern,
+  );
+  petunjukXml = writeTypedCell(
+    petunjukXml, 'C10', styleForCell(petunjukXml, 'C10'),
+    'Kejadian sakramen: Baptis, Komuni Pertama, Krisma, Perkawinan Gerejani, Pembubaran, Perminyakan Suci, Kematian, dan Seminari/Biara. Krisma tersimpan pada DATA UMAT kolom Tanggal Krisma/Paroki-Gereja Krisma.',
+    intern,
+  );
+  zip.file(petunjukPart, petunjukXml);
+
+  const rekapPart = fileByName['REKAP LINGKUNGAN'];
+  if (rekapPart) {
+    let rekapXml = await zip.file(rekapPart)!.async('text');
+    rekapXml = writeTypedCell(rekapXml, 'A5', styleForCell(rekapXml, 'A5'), settings.namaLingkungan, intern);
+    const formula = '<c r="C5" s="' + styleForCell(rekapXml, 'C5') + '" t="str"><f>' + xmlEscape(RUMUS_JIWA_AKTIF) + '</f><v></v></c>';
+    rekapXml = writeCellIntoSheetXml(rekapXml, formula, 'C5', { allowFormulaOverwrite: true });
+    const activeCount = umat.filter((person) => isStatusAktif(person.status)).length;
+    rekapXml = setFormulaCacheValue(rekapXml, 'B5', String(Math.min(kkList.length, MAKS_BARIS_KK)));
+    rekapXml = setFormulaCacheValue(rekapXml, 'C5', String(activeCount));
+    zip.file(rekapPart, rekapXml);
+  }
+
+  let workbookOut = updateCalcProperties(workbookXml);
+  workbookOut = workbookOut.split("'DATA UMAT'!$A$1:$Z$2001").join("'DATA UMAT'!$A$1:$AA$2001");
+  workbookOut = workbookOut.split("'DATA KK'!$A$1:$K$501").join("'DATA KK'!$A$1:$L$501");
+  zip.file('xl/workbook.xml', workbookOut);
+
+  if (sharedAdditions.length) {
+    const additionsXml = sharedAdditions.join('');
+    sharedStringsXml = sharedStringsXml.replace('</sst>', additionsXml + '</sst>');
+  }
+  let sharedReferenceCount = 0;
+  for (const name of Object.keys(zip.files)) {
+    if (!/^xl\/worksheets\/sheet\d+\.xml$/.test(name)) continue;
+    const xml = await zip.file(name)!.async('text');
+    sharedReferenceCount += [...xml.matchAll(/<c\b[^>]*\bt="s"/g)].length;
+  }
+  const uniqueCount = nextSharedIndex;
+  sharedStringsXml = sharedStringsXml.replace(/count="\d+"/, 'count="' + sharedReferenceCount + '"');
+  sharedStringsXml = sharedStringsXml.replace(/uniqueCount="\d+"/, 'uniqueCount="' + uniqueCount + '"');
+  zip.file('xl/sharedStrings.xml', sharedStringsXml);
+  return await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+}
+
+ + (kubOptions.length + 1));
+    kkValidationXml = addListValidation(kkValidationXml, 'L2:L501', 'LIST!$J$2:$J
+  const kubOptions = [...new Set(settings.daftarKUB.map((value) => value.trim()).filter(Boolean))];
+  const usedKUB = [...umat.map((person) => person.KUB), ...kkList.map((household) => household.KUB)].filter(Boolean);
+  const unknownKUB = [...new Set(usedKUB.filter((value) => !kubOptions.includes(value)))];
+  if (unknownKUB.length) throw new Error('KUB pada DATA UMAT/DATA KK tidak ada dalam Settings.daftarKUB: ' + unknownKUB.join(', '));
+
+  const listPart = fileByName.LIST!;
+  let listXml = await zip.file(listPart)!.async('text');
+  const listStyle = styleForCell(listXml, 'D3');
+  listXml = writeTypedCell(listXml, 'D4', listStyle, 'Pindah Alamat', intern);
+  if (kubOptions.length) {
+    const lastKubRow = kubOptions.length + 1;
+    listXml = ensureRowsExist(listXml, 1, lastKubRow);
+    listXml = writeTypedCell(listXml, 'J1', styleForCell(listXml, 'I1'), 'Daftar KUB', intern);
+    for (let index = 0; index < kubOptions.length; index++) {
+      const row = index + 2;
+      listXml = writeTypedCell(listXml, 'J' + row, styleForCell(listXml, 'I2'), kubOptions[index], intern);
+    }
+  }
+  zip.file(listPart, listXml);
+
+  const petunjukPart = fileByName.PETUNJUK!;
+  let petunjukXml = await zip.file(petunjukPart)!.async('text');
+  petunjukXml = writeTypedCell(
+    petunjukXml, 'C4', styleForCell(petunjukXml, 'C4'),
+    'Satu baris DATA UMAT = satu orang. Peristiwa tahunan dicatat pada sheet kejadian; Baptis, Komuni Pertama, dan Krisma juga diringkas pada DATA UMAT. Riwayat perubahan alamat dicatat pada MUTASI.',
+    intern,
+  );
+  petunjukXml = writeTypedCell(
+    petunjukXml, 'C10', styleForCell(petunjukXml, 'C10'),
+    'Kejadian sakramen: Baptis, Komuni Pertama, Krisma, Perkawinan Gerejani, Pembubaran, Perminyakan Suci, Kematian, dan Seminari/Biara. Krisma tersimpan pada DATA UMAT kolom Tanggal Krisma/Paroki-Gereja Krisma.',
+    intern,
+  );
+  zip.file(petunjukPart, petunjukXml);
+
+  const rekapPart = fileByName['REKAP LINGKUNGAN'];
+  if (rekapPart) {
+    let rekapXml = await zip.file(rekapPart)!.async('text');
+    rekapXml = writeTypedCell(rekapXml, 'A5', styleForCell(rekapXml, 'A5'), settings.namaLingkungan, intern);
+    const formula = '<c r="C5" s="' + styleForCell(rekapXml, 'C5') + '" t="str"><f>' + xmlEscape(RUMUS_JIWA_AKTIF) + '</f><v></v></c>';
+    rekapXml = writeCellIntoSheetXml(rekapXml, formula, 'C5', { allowFormulaOverwrite: true });
+    const activeCount = umat.filter((person) => isStatusAktif(person.status)).length;
+    rekapXml = setFormulaCacheValue(rekapXml, 'B5', String(Math.min(kkList.length, MAKS_BARIS_KK)));
+    rekapXml = setFormulaCacheValue(rekapXml, 'C5', String(activeCount));
+    zip.file(rekapPart, rekapXml);
+  }
+
+  let workbookOut = updateCalcProperties(workbookXml);
+  workbookOut = workbookOut.split("'DATA UMAT'!$A$1:$Z$2001").join("'DATA UMAT'!$A$1:$AA$2001");
+  workbookOut = workbookOut.split("'DATA KK'!$A$1:$K$501").join("'DATA KK'!$A$1:$L$501");
+  zip.file('xl/workbook.xml', workbookOut);
+
+  if (sharedAdditions.length) {
+    const additionsXml = sharedAdditions.join('');
+    sharedStringsXml = sharedStringsXml.replace('</sst>', additionsXml + '</sst>');
+  }
+  let sharedReferenceCount = 0;
+  for (const name of Object.keys(zip.files)) {
+    if (!/^xl\/worksheets\/sheet\d+\.xml$/.test(name)) continue;
+    const xml = await zip.file(name)!.async('text');
+    sharedReferenceCount += [...xml.matchAll(/<c\b[^>]*\bt="s"/g)].length;
+  }
+  const uniqueCount = nextSharedIndex;
+  sharedStringsXml = sharedStringsXml.replace(/count="\d+"/, 'count="' + sharedReferenceCount + '"');
+  sharedStringsXml = sharedStringsXml.replace(/uniqueCount="\d+"/, 'uniqueCount="' + uniqueCount + '"');
+  zip.file('xl/sharedStrings.xml', sharedStringsXml);
+  return await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+}
+
+ + (kubOptions.length + 1));
+    zip.file(umatValidationPart, umatValidationXml);
+    zip.file(kkValidationPart, kkValidationXml);
+  }
+  const kubOptions = [...new Set(settings.daftarKUB.map((value) => value.trim()).filter(Boolean))];
+  const usedKUB = [...umat.map((person) => person.KUB), ...kkList.map((household) => household.KUB)].filter(Boolean);
+  const unknownKUB = [...new Set(usedKUB.filter((value) => !kubOptions.includes(value)))];
+  if (unknownKUB.length) throw new Error('KUB pada DATA UMAT/DATA KK tidak ada dalam Settings.daftarKUB: ' + unknownKUB.join(', '));
+
+  const listPart = fileByName.LIST!;
+  let listXml = await zip.file(listPart)!.async('text');
+  const listStyle = styleForCell(listXml, 'D3');
+  listXml = writeTypedCell(listXml, 'D4', listStyle, 'Pindah Alamat', intern);
+  if (kubOptions.length) {
+    const lastKubRow = kubOptions.length + 1;
+    listXml = ensureRowsExist(listXml, 1, lastKubRow);
+    listXml = writeTypedCell(listXml, 'J1', styleForCell(listXml, 'I1'), 'Daftar KUB', intern);
+    for (let index = 0; index < kubOptions.length; index++) {
+      const row = index + 2;
+      listXml = writeTypedCell(listXml, 'J' + row, styleForCell(listXml, 'I2'), kubOptions[index], intern);
+    }
+  }
   zip.file(listPart, listXml);
 
   const petunjukPart = fileByName.PETUNJUK!;
