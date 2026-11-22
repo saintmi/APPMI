@@ -1,0 +1,50 @@
+name: APPMI KUB RAR archive audit
+
+on:
+  push:
+    branches:
+      - develop/production-readiness
+    paths:
+      - ".github/workflows/rar-archive-audit.yml"
+      - "scripts/audit-kub-rar-archives.js"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+        with:
+          ref: develop/production-readiness
+          fetch-depth: 1
+
+      - name: Install RAR extraction utility
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+          7z
+
+      - name: Compare archive members with extracted KUB image inventory
+        id: archive-audit
+        continue-on-error: true
+        run: node scripts/audit-kub-rar-archives.js
+
+      - name: Upload RAR archive inventory and gap report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: APPMI-KUB-RAR-ARCHIVE-AUDIT
+          path: |
+            rar-archive-audit.json
+            RAR-ARCHIVE-AUDIT.md
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Fail when archive contents are not fully accounted for
+        if: steps.archive-audit.outcome == 'failure'
+        run: exit 1
