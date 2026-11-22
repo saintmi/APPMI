@@ -52,8 +52,20 @@ export async function assertSchemaReady() {
           AND c.table_name = required.table_name
           AND c.column_name = required.column_name
       )`,
-    sql`SELECT 'apply_dokumen_review' AS name
-      WHERE to_regprocedure('public.apply_dokumen_review(text,text,text,text,text,text,text,text,text)') IS NULL`,
+    sql`SELECT required.name
+      FROM (VALUES
+        ('apply_dokumen_review', to_regprocedure('public.apply_dokumen_review(text,text,text,text,text,text,text,text,text)') IS NULL),
+        ('reject_source_document_access_audit_mutation', to_regprocedure('public.reject_source_document_access_audit_mutation()') IS NULL),
+        ('source_document_access_audit_no_update_delete', NOT EXISTS (
+          SELECT 1 FROM pg_trigger WHERE tgname='source_document_access_audit_no_update_delete'
+            AND tgrelid='public.source_document_access_audit'::regclass AND NOT tgisinternal
+        )),
+        ('source_document_access_audit_no_truncate', NOT EXISTS (
+          SELECT 1 FROM pg_trigger WHERE tgname='source_document_access_audit_no_truncate'
+            AND tgrelid='public.source_document_access_audit'::regclass AND NOT tgisinternal
+        ))
+      ) AS required(name, missing)
+      WHERE required.missing`,
   ]);
   if (tables.length || columns.length) {
     const missing = [
