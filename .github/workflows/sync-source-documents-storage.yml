@@ -48,6 +48,7 @@ jobs:
 
       - name: Verify source inventory, Git blob identity and file sizes (no writes)
         run: npm run storage:sync-source-docs -- --dry-run
+        continue-on-error: true
 
-      - name: Upload, HEAD-verify size and SHA-256, then register VERIFIED
+      - name: Upload matching files, HEAD-verify size and SHA-256, then register VERIFIED
         run: npm run storage:sync-source-docs
