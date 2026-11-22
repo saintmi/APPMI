@@ -193,7 +193,7 @@ export default async function handler(req, res) {
       }
       for (const u of value?.umat ?? []) {
         for (const l of u.lampiran ?? []) {
-          queries.push(sql`INSERT INTO lampiran (id, entitas, id_entitas, nama, tipe, ukuran, sumber, id_drive, diunggah_pada, data_base64, kategori_dokumen, status_verifikasi, confidence_ocr, sumber_data, sha256, catatan_verifikasi, diverifikasi_oleh, diverifikasi_pada) VALUES (${l.id}, 'umat', ${u.id}, ${l.nama}, ${l.tipe}, ${l.ukuran ?? 0}, ${l.sumber ?? 'lokal'}, ${l.idDrive ?? null}, ${l.diunggahPada}, ${l.data?.data ?? null}, ${l.kategoriDokumen ?? 'LAINNYA'}, ${l.statusVerifikasi ?? 'MENUNGGU'}, ${l.confidenceOcr ?? null}, ${l.sumberData ?? 'UNGGAH'}, ${l.sha256 ?? null}, ${l.catatanVerifikasi ?? null}, ${l.diverifikasiOleh ?? null}, ${l.diverifikasiPada ?? null})`);
+          queries.push(sql`INSERT INTO lampiran (id, entitas, id_entitas, nama, tipe, ukuran, sumber, id_drive, diunggah_pada, data_base64, kategori_dokumen, status_verifikasi, confidence_ocr, sumber_data, sha256, catatan_verifikasi, diverifikasi_oleh, diverifikasi_pada) VALUES (${l.id}, 'umat', ${u.id}, ${l.nama}, ${l.tipe}, ${l.ukuran ?? 0}, 'metadata-only', ${l.idDrive ?? null}, ${l.diunggahPada}, null, ${l.kategoriDokumen ?? 'LAINNYA'}, ${l.statusVerifikasi ?? 'MENUNGGU'}, ${l.confidenceOcr ?? null}, ${l.sumberData ?? 'UNGGAH'}, ${l.sha256 ?? null}, ${l.catatanVerifikasi ?? null}, ${l.diverifikasiOleh ?? null}, ${l.diverifikasiPada ?? null})`);
         }
       }
       await sql.transaction(queries);
