@@ -114,6 +114,37 @@ describe('API OCR review authorization and queue validation', () => {
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ canonicalChanged: true }));
   });
 
+  it('allows document-level manual review without any OCR fields', async () => {
+    state.sql.mockResolvedValue([{
+      result: {
+        item: { id: 'DOC-MANUAL-1', review_status: 'APPROVED' },
+        canonicalChanged: false,
+        conflict: false,
+        action: 'APPROVE',
+      },
+    }]);
+    const res = response();
+    await handler({
+      method: 'PATCH',
+      headers: { 'x-request-id': 'manual-document-review-0001' },
+      body: {
+        type: 'DOCUMENT',
+        id: 'DOC-MANUAL-1',
+        action: 'APPROVE',
+        note: 'Pemeriksaan manual tanpa OCR',
+      },
+    }, res);
+    expect(state.sql).toHaveBeenCalledTimes(1);
+    expect(state.sql.mock.calls[0][1]).toContain('DOCUMENT');
+    expect(state.sql.mock.calls[0][1]).toContain('DOC-MANUAL-1');
+    expect(state.sql.mock.calls[0][1]).toContain('APPROVE');
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+      canonicalChanged: false,
+      action: 'APPROVE',
+    }));
+  });
+
   it('maps final-state and idempotency conflicts to HTTP 409', async () => {
     state.sql.mockRejectedValue(Object.assign(new Error('final'), { code: '55000' }));
     const res = response();
