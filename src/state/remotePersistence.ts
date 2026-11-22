@@ -1,5 +1,5 @@
 import type { Snapshot } from '../state/store.ts';
-import { toSerializable, fromSerializable } from './snapshot-serialization.ts';
+import { toRemoteSerializable, fromSerializable } from './snapshot-serialization.ts';
 import { getToken } from '../auth/auth.ts';
 
 let revision: number | null = null;
@@ -78,7 +78,7 @@ export const persistensiNeon = {
   async simpan(s: Snapshot): Promise<void> {
     if (revision === null) throw new Error('Versi data belum dimuat. Muat ulang aplikasi sebelum menyimpan.');
     const expectedRevision = revision;
-    const payload = JSON.stringify({ data: toSerializable(s) });
+    const payload = JSON.stringify({ data: toRemoteSerializable(s) });
     const payloadBytes = new TextEncoder().encode(payload).byteLength;
     if (payloadBytes > 4 * 1024 * 1024) {
       throw new Error('Snapshot melebihi batas aman 4 MB. Kurangi ukuran/jumlah lampiran; salinan lokal tetap tersedia.');
