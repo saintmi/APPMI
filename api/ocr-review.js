@@ -51,7 +51,7 @@ export default async function handler(req, res) {
     if (!REVIEW_TYPES.has(type) || !validText(id, 160)) {
       return json(res, 400, { error: 'Jenis dan ID objek review wajib valid.' });
     }
-    if (!REVIEW_ACTIONS.has(action)) return json(res, 400, { error: 'Aksi review tidak valid.' });
+    if (!REVIEW_ACTIONS.has(action) || (type === 'DOCUMENT' && !['APPROVE', 'REJECT', 'NEEDS_CONFIRMATION'].includes(action)) || (type === 'FIELD' && !['CORRECT', 'APPROVE', 'REJECT', 'NEEDS_CONFIRMATION'].includes(action)) || (type === 'MATCH' && !['LINK', 'APPROVE', 'REJECT', 'NEEDS_CONFIRMATION'].includes(action)) || (type === 'EVENT_PROPOSAL' && !['LINK', 'APPROVE', 'REJECT', 'NEEDS_CONFIRMATION'].includes(action))) return json(res, 400, { error: 'Aksi review tidak valid untuk jenis objek ini.' });
     if (type === 'FIELD' && action === 'CORRECT' && (typeof value !== 'string' || value.length > 2000)) {
       return json(res, 400, { error: 'Nilai koreksi tidak valid.' });
     }
