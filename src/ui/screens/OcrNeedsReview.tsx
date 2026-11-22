@@ -8,7 +8,7 @@ type QueueCursor = { createdAt: string; id: string };
 type OcrRun = { ocr_status: string; mean_confidence: number | null; char_count: number; raw_text: string | null; duplicate_of_dokumen_id: string | null; engine: string; processed_at: string };
 type Item = {
   dokumen_id: string; source_path: string; mime_type: string | null; file_size_bytes: number | null; kub: string; kategori_folder: string;
-  kategori_terbaca: string | null; status_pipeline: string; document_status: string;
+  kategori_terbaca: string | null; status_pipeline: string; document_status: string; storage_verified: boolean;
   notes: string | null; fields: ReviewField[]; matches: ReviewMatch[]; proposals: ReviewProposal[]; ocr_run: OcrRun | null;
 };
 
@@ -112,9 +112,10 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
         <div className="card__body">
           <div className="cluster" style={{ alignItems: 'center', marginBottom: 12 }}>
             <b>Status pemeriksaan dokumen: {doc.document_status}</b>
-            <button className="btn btn--primary" disabled={!!busy || doc.document_status === 'APPROVED'} onClick={() => void act('DOCUMENT', doc.dokumen_id, 'APPROVE', { note: 'Dokumen diperiksa manual; tidak ada hasil OCR yang disetujui.' })}>Setujui pemeriksaan manual</button>
+            {!doc.storage_verified && <p role="status" className="msg-info">Scan asli belum terverifikasi di penyimpanan private. Persetujuan, penolakan, koreksi field, dan pengaitan dikunci sampai file asli tersimpan dan checksum terverifikasi.</p>}
+            <button className="btn btn--primary" disabled={!!busy || doc.document_status === 'APPROVED' || !doc.storage_verified} onClick={() => void act('DOCUMENT', doc.dokumen_id, 'APPROVE', { note: 'Dokumen diperiksa manual; tidak ada hasil OCR yang disetujui.' })}>Setujui pemeriksaan manual</button>
             <button className="btn btn--ghost" disabled={!!busy || doc.document_status === 'NEEDS_CONFIRMATION'} onClick={() => void act('DOCUMENT', doc.dokumen_id, 'NEEDS_CONFIRMATION', { note: 'Dokumen memerlukan konfirmasi manual.' })}>Perlu konfirmasi</button>
-            <button className="btn btn--danger" disabled={!!busy || doc.document_status === 'REJECTED'} onClick={() => void act('DOCUMENT', doc.dokumen_id, 'REJECT', { note: 'Dokumen ditolak setelah pemeriksaan manual.' })}>Tolak dokumen</button>
+            <button className="btn btn--danger" disabled={!!busy || doc.document_status === 'REJECTED' || !doc.storage_verified} onClick={() => void act('DOCUMENT', doc.dokumen_id, 'REJECT', { note: 'Dokumen ditolak setelah pemeriksaan manual.' })}>Tolak dokumen</button>
           </div>
           <details className="card" style={{ marginBottom: 16 }}>
             <summary style={{ cursor: 'pointer', fontWeight: 600, padding: 8 }}>Lihat scan dokumen asli untuk verifikasi manual</summary>
@@ -157,10 +158,10 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
               <label htmlFor={`ocr-field-${field.id}`}>Nilai hasil OCR / koreksi</label>
               <input id={`ocr-field-${field.id}`} value={field.normalized_value || ''} onChange={e => patchLocal(doc.dokumen_id,'fields',field.id,'normalized_value',e.target.value)} />
               <div className="cluster">
-                <button className="btn btn--secondary" disabled={!!busy} onClick={() => void act('FIELD',field.id,'CORRECT',{value:field.normalized_value || ''})}>Simpan koreksi</button>
-                <button className="btn btn--primary" disabled={!!busy || field.review_status==='APPROVED'} onClick={() => void act('FIELD',field.id,'APPROVE')}>Setujui & isi field kosong</button>
+                <button className="btn btn--secondary" disabled={!!busy || !doc.storage_verified} onClick={() => void act('FIELD',field.id,'CORRECT',{value:field.normalized_value || ''})}>Simpan koreksi</button>
+                <button className="btn btn--primary" disabled={!!busy || field.review_status==='APPROVED' || !doc.storage_verified} onClick={() => void act('FIELD',field.id,'APPROVE')}>Setujui & isi field kosong</button>
                 <button className="btn btn--ghost" disabled={!!busy} onClick={() => void act('FIELD',field.id,'NEEDS_CONFIRMATION')}>Perlu konfirmasi</button>
-                <button className="btn btn--danger" disabled={!!busy} onClick={() => void act('FIELD',field.id,'REJECT')}>Tolak</button>
+                <button className="btn btn--danger" disabled={!!busy || !doc.storage_verified} onClick={() => void act('FIELD',field.id,'REJECT')}>Tolak</button>
               </div>
             </div>
           </div>)}
@@ -171,7 +172,7 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
             <select id={`match-${match.id}`} value={match.id_umat} onChange={e => patchLocal(doc.dokumen_id,'matches',match.id,'id_umat',e.target.value)}>
               {st.umat.map(u => <option key={u.id} value={u.id}>{u.id} — {u.nama} ({u.KUB})</option>)}
             </select>
-            <button className="btn btn--primary" disabled={!!busy} onClick={() => void act('MATCH',match.id,'LINK',{idUmat:match.id_umat})}>Sahkan pengaitan</button>
+            <button className="btn btn--primary" disabled={!!busy || !doc.storage_verified} onClick={() => void act('MATCH',match.id,'LINK',{idUmat:match.id_umat})}>Sahkan pengaitan</button>
             <button className="btn btn--ghost" disabled={!!busy} onClick={() => void act('MATCH',match.id,'NEEDS_CONFIRMATION')}>Perlu konfirmasi</button>
           </div></div>)}
           <h3>Proposal peristiwa ({doc.proposals.length})</h3>
@@ -189,9 +190,9 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
               </select>
             </>}
             <div className="cluster">
-              <button className="btn btn--primary" disabled={!!busy} onClick={() => void act('EVENT_PROPOSAL',proposal.id,'APPROVE',{idUmat:proposal.id_umat,idUmatPasangan:proposal.id_umat_pasangan})}>Setujui peristiwa</button>
+              <button className="btn btn--primary" disabled={!!busy || !doc.storage_verified} onClick={() => void act('EVENT_PROPOSAL',proposal.id,'APPROVE',{idUmat:proposal.id_umat,idUmatPasangan:proposal.id_umat_pasangan})}>Setujui peristiwa</button>
               <button className="btn btn--ghost" disabled={!!busy} onClick={() => void act('EVENT_PROPOSAL',proposal.id,'NEEDS_CONFIRMATION')}>Perlu konfirmasi</button>
-              <button className="btn btn--danger" disabled={!!busy} onClick={() => void act('EVENT_PROPOSAL',proposal.id,'REJECT')}>Tolak</button>
+              <button className="btn btn--danger" disabled={!!busy || !doc.storage_verified} onClick={() => void act('EVENT_PROPOSAL',proposal.id,'REJECT')}>Tolak</button>
             </div>
           </div></div>)}
         </div>
