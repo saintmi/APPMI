@@ -5,9 +5,10 @@ import { resolve, basename, sep } from 'node:path';
 import { S3Client, PutObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { neon } from '@neondatabase/serverless';
 
+const expectedBranch = 'br-billowing-cherry-a11u5dsk';
 const required = ['DATABASE_URL', 'AWS_BUCKET', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'EXPECTED_NEON_BRANCH_ID'];
 for (const key of required) if (!process.env[key]) throw new Error(`Variabel ${key} wajib diisi.`);
-if (process.env.MIGRATION_TARGET !== 'development' || process.env.EXPECTED_NEON_BRANCH_ID !== 'br-billowing-cherry-a11u5dsk') {
+if (process.env.MIGRATION_TARGET !== 'development' || process.env.EXPECTED_NEON_BRANCH_ID !== expectedBranch) {
   throw new Error('Sinkronisasi hanya diizinkan untuk Neon Development APPMI.');
 }
 if (process.env.VERCEL) throw new Error('Sinkronisasi arsip tidak boleh berjalan saat deployment.');
@@ -52,7 +53,8 @@ async function worker() {
       const filePath = resolve(doc.source_path);
       if (!filePath.startsWith(root + sep) || !existsSync(filePath)) {
         missing++;
-        process.stdout.write(`MISSING|${doc.id}|${doc.source_path}\n`);
+        if (!dryRun) await sql`UPDATE storage_objects SET sync_status='MISSING', verified_at=NULL WHERE owner_type='dokumen_sumber' AND owner_id=${doc.id}`;
+        process.stdout.write(`MISSING|${doc.id}|${doc.source_path}\\n`);
         continue;
       }
       const size = statSync(filePath).size;
@@ -86,7 +88,14 @@ async function worker() {
       process.stdout.write(`OK|${doc.id}|${size}\n`);
     } catch (error) {
       failed++;
-      process.stdout.write(`ERROR|${doc.id}|${error instanceof Error ? error.message : String(error)}\n`);
+      if (!dryRun) {
+        try {
+          await sql`UPDATE storage_objects SET sync_status='FAILED', verified_at=NULL WHERE owner_type='dokumen_sumber' AND owner_id=${doc.id}`;
+        } catch (statusError) {
+          process.stdout.write(`STATUS_UPDATE_ERROR|${doc.id}|${statusError instanceof Error ? statusError.message : String(statusError)}\\n`);
+        }
+      }
+      process.stdout.write(`ERROR|${doc.id}|${error instanceof Error ? error.message : String(error)}\\n`);
     }
   }
 }
