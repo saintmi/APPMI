@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "db:migrate": "node scripts/db-migrate.js",
     "storage:sync-source-docs": "node scripts/sync-source-documents-storage.js",
-    "db:storage-budget": "node scripts/check-neon-storage-budget.js"
+    "db:storage-budget": "node scripts/check-neon-storage-budget.js",
+    "export:smoke": "vite-node scripts/create-workbook-smoke.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1156.0",
