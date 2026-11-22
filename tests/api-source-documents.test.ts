@@ -83,7 +83,7 @@ describe('source document access', () => {
     expect(state.sql.mock.calls[1][0].join('')).toContain('REVIEW_PREVIEW');
   });
 
-  it('lists only VERIFIED scans approved for the Umat and audits every preview', async () => {
+  it('lists only VERIFIED scans with an approved Umat relationship', async () => {
     state.sql.mockResolvedValueOnce([{
       dokumen_id: 'DOC-UMAT-1', source_path: 'docs/KUB 1/KTP/IDENTITAS.jpg',
       kub: 'KUB 1', kategori_folder: 'KTP', kategori_terbaca: 'KTP',
@@ -121,12 +121,12 @@ describe('source document access', () => {
     expect(state.sql.mock.calls[1][0].join('')).toContain('REVIEW_PREVIEW');
   });
 
-  it('rejects partial Umat/event context before querying storage', async () => {
+  it('rejects a Umat scan preview when the document is not linked and verified', async () => {
     const res = response();
     await handler({ method: 'GET', headers: {}, query: { fileId: 'DOC-1', umatId: 'U-1' } }, res);
-    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.status).toHaveBeenCalledWith(404);
     expect(state.signedUrl).not.toHaveBeenCalled();
-    expect(state.sql).not.toHaveBeenCalled();
+    expect(state.sql).toHaveBeenCalledTimes(1);
   });
 
   it('does not expose a document that has not been synchronized to private storage', async () => {
