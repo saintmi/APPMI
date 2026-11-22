@@ -2,11 +2,6 @@ name: APPMI OCR Artifact Import
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - develop/production-readiness
-    paths:
-      - audit/OCR-IMPORT-EXECUTION-TRIGGER.md
 
 permissions:
   actions: read
