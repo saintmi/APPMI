@@ -86,7 +86,7 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
   };
 
   return <section className="page-card">
-    <p className="lead">Tinjau dokumen dan kandidat OCR. Bukti sumber tidak diubah. Nilai canonical yang sudah terisi tidak akan ditimpa; konflik otomatis dialihkan ke Perlu Konfirmasi.</p>
+    <p className="lead">Tinjau dokumen sumber secara manual, termasuk dokumen yang belum memiliki hasil OCR. Persetujuan dokumen hanya menandai pemeriksaan dokumen; tidak menulis nilai OCR atau mengubah data canonical.</p>
     <div className="cluster">
       <label htmlFor="ocr-filter">Status antrean</label>
       <select id="ocr-filter" value={filter} onChange={e => setFilter(e.target.value)}>
@@ -104,6 +104,12 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
           <div className="card__subtitle">{doc.kub} · Folder: {doc.kategori_folder} · Terbaca: {doc.kategori_terbaca || 'Belum diklasifikasi'} · {doc.status_pipeline}</div>
         </div>
         <div className="card__body">
+          <div className="cluster" style={{ alignItems: 'center', marginBottom: 12 }}>
+            <b>Status pemeriksaan dokumen: {doc.document_status}</b>
+            <button className="btn btn--primary" disabled={!!busy || doc.document_status === 'APPROVED'} onClick={() => void act('DOCUMENT', doc.dokumen_id, 'APPROVE', { note: 'Dokumen diperiksa manual; tidak ada hasil OCR yang disetujui.' })}>Setujui pemeriksaan manual</button>
+            <button className="btn btn--ghost" disabled={!!busy || doc.document_status === 'NEEDS_CONFIRMATION'} onClick={() => void act('DOCUMENT', doc.dokumen_id, 'NEEDS_CONFIRMATION', { note: 'Dokumen memerlukan konfirmasi manual.' })}>Perlu konfirmasi</button>
+            <button className="btn btn--danger" disabled={!!busy || doc.document_status === 'REJECTED'} onClick={() => void act('DOCUMENT', doc.dokumen_id, 'REJECT', { note: 'Dokumen ditolak setelah pemeriksaan manual.' })}>Tolak dokumen</button>
+          </div>
           <details className="card" style={{ marginBottom: 16 }}>
             <summary style={{ cursor: 'pointer', fontWeight: 600, padding: 8 }}>Lihat scan dokumen asli untuk verifikasi manual</summary>
             <div className="card__body">
