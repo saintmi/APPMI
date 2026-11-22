@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { computeRekap } from '../src/engine/rekap.ts';
 import { terapkanStatus } from '../src/engine/status.ts';
-import { patchTemplate, parseSharedStrings, readCellText, getRowXml, extractCells } from '../src/export/template-patcher.ts';
+import { patchTemplate, parseSharedStrings, readCellText, getRowXml, extractCells, writeCellIntoSheetXml } from '../src/export/template-patcher.ts';
 import { auditWorkbook } from '../scripts/audit-template.mjs';
 import { dateToExcelSerial, parseTanggalIndonesia } from '../src/export/excel-serial.ts';
 import type { Settings, Umat, Kk, Peristiwa } from '../src/engine/types.ts';
