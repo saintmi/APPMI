@@ -16,6 +16,10 @@ const root = resolve('docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB');
 const prefix = 'docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB/';
 const bucket = process.env.AWS_BUCKET;
 const sql = neon(process.env.DATABASE_URL);
+const [databaseIdentity] = await sql`SELECT current_setting('neon.branch_id', true) AS branch_id, current_database() AS database_name`;
+if (databaseIdentity?.branch_id !== expectedBranch || databaseIdentity.database_name !== 'neondb') {
+  throw new Error(`Target database mismatch: expected ${expectedBranch}/neondb, received ${databaseIdentity?.branch_id || 'unknown'}/${databaseIdentity?.database_name || 'unknown'}.`);
+}
 const s3 = new S3Client({
   region: process.env.AWS_REGION || 'ap-southeast-1',
   endpoint: process.env.AWS_ENDPOINT_URL_S3,
@@ -65,6 +69,8 @@ async function worker() {
         const remoteChecksum = head.Metadata?.sha256;
         if (Number(head.ContentLength) !== size || remoteChecksum !== checksum) {
           mismatched++;
+          await sql`UPDATE storage_objects SET sync_status='MISMATCH', verified_at=NULL
+            WHERE owner_type='dokumen_sumber' AND owner_id=${doc.id}`;
           throw new Error('Verifikasi objek gagal: ukuran atau SHA-256 tidak cocok');
         }
         await sql`INSERT INTO storage_objects
