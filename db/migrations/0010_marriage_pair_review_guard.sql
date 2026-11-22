@@ -141,8 +141,10 @@ BEGIN
         v_action := 'NEEDS_CONFIRMATION';
         p_note := 'Tanggal peristiwa belum tersedia';
       ELSE
-        SELECT id INTO v_duplicate FROM peristiwa WHERE id_umat=v_umat AND jenis=v_before->>'jenis_peristiwa'
-          AND tanggal IN ((v_before->>'tanggal'),to_char((v_before->>'tanggal')::date,'DD/MM/YYYY')) LIMIT 1;
+        SELECT id INTO v_duplicate FROM peristiwa WHERE jenis=v_before->>'jenis_peristiwa'
+          AND tanggal IN ((v_before->>'tanggal'),to_char((v_before->>'tanggal')::date,'DD/MM/YYYY'))
+          AND ((id_umat=v_umat AND id_umat_pasangan IS NOT DISTINCT FROM v_partner)
+            OR (v_partner IS NOT NULL AND id_umat=v_partner AND id_umat_pasangan=v_umat)) LIMIT 1;
         IF v_duplicate IS NOT NULL THEN
           UPDATE dokumen_peristiwa_proposal SET status_review='APPROVED',reviewed_by=p_actor,reviewed_at=now(),
             id_umat=v_umat,id_umat_pasangan=v_partner WHERE id=p_id
