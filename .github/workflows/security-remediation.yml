@@ -24,6 +24,23 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: develop/production-readiness
+          sparse-checkout: |
+            api/
+            db/
+            src/
+            tests/
+            public/
+            scripts/
+            package.json
+            package-lock.json
+            tsconfig.json
+            tsconfig.app.json
+            tsconfig.node.json
+            vite.config.ts
+            eslint.config.js
+            index.html
+            vercel.json
+            ind.traineddata
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
