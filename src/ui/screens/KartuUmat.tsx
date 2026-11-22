@@ -80,6 +80,26 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
   const batal = () => setEdit({ bagian: null, data: null });
 
   const peristiwa = st.peristiwa.filter((p) => p.idUmat === id).sort((a, b) => (b.tanggal ?? '').localeCompare(a.tanggal ?? ''));
+
+  const kategoriBuktiPeristiwa: Record<string, string[]> = {
+    'BAPTIS': ['KARTU_BAPTIS'],
+    'KOMUNI PERTAMA': ['KOMUNI_PERTAMA'],
+    'KRISMA': ['KRISMA'],
+    'PERKAWINAN GEREJANI': ['PERKAWINAN'],
+    'PEMBUBARAN': ['PERKAWINAN'],
+  };
+  const bukaBukti = (lampiran: NonNullable<Umat['lampiran']>[number]) => {
+    const blob = new Blob([lampiran.data], { type: lampiran.tipe });
+    const url = URL.createObjectURL(blob);
+    const opened = window.open(url, '_blank', 'noopener,noreferrer');
+    if (!opened) {
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = lampiran.nama;
+      link.click();
+    }
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  };
   const kk = st.kk.find((k) => k.id === u.idKK);
   const penandaUmat = penandaDariState(st).filter((p) => {
     if (p.entitas === 'Umat' && p.idEntitas === id) return true;
@@ -359,13 +379,31 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
         </div>
         <div className="detail-section__body">
           <ul className="warning-list" style={{ maxHeight: 300, overflowY: 'auto' }}>
-            {peristiwa.map((p) => (
-              <li key={p.id} className="warning-list__item">
-                <span className="muted">{p.jenis}</span> ·
-                <span className="muted">{p.tanggal || '(belum ada tanggal)'}</span> ·
-                <span className="muted">{p.keterangan || '—'}</span>
-              </li>
-            ))}
+            {peristiwa.map((p) => {
+              const kategori = kategoriBuktiPeristiwa[p.jenis] ?? [];
+              const bukti = (u.lampiran ?? []).filter((l) => kategori.includes(l.kategoriDokumen ?? 'LAINNYA'));
+              return (
+                <li key={p.id} className="warning-list__item">
+                  <div className="stack" style={{ gap: 6 }}>
+                    <div>
+                      <span className="muted">{p.jenis}</span> ·
+                      <span className="muted">{p.tanggal || '(belum ada tanggal)'}</span> ·
+                      <span className="muted">{p.keterangan || '—'}</span>
+                    </div>
+                    {kategori.length > 0 && (
+                      <div className="cluster" style={{ gap: 6, flexWrap: 'wrap' }}>
+                        <span className="muted">Bukti scan terkait:</span>
+                        {bukti.length ? bukti.map((l) => (
+                          <button key={l.id} type="button" className="btn btn--ghost btn--sm" onClick={() => bukaBukti(l)}>
+                            <span aria-hidden="true">↗ </span>{l.nama}
+                          </button>
+                        )) : <span className="muted">Belum ada scan {p.jenis.toLowerCase()} yang dilampirkan pada data Umat ini.</span>}
+                      </div>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
             {peristiwa.length === 0 && <li className="warning-list__item" style={{ color: 'var(--color-text-muted)', textAlign: 'center' }}>Belum ada peristiwa.</li>}
           </ul>
         </div>
