@@ -34,7 +34,13 @@ for (const file of files) {
   const prior = await sql`SELECT checksum FROM schema_migrations WHERE version = ${version}`;
 
   if (prior.length) {
-    if (version === '0001_runtime_schema_reconciliation' && prior[0].checksum === 'manual-applied-2026-11-20') {
+    const legacySha1 = createHash('sha1').update(source).digest('hex');
+    if (prior[0].checksum === legacySha1) {
+      await sql`UPDATE schema_migrations
+        SET checksum = ${checksum}
+        WHERE version = ${version} AND checksum = ${legacySha1}`;
+      process.stdout.write(`ADOPT ${version} checksum SHA-1 lama diverifikasi lalu dinormalisasi ke SHA-256.\\n`);
+    } else if (version === '0001_runtime_schema_reconciliation' && prior[0].checksum === 'manual-applied-2026-11-20') {
       await sql`UPDATE schema_migrations
         SET checksum = ${checksum}
         WHERE version = ${version} AND checksum = 'manual-applied-2026-11-20'`;
