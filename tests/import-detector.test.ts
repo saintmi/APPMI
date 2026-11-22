@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { klasifikasiSheet, deteksiKolom, deteksiKolomDenganLLM, konversiBarisKeKk } from '../src/import/detector.ts';
+import { klasifikasiSheet, deteksiKolom, deteksiKolomDenganLLM, konversiBarisKeKk, konversiBarisKePeristiwa } from '../src/import/detector.ts';
 import type { LLMRouter } from '../src/llm/router.ts';
 
 describe('import sheet classification safety', () => {
@@ -45,6 +45,31 @@ describe('import sheet classification safety', () => {
       ],
     }, 'peristiwa');
     expect(event.pemetaan.find((p) => p.header === 'ID Umat')?.target).toBe('idUmat');
+  });
+
+  it('keeps event column mapping stable when the first data row omits blank XLSX cells', () => {
+    const headers = { A: 'ID Umat', B: 'Tanggal Baptis', C: 'Keterangan' };
+    const rows = [
+      { nomor: 2, sel: { A: 'UM00001', C: 'Catatan baris pertama' } },
+      { nomor: 3, sel: { A: 'UM00002', B: '02/02/2020', C: 'Catatan baris kedua' } },
+    ];
+    const detected = deteksiKolom({
+      nama: 'BAPTIS',
+      baris: [{ nomor: 1, sel: headers }, ...rows],
+    }, 'peristiwa');
+    const converted = konversiBarisKePeristiwa(
+      rows,
+      detected.pemetaan,
+      'BAPTIS',
+      { namaLingkungan: 'Uji', daftarKUB: [], tanggalAcuan: '31/12/2026' },
+      1,
+    );
+    expect(converted.peristiwa).toHaveLength(2);
+    expect(converted.peristiwa[0].idUmat).toBe('UM00001');
+    expect(converted.peristiwa[0].tanggal).toBeNull();
+    expect(converted.peristiwa[0].keterangan).toBe('Catatan baris pertama');
+    expect(converted.peristiwa[1].idUmat).toBe('UM00002');
+    expect(converted.peristiwa[1].tanggal).toBe('02/02/2020');
   });
 
   it('does not run heuristic or LLM inference for unknown sheets', async () => {
