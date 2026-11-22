@@ -166,6 +166,7 @@ const report = {
   source_files_modified:false, manual_review_required:true,
 };
 const notes = [];
+const docsWithoutIdentityMatch = new Set();
 for (const doc of docs) {
   try {
     if (typeof doc.source_path !== 'string' || !doc.source_path.startsWith(sourcePrefix) ||
@@ -204,7 +205,7 @@ for (const doc of docs) {
       else if (ids.length === 2 && (spec.type === 'PERKAWINAN GEREJANI' || spec.type === 'PERKAWINAN SIPIL')) {
         idUmat = ids[0]; idPartner = ids[1];
       } else if (ids.length > 1) report.ambiguous_identity_matches++;
-      if (!idUmat) { report.documents_without_identity_match++; continue; }
+      if (!idUmat) { docsWithoutIdentityMatch.add(doc.id); continue; }
       const key = `${doc.id}|${spec.type}|${date.iso}`;
       if (existingKeys.has(key)) { report.existing_proposals_skipped++; continue; }
       const allApproved = matches.length > 0 && matches.every(row => row.status_review === 'APPROVED');
@@ -260,6 +261,7 @@ for (let i=0;i<fields.length;i+=100) await saveFields(fields.slice(i,i+100));
 for (let i=0;i<proposals.length;i+=100) await saveProposals(proposals.slice(i,i+100));
 report.field_candidates_prepared = fields.length;
 report.event_proposals_prepared = proposals.length;
+report.documents_without_identity_match = docsWithoutIdentityMatch.size;
 const mismatches = await dbRetry('audit proposal source categories', () => sql`
   SELECT p.id,p.jenis_peristiwa,p.status_review,d.kategori_folder
   FROM dokumen_peristiwa_proposal p JOIN dokumen_sumber d ON d.id=p.dokumen_id
@@ -285,7 +287,7 @@ const approved = await dbRetry('audit approved proposals against canonical event
 `);
 report.approved_proposals_canonical_matches = approved.filter(row=>row.canonical_event_match).length;
 report.approved_proposals_without_canonical_match = approved.filter(row=>!row.canonical_event_match).map(row=>row.id);
-const [fieldQueue,matchQueue,eventQueue] = await Promise.all([
+const [[fieldQueue],[matchQueue],[eventQueue]] = await Promise.all([
   dbRetry('count pending OCR fields',()=>sql`SELECT count(*)::int AS count FROM dokumen_ocr_field WHERE review_status IN ('PENDING','NEEDS_CONFIRMATION')`),
   dbRetry('count pending Umat matches',()=>sql`SELECT count(*)::int AS count FROM dokumen_umat_match WHERE status_review IN ('PENDING','NEEDS_CONFIRMATION')`),
   dbRetry('count pending event proposals',()=>sql`SELECT count(*)::int AS count FROM dokumen_peristiwa_proposal WHERE status_review IN ('PENDING','NEEDS_CONFIRMATION')`),
