@@ -1857,3 +1857,26 @@ CI GitHub Actions run `44995626534` — **success**:
 - Compression audit run: `45004209354` (commit `8ea96d7dade95be90834d5f621c334878679aab6`); last inspected state was in progress. CI run after wiring the audit: `45004277746` (commit `610fa54492e6393dceb3c64c642a4b6c05d648c0`); last inspected state was in progress.
 - No source file has been modified, no compressed derivative has been uploaded, no storage object has been registered, and no new Neon credential has been issued. Do not treat compression as complete until the profile totals prove the budget and visual/text readability is checked.
 - Upload implementation must preserve the original registry `source_file_sha` as source provenance while storing the derivative's own byte size and SHA-256 in `storage_objects`. Never overwrite original source files or silently replace the registry source hash with a derivative hash.
+
+## Addendum 1.17.15 — 22 November 2026 — Pendaftaran umat baru dan kompresi scan
+
+### Kebutuhan produk baru
+- APPMI harus melayani umat yang sudah ada maupun umat baru. Pada alur **Tambah Umat Baru**, petugas data umat harus dapat mengambil foto/scan atau memilih dokumen, melihat pratinjau, mengoreksi data hasil OCR secara manual, lalu menyimpan identitas umat beserta dokumen dalam satu alur.
+- Lampiran juga tetap dapat ditambahkan ke profil umat yang sudah ada. Jalur untuk KK existing/baru tidak boleh rusak.
+- OCR bersifat bantuan, bukan prasyarat penyimpanan. Jika OCR gagal, petugas tetap dapat mengisi data manual dan menyimpan scan.
+- Kompresi gambar dilakukan otomatis sebelum lampiran masuk ke state/persistensi. Terima scan asli berukuran lebih besar dari batas lampiran hasil akhir, lalu hasilkan turunan yang memenuhi batas aplikasi. PDF tidak boleh sekadar diganti ekstensi atau diubah menjadi gambar; PDF dipertahankan apa adanya kecuali kelak ada pipeline optimasi PDF yang tervalidasi.
+- Hasil kompresi harus dapat dibuka/pratinjau dan teks identitas tetap terbaca. Untuk dokumen identitas, kompresi tidak boleh menghilangkan nomor, foto, tanda tangan, cap, atau detail penting. Bila hasil tidak memenuhi batas ukuran dengan profil aman, minta petugas melakukan scan ulang/pilih resolusi lebih baik; jangan menyimpan turunan yang tidak terbaca.
+- Simpan metadata file sumber dan turunan secara terpisah: nama/MIME/ukuran/hash sumber serta nama/MIME/ukuran/hash turunan, profil kompresi, waktu, petugas, kategori dokumen, dan status verifikasi. Hash turunan tidak boleh menggantikan hash sumber. Dokumen tetap MENUNGGU sampai diperiksa petugas.
+- Alur penyimpanan harus tahan gagal: identitas umat tidak boleh terlanjur dianggap selesai bila lampiran wajib gagal disimpan; bila penyimpanan lampiran opsional gagal, tampilkan status parsial yang jelas dan sediakan retry tanpa membuat duplikat umat.
+
+### Temuan audit yang relevan
+- Layar `src/ui/screens/Umat.tsx` saat ini menambah umat melalui formulir identitas saja; belum ada pemilihan/pemindaian dokumen pada alur umat baru.
+- Komponen `src/ui/components/KkScanEntry.tsx` menangani scan KK, bukan dokumen identitas pada alur pendaftaran umat baru.
+- `unggahLampiran` di `src/state/store.ts` saat ini menolak file lebih dari 2 MiB dan membatasi total payload lampiran lokal 2.5 MiB. Tidak ada kompresi gambar otomatis sebelum penyimpanan. `Lampiran` saat ini hanya memiliki satu `sha256` dan satu `ukuran`, sehingga metadata sumber dan turunan belum dapat dibedakan.
+- Karena itu fitur ini **belum diimplementasikan** dan menjadi acceptance gate P1/P2; jangan menyebut pendaftaran scan umat baru atau kompresi scan selesai sebelum UI, persistensi, audit metadata, dan regresinya lulus.
+
+### Koreksi hasil compression audit
+- Workflow `45004209354` gagal karena satu JPEG (`BERKAS UMAT KUB 1/Surat Baptis/IGNASIUS SUYATO-SURAT BAPTIS.jpg`) melampaui pixel limit Sharp yang dipasang script. Tiga profil tetap berhasil memproses 783 file lain: balanced 198.31 MiB, compact 156.78 MiB, compact-2000 126.17 MiB; angka ini **belum dapat diterima** karena satu file gagal diproses.
+- Audit script menemukan 784 JPEG/PNG dengan total 909,900,081 bytes (867.75 MiB), bukan hanya 450 record registry yang dihitung pada audit SQL sebelumnya. Ini adalah dua cakupan inventaris berbeda: 450 record registry versus 784 file gambar di folder repository. Sebelum kompresi massal, buat pemetaan path-to-registry dan tentukan cakupan yang memang akan diunggah; jangan menganggap angka 784 sama dengan jumlah dokumen registry.
+- Perbaiki pixel-limit handling secara aman, audit ulang semua file tanpa kegagalan, dan ukur ulang hanya cakupan yang disetujui. Belum ada file sumber berubah, belum ada turunan final, belum ada upload, dan bucket tetap tidak boleh diisi sebelum audit keterbacaan dan checksum selesai.
+- Quality CI run `45004376281` gagal pada step audit kompresi, sehingga build/lint/test tidak dijalankan pada commit tersebut. Wajib rerun full CI setelah audit diperbaiki.
