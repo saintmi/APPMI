@@ -18,17 +18,17 @@ describe('Umat scan evidence preview', () => {
           kategori: 'KTP',
           mimeType: 'image/jpeg',
           ukuran: 2048,
-          url: 'https://storage.example.test/private-signed-url',
+          url: '/api/source-documents?umatId=UM-001&fileId=DOC-1',
         }],
       }),
     } as Response)));
 
     render(<UmatScanEvidence idUmat="UM-001" />);
     expect(await screen.findByRole('img', { name: 'Pratinjau scan KTP-UMAT.jpg' })).toHaveAttribute(
-      'src', 'https://storage.example.test/private-signed-url',
+      'src', '/api/source-documents?umatId=UM-001&fileId=DOC-1',
     );
     expect(screen.getByRole('link', { name: 'Buka ukuran penuh' })).toHaveAttribute(
-      'href', 'https://storage.example.test/private-signed-url',
+      'href', '/api/source-documents?umatId=UM-001&fileId=DOC-1',
     );
     expect(screen.getByText(/Akses dicatat untuk audit/)).toBeInTheDocument();
   });
