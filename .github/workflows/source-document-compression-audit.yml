@@ -1,0 +1,30 @@
+name: APPMI source document compression budget audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - develop/production-readiness
+    paths:
+      - "scripts/audit-source-document-compression.js"
+      - ".github/workflows/source-document-compression-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  compression-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop/production-readiness
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Compare safe image compression profiles (no source writes, no Neon access)
+        run: node scripts/audit-source-document-compression.js
