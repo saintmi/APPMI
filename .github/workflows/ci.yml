@@ -32,6 +32,7 @@ jobs:
             tests/
             public/
             scripts/
+            docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB/
             package.json
             package-lock.json
             tsconfig.json
@@ -49,6 +50,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: Audit non-destructive source image compression profiles
+        run: node scripts/audit-source-document-compression.js
       - name: TypeScript and production build
         run: npm run build
       - name: ESLint
