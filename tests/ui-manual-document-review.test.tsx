@@ -85,6 +85,7 @@ describe('manual document review without OCR', () => {
       kategori_terbaca: null,
       status_pipeline: 'NEEDS_REVIEW',
       document_status: 'PENDING',
+      storage_verified: true,
       notes: null,
       fields: [],
       matches: [],
