@@ -1,97 +1,93 @@
-import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { createReadStream, existsSync } from 'node:fs';
+import path from 'node:path';
 import { sql, assertSchemaReady } from './_lib/db.js';
 import { verifyToken, getBearerToken } from './_lib/auth.js';
 import { setCors, handleOptions } from './_lib/cors.js';
 
-const s3 = new S3Client({
-  region: process.env.AWS_REGION || 'ap-southeast-1',
-  endpoint: process.env.AWS_ENDPOINT_URL_S3,
-  credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-  },
-  forcePathStyle: true,
-});
-
+const ROOT_PREFIX = 'docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB/';
 function json(res, status, body) { res.status(status).json(body); }
-function validId(value) {
-  return typeof value === 'string' && value.trim().length > 0 && value.length <= 160;
+function validId(value) { return typeof value === 'string' && value.trim().length > 0 && value.length <= 160; }
+
+async function findApprovedEvidence(idUmat, idPeristiwa, dokumenId = null) {
+  return sql`
+    SELECT DISTINCT d.id AS dokumen_id, d.source_path, d.kub,
+      d.kategori_folder, d.kategori_terbaca, d.mime_type,
+      d.file_size_bytes, ep.jenis_peristiwa, ep.tanggal AS tanggal_proposal,
+      p.id AS id_peristiwa
+    FROM dokumen_sumber d
+    JOIN dokumen_umat_match m
+      ON m.dokumen_id=d.id AND m.id_umat=${idUmat} AND m.status_review='APPROVED'
+    JOIN dokumen_peristiwa_proposal ep
+      ON ep.dokumen_id=d.id AND ep.id_umat=${idUmat} AND ep.status_review='APPROVED'
+    JOIN peristiwa p
+      ON p.id_umat=ep.id_umat
+      AND p.jenis=ep.jenis_peristiwa
+      AND (
+        ep.tanggal IS NULL
+        OR p.tanggal=to_char(ep.tanggal,'DD/MM/YYYY')
+        OR p.tanggal=ep.tanggal::text
+      )
+    WHERE p.id=${idPeristiwa}
+      AND (${dokumenId}::text IS NULL OR d.id=${dokumenId})
+    ORDER BY d.source_path
+  `;
+}
+
+function resolveSourcePath(sourcePath) {
+  if (typeof sourcePath !== 'string' || !sourcePath.startsWith(ROOT_PREFIX)) return null;
+  if (sourcePath.includes('\\') || sourcePath.split('/').some((part) => !part || part === '.' || part === '..')) return null;
+  const root = path.resolve(process.cwd(), 'docs', 'BERKAS UMAT MARIA IMMACULATA TIAP KUB');
+  const full = path.resolve(process.cwd(), sourcePath);
+  return full.startsWith(root + path.sep) ? full : null;
 }
 
 export default async function handler(req, res) {
   setCors(res, req);
   if (handleOptions(req, res)) return;
-  if (!['GET', 'POST'].includes(req.method)) return json(res, 405, { error: 'Method not allowed' });
-
+  if (req.method !== 'GET') return json(res, 405, { error: 'Method not allowed' });
   const token = getBearerToken(req);
   if (!token) return json(res, 401, { error: 'Belum login.' });
   let actor;
   try { actor = await verifyToken(token); } catch { return json(res, 401, { error: 'Token tidak valid.' }); }
-  if (actor.role !== 'admin') return json(res, 403, { error: 'Akses bukti dokumen memerlukan peran admin.' });
+  if (actor.role !== 'admin') return json(res, 403, { error: 'Akses dokumen sumber memerlukan peran admin.' });
+  try { await assertSchemaReady(); } catch { return json(res, 503, { error: 'Skema inti belum siap.' }); }
 
-  try { await assertSchemaReady(); } catch {
-    return json(res, 503, { error: 'Skema inti belum siap.' });
-  }
+  const idUmat = String(req.query?.umatId || '');
+  const idPeristiwa = String(req.query?.eventId || '');
+  if (!validId(idUmat) || !validId(idPeristiwa)) return json(res, 400, { error: 'umatId dan eventId wajib diisi.' });
 
   try {
-    if (req.method === 'POST') {
-      const { dokumenId, idUmat, idPeristiwa, storageObjectId } = req.body || {};
-      if (![dokumenId, idUmat, idPeristiwa, storageObjectId].every(validId)) {
-        return json(res, 400, { error: 'ID dokumen, Umat, peristiwa, dan objek penyimpanan wajib valid.' });
-      }
-      const rows = await sql`
-        INSERT INTO dokumen_bukti_link
-          (id, dokumen_id, id_umat, id_peristiwa, storage_object_id, linked_by)
-        SELECT
-          'DBL-' || md5(${dokumenId} || ':' || ${idUmat} || ':' || ${idPeristiwa} || ':' || ${storageObjectId}),
-          d.id, u.id, p.id, so.id, ${actor.username}
-        FROM dokumen_sumber d
-        JOIN umat u ON u.id = ${idUmat}
-        JOIN peristiwa p ON p.id = ${idPeristiwa} AND p.id_umat = u.id
-        JOIN storage_objects so ON so.id = ${storageObjectId}
-        WHERE d.id = ${dokumenId}
-          AND (
-            EXISTS (SELECT 1 FROM dokumen_umat_match m
-              WHERE m.dokumen_id=d.id AND m.id_umat=u.id AND m.status_review='APPROVED')
-            OR EXISTS (SELECT 1 FROM dokumen_peristiwa_proposal ep
-              WHERE ep.dokumen_id=d.id AND ep.id_umat=u.id AND ep.status_review='APPROVED')
-          )
-        ON CONFLICT (dokumen_id, id_umat, id_peristiwa, storage_object_id)
-        DO NOTHING
-        RETURNING id, dokumen_id, id_umat, id_peristiwa, storage_object_id, linked_by, linked_at
-      `;
-      if (!rows.length) return json(res, 409, { error: 'Relasi tidak valid. Pastikan dokumen memiliki pencocokan Umat yang disetujui dan peristiwa benar-benar milik Umat tersebut.' });
-      return json(res, 200, { item: rows[0] });
+    const dokumenId = typeof req.query?.fileId === 'string' ? req.query.fileId : null;
+    const rows = await findApprovedEvidence(idUmat, idPeristiwa, dokumenId);
+    if (dokumenId) {
+      if (!rows.length) return json(res, 404, { error: 'Dokumen tidak ditemukan atau belum disetujui untuk Umat dan peristiwa ini.' });
+      const filePath = resolveSourcePath(rows[0].source_path);
+      if (!filePath || !existsSync(filePath)) return json(res, 404, { error: 'File scan sumber tidak tersedia pada runtime aplikasi.' });
+      const mime = rows[0].mime_type || 'application/octet-stream';
+      const safeName = path.basename(filePath).replace(/[\r\n"]/g, '_');
+      res.setHeader('Content-Type', mime);
+      res.setHeader('Content-Disposition', `inline; filename="${safeName}"`);
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+      const stream = createReadStream(filePath);
+      stream.on('error', () => { if (!res.headersSent) json(res, 404, { error: 'File scan tidak dapat dibaca.' }); else res.destroy(); });
+      stream.pipe(res);
+      return;
     }
-
-    const idUmat = req.query?.umatId;
-    const idPeristiwa = req.query?.eventId;
-    if (!validId(idUmat) || !validId(idPeristiwa)) {
-      return json(res, 400, { error: 'umatId dan eventId wajib diisi.' });
-    }
-    const rows = await sql`
-      SELECT l.id AS link_id, d.id AS dokumen_id, d.source_path, d.kub,
-        d.kategori_folder, d.kategori_terbaca, d.mime_type, d.file_size_bytes,
-        so.bucket, so.object_key, so.file_name, so.content_type
-      FROM dokumen_bukti_link l
-      JOIN dokumen_sumber d ON d.id=l.dokumen_id
-      JOIN storage_objects so ON so.id=l.storage_object_id
-      JOIN peristiwa p ON p.id=l.id_peristiwa AND p.id_umat=l.id_umat
-      WHERE l.id_umat=${idUmat} AND l.id_peristiwa=${idPeristiwa}
-        AND l.status='APPROVED'
-      ORDER BY l.linked_at DESC
-    `;
-    const bucketFallback = process.env.AWS_BUCKET;
-    const items = await Promise.all(rows.map(async (row) => {
-      const bucket = row.bucket || bucketFallback;
-      if (!bucket || !row.object_key) return { ...row, previewUrl: null };
-      const previewUrl = await getSignedUrl(s3,
-        new GetObjectCommand({ Bucket: bucket, Key: row.object_key }), { expiresIn: 120 });
-      return { ...row, previewUrl };
-    }));
-    return json(res, 200, { items });
+    return json(res, 200, {
+      items: rows.map((row) => ({
+        dokumenId: row.dokumen_id,
+        namaFile: path.basename(row.source_path),
+        sourcePath: row.source_path,
+        kub: row.kub,
+        kategori: row.kategori_terbaca || row.kategori_folder,
+        mimeType: row.mime_type,
+        ukuran: Number(row.file_size_bytes) || null,
+        url: `/api/source-documents?umatId=${encodeURIComponent(idUmat)}&eventId=${encodeURIComponent(idPeristiwa)}&fileId=${encodeURIComponent(row.dokumen_id)}`,
+      })),
+    });
   } catch {
-    return json(res, 500, { error: 'Gagal memuat atau mengaitkan bukti dokumen.' });
+    return json(res, 500, { error: 'Gagal memuat dokumen sumber.' });
   }
 }
