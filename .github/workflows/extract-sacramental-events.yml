@@ -1,0 +1,49 @@
+name: APPMI sacramental event OCR reconciliation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - develop/production-readiness
+    paths:
+      - "scripts/extract-sacramental-events.js"
+      - ".github/workflows/extract-sacramental-events.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: appmi-development-storage
+    env:
+      DATABASE_URL: ${{ secrets.APPMI_DEV_DATABASE_URL || secrets.DATABASE_URL }}
+      MIGRATION_TARGET: development
+      EXPECTED_NEON_BRANCH_ID: br-billowing-cherry-a11u5dsk
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+        with:
+          ref: develop/production-readiness
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Extract sacramental OCR fields and event proposals for manual review
+        run: node scripts/extract-sacramental-events.js
+
+      - name: Upload sacramental reconciliation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: APPMI-Sacramental-Event-Reconciliation
+          path: sacramental-event-reconciliation-report.json
+          if-no-files-found: warn
+          retention-days: 30
