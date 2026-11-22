@@ -114,6 +114,21 @@ describe('API OCR review authorization and queue validation', () => {
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ canonicalChanged: true }));
   });
 
+  it('rejects review decisions when the source scan is not verified', async () => {
+    state.sql.mockRejectedValueOnce({
+      code: '55000',
+      message: 'OCR_REVIEW_SOURCE_NOT_VERIFIED',
+    });
+    const res = response();
+    await handler({
+      method: 'PATCH',
+      headers: { 'x-request-id': 'review-request-unverified-001' },
+      body: { type: 'DOCUMENT', id: 'DOC-UNVERIFIED', action: 'APPROVE' },
+    }, res);
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.body.error).toMatch(/checksum belum terverifikasi/i);
+  });
+
   it('returns latest raw OCR batch evidence to authenticated admins', async () => {
     state.sql.mockResolvedValueOnce([{ ready: true }]).mockResolvedValueOnce([{
       dokumen_id: 'DOC-OCR-1',
