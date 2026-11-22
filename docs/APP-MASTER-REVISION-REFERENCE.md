@@ -6,12 +6,28 @@
 - Tanggal: **21 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
-- Status: **Aktif — prioritas OCR/database/ekspor ditetapkan; implementasi dan acceptance masih berjalan**
+- Status: **Aktif — prioritas utama penyelesaian aplikasi P0–P6 agar petugas segera dapat bekerja; OCR adalah fitur tindak lanjut non-blocking**
 - Pemilik keputusan: pemilik aplikasi
 
 > **Instruksi wajib untuk setiap sesi kerja:** baca dokumen ini terlebih dahulu. Jangan meminta pengguna mengulang keputusan yang sudah tercatat di sini. Setiap fase penting yang selesai harus memperbarui dokumen ini (nomor versi, tanggal, perubahan, commit, hasil tes, bukti, dan sisa pekerjaan) sebelum berpindah ke fase berikutnya. Dokumen ini menggantikan dokumen spesifikasi revisi tambahan yang sebelumnya dibuat.
 
 ---
+
+
+
+## KEPUTUSAN FINAL PEMILIK — URUTAN OPERASIONAL APLIKASI (22 NOVEMBER 2026)
+
+**Keputusan ini mengikat dan mengesampingkan urutan fase, exit criteria, checklist, atau catatan terdahulu yang menempatkan penyelesaian OCR massal, kelengkapan hasil OCR, atau penutupan gap OCR sebagai prasyarat operasional aplikasi.**
+
+1. **Aplikasi harus diselesaikan terlebih dahulu agar petugas dapat segera bekerja.** Jangan menunggu OCR KUB 1–4 selesai, jangan menunggu seluruh dokumen diproses, dan jangan menjadikan gap/hasil OCR sebagai blocker P0–P6 atau final acceptance aplikasi.
+2. Pekerjaan utama adalah menyelesaikan seluruh blocker aplikasi P0–P6 non-deployment: fondasi dan database, model data/event, fungsi master, workflow administrasi dan review manual, UI seluruh role, ekspor 17 sheet, keamanan, backup/restore, integrasi, regression, E2E, dan kesiapan operasional.
+3. Petugas harus dapat melakukan audit manual melalui aplikasi, termasuk membuka dokumen sumber, memeriksa/mengubah data, menyetujui atau menolak, menangani konflik, dan melihat audit trail. Alur manual tidak boleh bergantung pada tersedianya hasil OCR.
+4. OCR, ingest massal KUB 1–4, ekstraksi arsip, pencocokan otomatis, dan penutupan gap OCR adalah **fitur/pekerjaan tindak lanjut**. Hasil yang tersedia dimasukkan ke antrean review aplikasi; petugas yang memeriksa dan memutuskan melalui aplikasi. Pekerjaan OCR boleh berjalan paralel bila tidak menghambat penyelesaian aplikasi.
+5. Kegagalan, keterlambatan, dokumen yang belum diproses, atau gap OCR tidak boleh menghentikan build, pengujian, UAT, atau acceptance aplikasi. Hanya kerusakan pada fungsi review manual/dokumen yang benar-benar diperlukan untuk operasional yang dapat menjadi blocker aplikasi.
+6. Aturan keselamatan data tetap berlaku: OCR hanya proposal; jangan overwrite nilai canonical yang sudah terisi; konflik harus ditandai; promosi data hanya melalui persetujuan petugas dan audit trail.
+7. P6 dalam lingkup sesi ini berarti kesiapan operasional, dokumentasi, dan serah terima pada branch pengembangan. Merge ke `main`, deployment, dan perubahan Production tetap dilarang tanpa persetujuan eksplisit.
+
+**Urutan kerja wajib:** (1) selesaikan aplikasi agar petugas dapat bekerja manual; (2) selesaikan ekspor 17 sheet dan seluruh fungsi operasional; (3) lakukan full regression, security, E2E, backup/restore dan final acceptance; (4) lanjutkan penyempurnaan OCR serta pengisian antrean tindak lanjut untuk diaudit petugas. OCR bukan gerbang untuk memulai pekerjaan petugas.
 
 ## 0. Aturan kendali dokumen
 
@@ -255,123 +271,149 @@ Snapshot ini adalah snapshot restorasi Neon, **bukan** dump database di GitHub. 
 
 ---
 
-## 6. Peta fase implementasi dan acceptance
+## 6. Peta fase implementasi dan acceptance — urutan kerja final
 
-| Fase | Ruang lingkup | Status awal |
+**Catatan pengendali:** urutan di bawah memprioritaskan kesiapan kerja petugas. OCR tidak menjadi dependency atau acceptance gate aplikasi. Status tiap fase harus diperbarui berdasarkan source, hasil tes, dan bukti aktual; jangan menganggap fase selesai hanya karena direncanakan.
+
+| Fase | Ruang lingkup | Status |
 |---|---|---|
-| P0 | Audit arsitektur aktif, schema workbook, kontrak ID/FK, baseline & backup | **Berjalan** — DB baseline dan branch isolasi tersedia; audit workbook biner, test runtime, serta verifikasi restore masih terbuka |
-| P1 | Model event typed per-sheet, relasi Umat/KK/pasangan, status admin dua lapis | Belum dimulai |
-| P2 | Registry dokumen, ingest batch KUB, OCR lokal, provenance, human review | Belum dimulai |
-| P3 | Ekspor seluruh sheet berbasis manifest OOXML, formula/rekap, kapasitas | Belum dimulai |
-| P4 | Integrasi UI, status toggle, alur dokumen, impor dan relasi | Belum dimulai |
-| P5 | E2E, regresi, keamanan, backup/restore, UAT dan final acceptance | Belum dimulai |
-| P6 | Rilis terkontrol, dokumentasi operasional, serah terima | Belum dimulai |
+| P0 | Stabilitas fondasi, arsitektur aktif, schema/ID/FK, migrasi, backup/restore | **Berjalan — perlu audit dan penutupan blocker** |
+| P1 | Model data master/event, relasi Umat/KK/pasangan, status administratif dan histori | **Berjalan — perlu audit implementasi aktual** |
+| P2 | Fitur operasional petugas: UI seluruh role, input/edit, review manual dokumen, approval, audit trail | **Prioritas utama — harus memungkinkan kerja manual tanpa OCR** |
+| P3 | Ekspor workbook seluruh 17 sheet, manifest OOXML, formula/rekap dan kapasitas | **Blocker operasional sampai lulus** |
+| P4 | Integrasi antarmodul, alur administrasi, pencarian, dashboard, impor/ekspor | **Blocker operasional sampai lulus** |
+| P5 | Regression, security, concurrency, E2E, backup/restore dan UAT | **Acceptance wajib aplikasi** |
+| P6 | Kesiapan operasional, dokumentasi, release candidate dan serah terima di branch pengembangan | **Tanpa merge/deployment/Production** |
+| Tindak lanjut OCR | Ingest KUB 1–4, ekstraksi visual, pencocokan, proposal, antrean dan audit OCR oleh petugas | **Non-blocking; dapat berjalan paralel/setelah aplikasi siap** |
 
-### P0 — Kontrak dan baseline
+### P0 — Fondasi dan kontrak data
 - Petakan jalur data aktif, penyimpanan, API, Neon/Vercel, dan offline persistence berdasarkan source/config aktual.
+- Audit schema, stable ID, foreign key, indeks, constraint, dan migrasi.
 - Hasilkan manifest workbook authoritative: 17 sheet, header, tabel, formula, validation, named ranges, drawing/chart, hidden sheet, print areas, kapasitas dan relasi.
-- Cocokkan template runtime dengan hash sumber.
-- Tetapkan stable ID dan audit seluruh FK.
-- Buat backup yang dapat dipulihkan dan uji restore di lingkungan non-production.
-- Tetapkan aturan bahwa data DB existing menang atas hasil OCR/workbook.
+- Verifikasi branch Development yang ditetapkan dan guarded migration runner.
+- Buat/validasi backup dan uji restore di lingkungan non-production.
+- Tegakkan DB-wins: workbook/OCR tidak menimpa data canonical yang telah terisi.
 
-**Exit criteria P0:** manifest lengkap; arsitektur data aktif terdokumentasi; backup terverifikasi; ID/FK baseline terukur; tidak ada asumsi koordinat workbook.
+**Exit criteria P0:** arsitektur dan kontrak data terdokumentasi; migrasi aman; ID/FK baseline terukur; backup/restore terbukti; tidak ada asumsi koordinat workbook. P0 tidak mensyaratkan OCR massal.
 
-### P1 — Model event dan status
-- Definisikan model typed untuk tiap sheet event.
-- Wajibkan FK Umat/KK yang sesuai; perkawinan dapat mengaitkan kedua pasangan.
-- Pisahkan status peristiwa dan administratif.
-- Tambahkan toggle admin dengan alasan, tanggal efektif, audit, undo/reaktivasi.
-- Uji bahwa perubahan status tidak menghapus histori atau bukti.
+### P1 — Model data master, event dan status
+- Definisikan model typed untuk setiap jenis event yang dibutuhkan sheet.
+- Validasi FK Umat/KK; perkawinan mengaitkan kedua pasangan.
+- Pisahkan status peristiwa dan status administratif.
+- Status admin menyimpan alasan, tanggal efektif, aktor, nilai sebelumnya, dan histori.
+- Uji perubahan status, undo/reaktivasi, histori, serta sinkronisasi ke tampilan dan ekspor.
 
-**Exit criteria P1:** schema/migrasi aman; validasi FK; seluruh tipe event termodelkan; tes status/reaktivasi lulus.
+**Exit criteria P1:** schema/migrasi aman; tipe event dan relasi tervalidasi; tes status/reaktivasi lulus; data historis tidak hilang.
 
-### P2 — Registry dokumen dan OCR
-- Tambahkan registry dokumen dan relasi.
-- Ingest folder KUB 1–4 dan kategori yang tersedia; dukung arsip terkompres melalui alur ekstraksi lokal yang aman.
-- Adapter OCR modular per kategori.
-- UI pratinjau, koreksi, Terima/Tolak, pencocokan Umat dan antrean konflik.
-- Terapkan kebijakan DB-wins: hanya field kosong boleh diisi setelah review; konflik tidak overwrite.
-- File asli dan riwayat review harus tetap tersedia.
+### P2 — Workflow operasional petugas dan audit manual
+- Selesaikan UI dan hak akses seluruh role.
+- Pastikan petugas dapat melihat, mencari, membuat, mengedit, memeriksa, dan menyimpan data master serta event.
+- Sediakan workflow review dokumen manual: membuka dokumen sumber, menghubungkan ke Umat, mengoreksi metadata, menyetujui/menolak, menandai konflik, dan melihat riwayat.
+- Review manual harus berfungsi walaupun OCR kosong, gagal, belum diproses, atau antreannya belum lengkap.
+- Penanda data tidak lengkap tidak boleh menghalangi penyimpanan yang sah.
+- Pastikan mutasi penting tercatat di audit trail.
 
-**Exit criteria P2:** scan sintetis tiap kategori diuji; tidak ada overwrite otomatis; provenance lengkap; konflik dan duplicate review bekerja.
+**Exit criteria P2:** petugas dapat menjalankan alur kerja manual dari awal hingga akhir dengan fixture/data uji yang disetujui, tanpa ketergantungan OCR.
 
 ### P3 — Ekspor workbook penuh
 - Gunakan manifest workbook, bukan koordinat tebakan.
-- Isi seluruh sheet relevan dari data canonical.
-- Pertahankan formula dan elemen workbook.
-- Validasi ID/FK dan relasi pasangan.
-- Recalculate workbook dengan Excel/LibreOffice dan bandingkan dengan engine.
-- Uji batas kapasitas dan jangan pernah truncate.
+- Isi seluruh 17 sheet sesuai template dan data canonical.
+- Pastikan seluruh jenis event, relasi Umat/KK/pasangan, rekap, dan dashboard terpetakan.
+- Pertahankan formula, tabel, dropdown, named ranges, drawing/chart, hidden LIST, dan print setup.
+- Recalculate workbook dengan Excel/LibreOffice dan bandingkan hasilnya dengan engine.
+- Uji batas kapasitas; jangan pernah truncate data.
+- Sediakan pesan kesalahan yang jelas bila ekspor tidak valid.
 
-**Exit criteria P3:** seluruh sheet terpetakan; data event masuk; zero orphan FK tersembunyi; workbook terbuka tanpa repair; formula/rekap sesuai.
+**Exit criteria P3:** 17 sheet lolos pemeriksaan struktur dan isi; workbook terbuka tanpa repair; formula/rekap sesuai; tidak ada orphan atau pemotongan data tersembunyi.
 
-### P4 — Integrasi UI dan alur pengguna
-- Integrasikan data master, event, registry dokumen, OCR review, status admin, impor/ekspor.
-- Pastikan daftar Umat/Kartu Umat menampilkan status dan bukti yang tepat.
-- Pastikan penanda tidak memblokir simpan.
-- Pastikan aksesibilitas dan responsif dasar.
+### P4 — Integrasi dan kesiapan alur pengguna
+- Integrasikan data master, event, KK, dokumen, review manual, status administratif, dashboard, pencarian, impor, dan ekspor.
+- Uji seluruh alur lintas modul dan role.
+- Pastikan data yang disimpan tampil kembali secara konsisten setelah reload.
+- Pastikan aksesibilitas, responsif dasar, error handling, dan empty state.
+- Pastikan antrean OCR, bila tersedia, hanya menambah tindak lanjut dan tidak menghalangi alur manual.
 
-**Exit criteria P4:** alur utama petugas dapat dijalankan end-to-end dengan fixture sintetis dan data uji yang disetujui.
+**Exit criteria P4:** seluruh alur operasional inti petugas terintegrasi dan dapat dijalankan end-to-end tanpa OCR.
 
-### P5 — Pengujian dan final acceptance
-- Unit, integration, migration, API, UI, E2E dan regression tests.
-- Backup/restore penuh termasuk registry dokumen dan metadata.
-- Uji konflik data DB vs scan dan bukti bahwa DB tidak tertimpa.
-- Uji ekspor seluruh sheet, relasi, formula, kapasitas dan cetak.
-- Security review: autentikasi, otorisasi, secret handling, data exposure, logging, CORS, concurrency, audit.
-- UAT oleh pemilik aplikasi; daftar temuan ditutup atau disetujui sebagai known limitations.
+### P5 — Full regression, security, backup/restore dan UAT
+- Jalankan unit, integration, migration, API, UI, E2E dan regression.
+- Uji role/authorization, session/CSRF, secret handling, data exposure, CORS, logging, concurrency, idempotency, dan audit immutability.
+- Uji konflik DB vs dokumen/OCR dan bukti bahwa data canonical tidak tertimpa.
+- Uji ekspor seluruh 17 sheet, formula, relasi, kapasitas, dan cetak.
+- Uji backup/restore database dan metadata/dokumen di Development/non-production.
+- Jalankan UAT alur manual petugas.
+- Jalankan CI sampai selesai pada satu HEAD final; run yang dibatalkan bukan PASS atau FAIL.
+- Perbaiki temuan regresi dan ulangi tes yang terdampak.
 
-**Exit criteria P5:** seluruh tes wajib lulus; tidak ada blocker/critical terbuka; hasil UAT disetujui; rollback tersedia.
+**Exit criteria P5:** seluruh tes wajib pada scope aplikasi lulus; tidak ada blocker kritis/tinggi operasional; backup/restore terbukti; alur manual lulus UAT. OCR massal dan penutupan gap OCR bukan exit criteria P5.
 
-### P6 — Rilis dan serah terima
-- Buat release candidate dari branch pengembangan.
-- Review diff dan commit; merge/deploy hanya setelah persetujuan eksplisit.
-- Terapkan migrasi Production hanya setelah backup/restore dan rencana rollback diverifikasi.
-- Verifikasi health check, login, data read/write sesuai izin, ekspor, backup dan log.
-- Perbarui dokumen ini ke status Final dan catat commit/tag/deployment/acceptance.
+### P6 — Kesiapan operasional dan serah terima
+- Buat release candidate pada branch pengembangan.
+- Review diff, commit, migrasi, konfigurasi, dan dokumentasi.
+- Siapkan panduan operasional petugas dan admin.
+- Catat keterbatasan yang benar-benar tersisa secara eksplisit.
+- Verifikasi health check, login, read/write sesuai izin, workflow manual, ekspor, backup, dan log.
+- Merge/deploy/Production tetap menunggu otorisasi eksplisit; tidak dilakukan dalam rencana ini.
+
+**Exit criteria P6:** aplikasi siap dipakai petugas pada lingkungan yang disetujui, dokumentasi dan prosedur pemulihan tersedia, dan seluruh acceptance aplikasi didukung bukti. Tidak mensyaratkan OCR KUB 1–4 selesai.
+
+### Tindak lanjut OCR — non-blocking
+- Teruskan inventaris dan ingest dokumen KUB 1–4 serta ekstraksi arsip.
+- Masukkan hasil OCR, kandidat match, dan proposal event ke antrean review di aplikasi.
+- Tampilkan file sumber, hasil ekstraksi, provenance, dan confidence bila tersedia.
+- Petugas memeriksa, memperbaiki, mengaitkan, menyetujui, menolak, atau menandai konflik melalui aplikasi.
+- Hasil OCR yang belum ditinjau tetap non-canonical. Jangan overwrite data yang sudah terisi; konflik menjadi NEEDS_CONFIRMATION.
+- Catat progres, coverage, dan gap OCR sebagai laporan tindak lanjut terpisah, bukan blocker aplikasi.
 
 ---
 
 ## 7. Acceptance checklist final
 
-### Integritas data
+### A. Kesiapan kerja petugas — wajib untuk final acceptance aplikasi
+- [ ] Petugas dapat login dan hanya mengakses fungsi sesuai role.
+- [ ] Petugas dapat mencari, melihat, membuat, mengedit, dan menyimpan data Umat/KK/event.
+- [ ] Petugas dapat membuka dan memeriksa dokumen sumber secara manual.
+- [ ] Petugas dapat mengoreksi, menyetujui, menolak, mengaitkan, dan menandai konflik melalui aplikasi.
+- [ ] Alur manual tetap berjalan ketika OCR belum tersedia atau gagal.
+- [ ] Audit trail mencatat aktor, waktu, perubahan, dan keputusan.
+- [ ] Status aktif/nonaktif dan reaktivasi mempertahankan histori.
+- [ ] Data tersimpan tetap konsisten setelah reload dan antar-modul.
+
+### B. Integritas data dan keamanan — wajib untuk final acceptance aplikasi
 - [ ] Database existing tidak tertimpa oleh workbook atau OCR.
-- [ ] Field kosong hanya diisi dari bukti yang jelas dan disetujui.
+- [ ] Field kosong hanya diisi berdasarkan bukti dan keputusan petugas.
 - [ ] Konflik nilai masuk antrean Perlu konfirmasi.
-- [ ] ID Umat/KK stabil dan unik.
-- [ ] Tidak ada FK yatim tersembunyi.
+- [ ] ID Umat/KK stabil dan unik; tidak ada FK yatim tersembunyi.
 - [ ] Histori event/dokumen tidak hilang karena deaktivasi.
+- [ ] Hak akses, autentikasi, session, CSRF, dan secret handling lulus pemeriksaan.
+- [ ] Audit trail immutable dan mutasi sensitif atomik/idempotent.
 
-### Dokumen/OCR
-- [ ] Dokumen asli dapat diakses dan tidak hilang ketika OCR ditolak.
-- [ ] Provenance dan audit perubahan lengkap.
-- [ ] Matching ambigu membutuhkan konfirmasi manusia.
-- [ ] Tidak ada fakta sakramental otomatis tanpa verifikasi.
-- [ ] Data pribadi tidak tercetak di log/fixture/commit publik.
-
-### Status
-- [ ] Status event dan status administratif ditampilkan terpisah.
-- [ ] Toggle Aktif/Nonaktif mencatat alasan, waktu, aktor, dan riwayat.
-- [ ] Reaktivasi berfungsi tanpa menghapus histori.
-- [ ] Rekap mengikuti aturan status yang disetujui.
-
-### Excel
+### C. Excel dan ekspor — wajib untuk final acceptance aplikasi
 - [ ] Semua 17 sheet tercakup dalam manifest.
-- [ ] Seluruh tipe event terpetakan.
-- [ ] Seluruh relasi dan FK konsisten.
+- [ ] Seluruh tipe event, relasi dan FK konsisten.
 - [ ] Tidak ada pemotongan data.
 - [ ] Formula, tabel, dropdown, drawing, chart, hidden LIST dan print setup dipertahankan.
 - [ ] Workbook recalculated dan cocok dengan rekap aplikasi.
 - [ ] Workbook terbuka di Excel tanpa repair warning.
 
-### Operasional dan rilis
-- [ ] Backup database dan dokumen dapat dipulihkan; prosedur restore diuji.
-- [ ] Secret dan data pribadi tidak bocor.
-- [ ] Semua tes wajib lulus.
-- [ ] UAT pemilik disetujui.
+### D. Regression, backup dan operasional — wajib untuk final acceptance aplikasi
+- [ ] Seluruh tes wajib lulus pada HEAD final.
+- [ ] CI selesai sukses pada SHA yang sama dengan acceptance.
+- [ ] E2E alur manual petugas lulus.
+- [ ] Backup database dan metadata/dokumen dapat dipulihkan; restore diuji.
+- [ ] Tidak ada blocker kritis/tinggi yang menghalangi operasional.
+- [ ] UAT workflow manual diselesaikan.
+- [ ] Dokumentasi operasional, known limitations, dan prosedur pemulihan tersedia.
 - [ ] Production hanya berubah setelah otorisasi eksplisit.
-- [ ] Release tag, commit, deployment dan rollback tercatat.
+
+### E. OCR — acceptance fitur terpisah, bukan blocker aplikasi
+- [ ] Dokumen sumber terdaftar dan dapat dibuka.
+- [ ] Hasil OCR/proposal menyimpan provenance dan confidence bila tersedia.
+- [ ] Matching ambigu membutuhkan konfirmasi manusia.
+- [ ] Tidak ada promosi canonical otomatis yang melanggar DB-wins.
+- [ ] Petugas dapat meninjau dan memutuskan proposal OCR melalui aplikasi.
+- [ ] Coverage dan gap KUB 1–4 dilaporkan sebagai tindak lanjut.
+- **Status OCR tidak mempengaruhi kelulusan acceptance aplikasi selama workflow manual dan review dokumen tetap berfungsi.**
 
 ---
 
@@ -1278,3 +1320,14 @@ Pengujian langsung pada Neon Development menggunakan fixture sintetis di dalam b
 - Backtest sebelumnya untuk promosi FIELD, replay, konflik canonical, immutable audit, pasangan perkawinan, dan pencegahan duplikat tetap berlaku. Uji langsung tambahan khusus interleaving paralel belum berhasil dijalankan; karena itu klaim concurrency di sini didasarkan pada kontrol lock + recheck yang telah diimplementasikan, bukan load-test paralel.
 - Tes parser migrasi ditambah untuk file 0009, 0010, dan 0011 agar function body PL/pgSQL tidak terpecah saat runner memproses migrasi.
 - CI terbaru pada commit `99b247c1a3864b0cb4533e03179ed3a2a5b3ed95`, run `44966856957`, menunggu hasil final.
+
+## Catatan revisi 1.17.0 — 22 November 2026 (keputusan final: aplikasi dahulu, OCR tindak lanjut)
+
+- Atas instruksi eksplisit pemilik aplikasi, urutan kerja dibalik dari prioritas OCR menjadi prioritas penyelesaian aplikasi P0–P6 non-deployment agar petugas dapat segera bekerja.
+- OCR massal KUB 1–4, ekstraksi arsip, kelengkapan hasil OCR, rekonsiliasi OCR, dan penutupan gap OCR **bukan blocker aplikasi dan bukan acceptance gate aplikasi**.
+- Workflow audit manual melalui aplikasi wajib berfungsi tanpa bergantung pada hasil OCR. Petugas dapat membuka dokumen sumber, memeriksa/mengoreksi data, mengaitkan identitas, menyetujui/menolak, menandai konflik, dan melihat audit trail.
+- Hasil OCR yang tersedia/menyusul menjadi item antrean tindak lanjut. Petugas melakukan audit dan keputusan melalui aplikasi. OCR boleh berjalan paralel hanya bila tidak menghambat penyelesaian aplikasi.
+- Urutan utama: fondasi dan model data; workflow manual dan seluruh role; ekspor 17 sheet; integrasi; regression/security/E2E; backup/restore; UAT dan kesiapan operasional. P6 dibatasi pada release candidate/serah terima di branch pengembangan; tidak ada merge, deployment, atau perubahan Production.
+- Aturan DB-wins, non-overwrite, NEEDS_CONFIRMATION, persetujuan manusia, dan audit trail tetap mengikat.
+- Dokumen ini menjadi acuan utama yang mengesampingkan catatan sebelumnya yang menempatkan OCR massal sebagai prasyarat operasional.
+- Implementasi dan acceptance fase tetap **belum dinyatakan selesai** hanya karena rencana ini diperbarui; setiap hasil harus dibuktikan pada commit dan tes aktual.
