@@ -21,7 +21,7 @@ describe('database schema readiness gate', () => {
     for (const call of db.sql.mock.calls) {
       const query = call[0].join('');
       expect(query).not.toMatch(/\b(?:CREATE|ALTER|DROP|TRUNCATE|INSERT|UPDATE|DELETE)\b/i);
-      expect(query).toMatch(/information_schema|to_regclass/i);
+      expect(query).toMatch(/information_schema|to_regclass|to_regprocedure/i);
     }
   });
 
