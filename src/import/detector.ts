@@ -42,6 +42,14 @@ const SINONIM: Record<string, string[]> = {
   namaKepalaKeluarga: ['nama kepala keluarga', 'kepala keluarga', 'nama kk'],
 };
 
+function kunciKolomTerurut(baris: { sel: Record<string, string | null> }[]): string[] {
+  // XLSX parsers may omit empty cells. Build the column index from the union
+  // of every row, not only the first data row, or sparse rows shift mappings.
+  return [...new Set(baris.flatMap((b) => Object.keys(b.sel)))].sort((a, b) =>
+    a.localeCompare(b),
+  );
+}
+
 function normalisasiTeks(t: string): string {
   return t
     .toLowerCase()
@@ -189,7 +197,7 @@ export function konversiBarisKeUmat(
   let idCounter = idMulai;
 
   // Bangun map kunci header (mis. 'A', 'B') → target model
-  const kunciTerurut = Object.keys(baris[0]?.sel ?? {}).sort((a, b) => a.localeCompare(b));
+  const kunciTerurut = kunciKolomTerurut(baris);
   const kunciKeTarget = new Map<string, string>();
   for (const p of pemetaan) {
     const kunci = kunciTerurut[p.index];
@@ -267,7 +275,7 @@ export async function deteksiKolomDenganLLM(
   const contohPerKolom = new Map<string, string[]>();
   const barisData = sheet.baris.slice(dasar.barisHeader);
   for (const p of ambigu) {
-    const kunci = Object.keys(barisData[0]?.sel ?? {}).sort((a, b) => a.localeCompare(b))[p.index];
+    const kunci = kunciKolomTerurut(barisData)[p.index];
     if (kunci) {
       contohPerKolom.set(p.header, barisData.map((b) => b.sel[kunci] ?? '').filter((v) => v).slice(0, 5));
     }
@@ -353,7 +361,7 @@ export function konversiBarisKePeristiwa(
   const peringatan: string[] = [];
   let idCounter = idMulai;
 
-  const kunciTerurut = Object.keys(baris[0]?.sel ?? {}).sort((a, b) => a.localeCompare(b));
+  const kunciTerurut = kunciKolomTerurut(baris);
   const kunciKeTarget = new Map<string, string>();
   for (const p of pemetaan) {
     const kunci = kunciTerurut[p.index];
@@ -405,7 +413,7 @@ export function konversiBarisKeKk(
   const peringatan: string[] = [];
   let idCounter = idMulai;
 
-  const kunciTerurut = Object.keys(baris[0]?.sel ?? {}).sort((a, b) => a.localeCompare(b));
+  const kunciTerurut = kunciKolomTerurut(baris);
   const kunciKeTarget = new Map<string, string>();
   for (const p of pemetaan) {
     const kunci = kunciTerurut[p.index];
