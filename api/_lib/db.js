@@ -12,7 +12,7 @@ export async function assertSchemaReady() {
   const [tables, columns, routines] = await Promise.all([
     sql`SELECT required.name
       FROM (VALUES
-        ('settings'), ('kk'), ('umat'), ('peristiwa'), ('riwayat_pindah_alamat'),
+        ('settings'), ('kk'), ('umat'), ('peristiwa'), ('umat_status_administratif'), ('umat_status_administratif_history'), ('riwayat_pindah_alamat'),
         ('audit_log'), ('penanda'), ('keputusan_duplikat'), ('lampiran'),
         ('dokumen_sumber'), ('dokumen_ocr_field'), ('dokumen_umat_match'), ('dokumen_peristiwa_proposal'), ('dokumen_review_audit'), ('dokumen_review_requests'), ('source_document_access_audit'), ('storage_objects'),
         ('app_meta'), ('emergency_backups'), ('app_users'), ('user_sessions'), ('auth_login_attempts'), ('schema_migrations')
