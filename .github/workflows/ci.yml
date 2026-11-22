@@ -80,6 +80,9 @@ jobs:
               }));
             }
           ' "$RUNNER_TEMP/npm-audit.json"
+      - name: Generate representative 17-sheet export workbook
+        run: npm run export:smoke
+
       - name: Generate workbook manifest evidence
         run: node scripts/audit-template.mjs public/template/Form_Statistik_Umat.xlsx --expected-sheets=17 --out="$RUNNER_TEMP/appmi-workbook-manifest.json"
       - name: Upload workbook manifest evidence
@@ -89,6 +92,7 @@ jobs:
           path: |
             ${{ runner.temp }}/appmi-workbook-manifest.json
             public/template/Form_Statistik_Umat.xlsx
+            dist/APPMI-workbook-smoke.xlsx
           if-no-files-found: error
       - name: Unit and regression tests
         run: npm test -- --reporter=verbose
