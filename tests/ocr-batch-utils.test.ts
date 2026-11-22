@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildSourceDocumentId,
   classifyOcrQuality,
+  normalizeOcrConfidence,
   parseOcrManifest,
   safeOcrOutputName,
 } from '../scripts/ocr-batch-utils.js';
@@ -40,5 +41,9 @@ describe('OCR batch utilities', () => {
     expect(classifyOcrQuality('recognized text', 60)).toBe('OCR_DONE');
     expect(classifyOcrQuality('recognized text', 59.99)).toBe('LOW_QUALITY');
     expect(classifyOcrQuality('   ', 99)).toBe('LOW_QUALITY');
+    expect(normalizeOcrConfidence('   ', 99)).toBe(0);
+    expect(normalizeOcrConfidence('', 87)).toBe(0);
+    expect(normalizeOcrConfidence('text', 87)).toBe(87);
+    expect(normalizeOcrConfidence('text', 101)).toBe(0);
   });
 });
