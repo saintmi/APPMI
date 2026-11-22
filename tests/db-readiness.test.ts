@@ -43,6 +43,12 @@ describe('database schema readiness gate', () => {
     await expect(assertSchemaReady()).rejects.toThrow(/peristiwa_ocr_identity_unique/);
   });
 
+  it('fails closed when the OCR queue cursor index is missing alone', async () => {
+    db.sql.mockResolvedValueOnce([]).mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ name: 'dokumen_sumber_review_cursor_idx' }]);
+    await expect(assertSchemaReady()).rejects.toThrow(/dokumen_sumber_review_cursor_idx/);
+  });
+
   it('fails closed with the exact missing schema components', async () => {
     db.sql.mockResolvedValueOnce([{ name: 'auth_login_attempts' }])
       .mockResolvedValueOnce([{ table_name: 'settings', column_name: 'tema' }])

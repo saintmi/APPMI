@@ -84,6 +84,14 @@ FOR EACH ROW EXECUTE FUNCTION audit_guard();`;
     expect(statements[1]).toContain('GREATEST(id_umat');
   });
 
+  it('parses the OCR queue cursor index migration', () => {
+    const source = readFileSync('db/migrations/0017_ocr_review_queue_cursor.sql', 'utf8');
+    const statements = splitSqlStatements(source);
+    expect(statements).toHaveLength(1);
+    expect(statements[0]).toContain('dokumen_sumber_review_cursor_idx');
+    expect(statements[0]).toContain('created_at DESC, id DESC');
+  });
+
   it('rejects unterminated quoted migration bodies', () => {
     expect(() => splitSqlStatements('CREATE FUNCTION x() RETURNS void AS $$ BEGIN;')).toThrow(/tidak tertutup/);
   });

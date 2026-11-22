@@ -75,6 +75,10 @@ export async function assertSchemaReady() {
         ('peristiwa_ocr_identity_unique', NOT EXISTS (
           SELECT 1 FROM pg_indexes WHERE schemaname='public'
             AND indexname='peristiwa_ocr_identity_unique'
+        )),
+        ('dokumen_sumber_review_cursor_idx', NOT EXISTS (
+          SELECT 1 FROM pg_indexes WHERE schemaname='public'
+            AND indexname='dokumen_sumber_review_cursor_idx'
         ))
       ) AS required(name, missing)
       WHERE required.missing`,

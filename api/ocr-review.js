@@ -35,7 +35,7 @@ export default async function handler(req, res) {
       const status = String(req.query?.status || 'OPEN').toUpperCase();
       if (!['OPEN', 'ALL', ...STATUSES].includes(status)) return json(res, 400, { error: 'Filter status tidak valid.' });
       const limitParam = req.query?.limit;
-      if (limitParam !== undefined && (typeof limitParam !== 'string' || !/^\\d+$/.test(limitParam))) {
+      if (limitParam !== undefined && (typeof limitParam !== 'string' || !/^\d+$/.test(limitParam))) {
         return json(res, 400, { error: 'Batas halaman tidak valid.' });
       }
       const limit = limitParam === undefined ? 100 : Number(limitParam);
