@@ -4,7 +4,8 @@ import { neon } from '@neondatabase/serverless';
 import { createHash } from 'node:crypto';
 import { splitSqlStatements } from './sql-splitter.js';
 
-const expectedBranch = 'br-billowing-cherry-a11u5dsk';\nconst required = ['DATABASE_URL', 'MIGRATION_TARGET', 'EXPECTED_NEON_BRANCH_ID'];
+const expectedBranch = 'br-billowing-cherry-a11u5dsk';
+const required = ['DATABASE_URL', 'MIGRATION_TARGET', 'EXPECTED_NEON_BRANCH_ID'];
 for (const name of required) {
   if (!process.env[name]) throw new Error(`Variabel ${name} wajib diisi.`);
 }
