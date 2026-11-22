@@ -63,6 +63,10 @@ export async function assertSchemaReady() {
         ('source_document_access_audit_no_truncate', NOT EXISTS (
           SELECT 1 FROM pg_trigger WHERE tgname='source_document_access_audit_no_truncate'
             AND tgrelid='public.source_document_access_audit'::regclass AND NOT tgisinternal
+        )),
+        ('source_document_access_audit_context_check', NOT EXISTS (
+          SELECT 1 FROM pg_constraint WHERE conrelid='public.source_document_access_audit'::regclass
+            AND conname='source_document_access_audit_context_check'
         ))
       ) AS required(name, missing)
       WHERE required.missing`,

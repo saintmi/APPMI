@@ -31,6 +31,12 @@ describe('database schema readiness gate', () => {
     await expect(assertSchemaReady()).rejects.toThrow(/source_document_access_audit_no_update_delete/);
   });
 
+  it('fails closed when the access-context constraint is missing alone', async () => {
+    db.sql.mockResolvedValueOnce([]).mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ name: 'source_document_access_audit_context_check' }]);
+    await expect(assertSchemaReady()).rejects.toThrow(/source_document_access_audit_context_check/);
+  });
+
   it('fails closed with the exact missing schema components', async () => {
     db.sql.mockResolvedValueOnce([{ name: 'auth_login_attempts' }])
       .mockResolvedValueOnce([{ table_name: 'settings', column_name: 'tema' }])
