@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.17.16**
+- Versi dokumen: **1.17.17**
 - Tanggal: **22 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -1926,3 +1926,35 @@ CI GitHub Actions run `44995626534` — **success**:
 4. Implementasikan status administratif dan histori secara terpisah dari status peristiwa dengan migrasi serta regression.
 5. Lakukan smoke login, role, review manual tanpa OCR, preview/download dokumen nyata, backup/restore terbaru, dan UAT setelah Preview runtime dapat diuji.
 6. Jalankan full CI pada satu SHA final setelah perubahan kode; tidak ada merge/deployment/Production tanpa otorisasi eksplisit.
+
+
+## Addendum 1.17.17 — 23 November 2026 — P1 status administratif dan P2 kompresi scan umat baru
+
+### P1 — status administratif terpisah dari status peristiwa
+
+- Migration `0022_umat_administrative_status.sql` diterapkan pada Neon Development `br-billowing-cherry-a11u5dsk`; checksum SHA-256 tercatat di ledger.
+- Tabel `umat_status_administratif` menyimpan status AKTIF/NONAKTIF, kategori alasan, alasan, tanggal efektif, aktor, dan waktu perubahan. Tabel `umat_status_administratif_history` menyimpan before/after, aktor, request ID idempotensi, dan aksi SET/CHANGE.
+- Trigger menolak UPDATE/DELETE pada riwayat. Fungsi database `apply_umat_admin_status` mengunci baris Umat, menerapkan perubahan secara atomik, dan menolak pemakaian ulang request ID dengan payload berbeda.
+- API `/api/umat-status` membatasi akses ke admin; GET menampilkan status dan histori, PATCH memanggil fungsi transaksi.
+- Detail Umat kini menampilkan status hasil peristiwa dan status administratif sebagai dua hal terpisah. Tidak ada status administratif yang dipraisi atau diterapkan massal pada 314 Umat; tabel status administratif saat penerapan tetap kosong.
+- Uji fungsi database dilakukan dengan probe di dalam subtransaksi yang di-rollback: SET, idempotent retry, dan penolakan mutasi histori berhasil; setelah rollback tidak ada baris probe tersisa.
+- P1 belum final accepted: pengaruh status administratif terhadap status efektif/rekap/export, aturan transisi, serta UAT perubahan dan reaktivasi masih perlu diselesaikan.
+
+### P2 — scan umat baru dan kompresi lampiran
+
+- Helper `src/utils/attachment-compression.ts` menerima gambar hingga 100 MB dan menghasilkan turunan JPEG maksimal 2 MB melalui profil resolusi/kualitas bertahap. PDF tidak diubah dan tetap dibatasi 2 MB; tidak ada pemalsuan ekstensi atau konversi PDF ke gambar.
+- Metadata sumber dan turunan dipisahkan: nama/MIME/ukuran/SHA-256 sumber serta nama/MIME/ukuran/SHA-256 turunan, profil kompresi, dan waktu kompresi.
+- Migration `0023_attachment_compression_provenance.sql` diterapkan pada Neon Development dan checksum SHA-256 dicatat di ledger.
+- Store lampiran menggunakan hasil turunan, tetap berstatus MENUNGGU, menghitung hash sumber dan turunan, serta mempertahankan batas total payload lokal 2,5 MiB.
+- Form Tambah Umat Baru menerima scan opsional (KTP/KK/sertifikat), menyimpan identitas dan metadata/lampiran dalam satu snapshot, dan tidak mewajibkan OCR. Komponen scan KK juga menerima gambar sumber lebih besar; PDF tetap dibatasi 2 MB.
+- Belum ada binary lampiran yang diunggah ke object storage dalam perubahan ini. Penyimpanan lokal/metadata bukan pengganti upload dan verifikasi object storage; preview/download lintas perangkat tetap menunggu jalur storage Development yang tervalidasi.
+- Hasil kompresi masih berstatus MENUNGGU dan wajib diperiksa petugas agar teks identitas, nomor, foto, tanda tangan, dan cap tetap terbaca. Jika profil aman tidak mencapai 2 MB, sistem menolak hasil dan meminta scan ulang.
+
+### Bukti, keselamatan, dan sisa pekerjaan
+
+- Commit implementasi status administratif: `674d1894867c0ca8eea8f836a9a122e04928c0bb` dan `30a20b9557f93d89ef7db97c44ea18ec742f80cd`.
+- Commit kompresi scan/provenance: `e3ea728f9ef3192d619bad4634fba00351ce2034`; guard schema dan regression tambahan: `9d0361b1ca5aead555a86fddaabfc0c0019b2b7e`.
+- CI run `45053206975` pada commit `e3ea728f9ef3192d619bad4634fba00351ce2034`: SUCCESS — TypeScript/build, ESLint, dependency high/critical gate, workbook smoke/manifest, 36 test files dan 221 tests PASS.
+- CI pada commit `9d0361b1ca5aead555a86fddaabfc0c0019b2b7e` masih berjalan saat catatan ini ditulis; hasilnya wajib diperiksa sebelum status regression diperbarui.
+- Semua migrasi diterapkan hanya pada Neon Development. Tidak ada perubahan pada main, Neon Production, atau deployment.
+- P0 masih membutuhkan PITR/restore terkini dan runtime Preview. P1 masih membutuhkan integrasi status efektif dan UAT. P2 masih membutuhkan object storage nyata, preview/download, review manual end-to-end, dan validasi keterbacaan hasil kompresi. P3 visual workbook dan P4–P6 full integration/security/E2E/UAT/final acceptance tetap terbuka.
