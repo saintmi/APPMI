@@ -109,18 +109,28 @@ const registeredRows = await sql\`SELECT id, source_path, source_file_sha, file_
 const docsByPath = new Map(registeredRows.map((row) => [row.source_path, row]));
 let integrityMismatch = 0;
 const eligible = [];
+const mismatchedDocuments = [];
 for (const file of files) {
   const doc = docsByPath.get(file.sourcePath);
   if (!doc || doc.source_file_sha !== file.blobSha || Number(doc.file_size_bytes) !== file.size) {
     integrityMismatch++;
-    process.stdout.write(\`SOURCE_MISMATCH|\${file.kub}|\${file.sourceFile}\n\`);
+    if (doc) mismatchedDocuments.push(doc);
+    process.stdout.write(`SOURCE_MISMATCH|${file.kub}|${file.sourceFile}\n`);
     continue;
   }
   eligible.push({ ...file, documentId: doc.id, existingPipelineStatus: doc.status_pipeline });
 }
-if (eligible.length !== files.length) {
-  throw new Error(\`Integritas registry gagal: \${integrityMismatch} dari \${files.length} sumber tidak cocok. Tidak ada OCR batch yang ditulis.\`);
+for (const doc of mismatchedDocuments) {
+  await sql`UPDATE dokumen_sumber
+    SET status_pipeline = CASE
+      WHEN status_pipeline IN ('DISCOVERED','READY_FOR_OCR','OCR_DONE','LOW_QUALITY','DUPLICATE_SOURCE') THEN 'NEEDS_REVIEW'
+      ELSE status_pipeline
+    END,
+    notes = concat_ws(' | ', NULLIF(notes,''), 'OCR batch skipped: source Git blob SHA/size differs from registry; manual source integrity review required'),
+    updated_at = now()
+    WHERE id = ${doc.id}`;
 }
+if (!eligible.length) throw new Error('Tidak ada sumber OCR dengan integritas registry yang dapat diproses.');
 
 const primaryBySha = new Map();
 for (const file of eligible) {
@@ -241,12 +251,14 @@ const summary = {
   duplicates: runTotals.duplicates,
   failed: runTotals.failed,
   integrity_mismatch: integrityMismatch,
+  skipped_for_integrity_review: integrityMismatch,
+  imported_ocr_runs: eligible.length,
   by_kub: byKub,
   canonical_data_changed: false,
 };
 await writeFile(resolve('ocr-output/quality-audit.json'), JSON.stringify(summary, null, 2) + '\n');
-process.stdout.write(\`OCR_STAGING_SUMMARY|\${JSON.stringify(summary)}\n\`);
-if (registryTotals.total !== files.length || runTotals.total !== files.length ||
-    runTotals.failed !== 0 || integrityMismatch !== 0) {
+process.stdout.write(`OCR_STAGING_SUMMARY|${JSON.stringify(summary)}\n`);
+if (registryTotals.total !== files.length || runTotals.total !== eligible.length ||
+    runTotals.failed !== 0) {
   throw new Error('Verifikasi akhir staging OCR gagal; periksa quality-audit.json.');
 }
