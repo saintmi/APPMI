@@ -199,7 +199,7 @@ describe('Fase2 ekspor template', () => {
     expect(values).toContain('Lahang Anyie');
     expect(values).toContain(String(dateToExcelSerial(parseTanggalIndonesia('12/03/2020')!)));
     expect(values).toContain('Catatan Baptis');
-    expect(values).toContain('Paroki Test');
+    expect(values).not.toContain('Paroki Test');
     const umatXml = await zip.file('xl/worksheets/sheet4.xml')!.async('text');
     expect(readCellText(umatXml, strings, 'L2')).toBe(String(dateToExcelSerial(parseTanggalIndonesia('12/03/2020')!)));
     expect(readCellText(umatXml, strings, 'M2')).toBe('Paroki Test');
