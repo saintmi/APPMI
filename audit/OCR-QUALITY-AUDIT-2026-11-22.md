@@ -19,8 +19,9 @@ Jenis audit: manifest, hasil teks, confidence, inventaris registry, dan gap reko
 | Konten unik confidence < 60 | 278 |
 | Konten unik confidence < 40 | 31 |
 | Hasil teks kosong | 61 |
+| Antrean pemeriksaan manual (confidence <60 atau teks kosong) | 336 |
 
-**Interpretasi:** proses mesin berhasil berjalan untuk 717 konten unik, tetapi hasil OCR tidak seluruhnya layak dipakai. Sebanyak 278/717 (38,8%) memiliki mean confidence di bawah 60; 61/717 (8,5%) menghasilkan teks kosong. Angka ini adalah penilaian kualitas OCR mesin, bukan persetujuan identitas atau kebenaran isi dokumen.
+**Interpretasi:** proses mesin berhasil berjalan untuk 717 konten unik, tetapi hasil OCR tidak seluruhnya layak dipakai. Sebanyak 278/717 (38,8%) memiliki mean confidence di bawah 60; 61/717 (8,5%) menghasilkan teks kosong. Hanya 3 hasil kosong yang juga masuk kelompok confidence <60 karena TSV Tesseract dapat memberi confidence tinggi pada token spasi ketika tidak ada teks yang terbaca. Karena itu, antrean pemeriksaan manual adalah gabungan kedua kondisi tersebut: **336 dokumen unik** (278 confidence rendah + 61 kosong - 3 irisan). Klasifikasi staging harus selalu memprioritaskan teks kosong, bukan confidence saja. Angka ini adalah penilaian kualitas OCR mesin, bukan persetujuan identitas atau kebenaran isi dokumen.
 
 ## 2. Hasil per KUB
 
@@ -129,7 +130,7 @@ Snapshot rekonsiliasi 21 November 2026 mencatat 314 umat dan 2.001 baris peristi
 | OCR engine untuk konten unik | PASS — 717/717, 0 gagal engine |
 | Deteksi salinan identik | PASS — 67 |
 | Audit confidence dan teks kosong | PASS — gap terukur |
-| Kualitas OCR seluruh dokumen | NEEDS MANUAL REVIEW — 278 confidence <60 |
+| Kualitas OCR seluruh dokumen | NEEDS MANUAL REVIEW — 336 dokumen pada antrean manual (278 confidence <60; 61 kosong) |
 | Integrasi hasil batch ke registry Neon | Menunggu workflow staging baru |
 | Registry KUB 3–4 | GAP — 334 sumber belum terdaftar pada snapshot sebelum impor |
 | Verifikasi identitas dan field | PENDING — perlu review berbasis gambar |
