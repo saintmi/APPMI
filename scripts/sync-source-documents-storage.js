@@ -55,6 +55,18 @@ async function sha256File(filePath) {
   });
   return hash.digest('hex');
 }
+async function recordStorageMismatch(doc) {
+  const key = `source-documents/${doc.id}`;
+  await sql`INSERT INTO storage_objects
+      (id, owner_type, owner_id, bucket, object_key, file_name, content_type, size, checksum_sha256, verified_at, sync_status)
+    VALUES (${'src-' + doc.id}, 'dokumen_sumber', ${doc.id}, ${bucket}, ${key},
+      ${basename(doc.source_path)}, ${doc.mime_type || 'application/octet-stream'}, ${Number(doc.file_size_bytes) || null},
+      NULL, NULL, 'MISMATCH')
+    ON CONFLICT (object_key) DO UPDATE SET
+      bucket=EXCLUDED.bucket, owner_type=EXCLUDED.owner_type, owner_id=EXCLUDED.owner_id,
+      file_name=EXCLUDED.file_name, content_type=EXCLUDED.content_type, size=EXCLUDED.size,
+      checksum_sha256=NULL, verified_at=NULL, sync_status='MISMATCH'`;
+}
 const queue = [...docs];
 async function worker() {
   while (queue.length) {
@@ -76,8 +88,7 @@ async function worker() {
       const gitSha = await gitBlobSha1(filePath, size);
       if (size !== Number(doc.file_size_bytes) || gitSha !== String(doc.source_file_sha || '').toLowerCase()) {
         mismatched++;
-        if (!dryRun) await sql`UPDATE storage_objects SET sync_status='MISMATCH', verified_at=NULL
-          WHERE owner_type='dokumen_sumber' AND owner_id=${doc.id}`;
+        if (!dryRun) await recordStorageMismatch(doc);
         process.stdout.write(`MISMATCH|${doc.id}|source_size_or_git_sha_mismatch\\n`);
         continue;
       }
@@ -94,8 +105,7 @@ async function worker() {
         const remoteChecksum = head.Metadata?.sha256;
         if (Number(head.ContentLength) !== size || remoteChecksum !== checksum) {
           mismatched++;
-          await sql`UPDATE storage_objects SET sync_status='MISMATCH', verified_at=NULL
-            WHERE owner_type='dokumen_sumber' AND owner_id=${doc.id} AND sync_status <> 'MISMATCH'`;
+          await recordStorageMismatch(doc);
           throw new Error('Verifikasi objek gagal: ukuran atau SHA-256 tidak cocok');
         }
         await sql`INSERT INTO storage_objects
