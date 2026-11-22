@@ -46,6 +46,8 @@ export default async function handler(req, res) {
           (beforeCreatedAt !== null && (!Number.isFinite(Date.parse(beforeCreatedAt)) || !validText(beforeId, 160)))) {
         return json(res, 400, { error: 'Cursor halaman tidak valid.' });
       }
+      const [ocrSchema] = await sql`SELECT to_regclass('public.dokumen_ocr_runs') IS NOT NULL AS ready`;
+      if (!ocrSchema?.ready) return json(res, 503, { error: 'Bukti OCR batch belum tersedia pada database ini.' });
       const rows = await sql`SELECT d.id AS dokumen_id, d.source_path, d.mime_type, d.file_size_bytes, d.kub, d.kategori_folder,
           d.kategori_terbaca, d.status_pipeline, d.review_status AS document_status,
           d.notes, d.created_at, d.updated_at,
