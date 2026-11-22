@@ -1,0 +1,71 @@
+name: APPMI compatible dependency security remediation
+
+on:
+  push:
+    branches:
+      - develop/production-readiness
+    paths:
+      - ".github/workflows/security-remediation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: appmi-security-remediation
+  cancel-in-progress: false
+
+jobs:
+  remediate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+        with:
+          ref: develop/production-readiness
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Apply non-breaking npm audit fixes only
+        run: npm audit fix
+
+      - name: Verify build, lint and regression
+        run: |
+          npm run build
+          npm run lint
+          npm test -- --reporter=verbose
+
+      - name: Enforce no high or critical advisories and report remaining low/moderate
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm audit --json > "$RUNNER_TEMP/npm-audit-final.json" || true
+          node --input-type=commonjs -e '
+            const fs = require("node:fs");
+            const report = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const v = report.metadata?.vulnerabilities ?? {};
+            console.log("Final dependency advisory counts:", JSON.stringify(v));
+            if ((v.high ?? 0) > 0 || (v.critical ?? 0) > 0) process.exit(1);
+          ' "$RUNNER_TEMP/npm-audit-final.json"
+
+      - name: Commit compatible lockfile remediation
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- package.json package-lock.json; then
+            echo "No semver-compatible dependency updates were available."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          git commit -m "security: apply compatible dependency audit fixes [skip ci]"
+          git push origin HEAD:develop/production-readiness
