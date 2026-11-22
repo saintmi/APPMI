@@ -69,6 +69,14 @@ async function worker() {
         continue;
       }
       const size = statSync(filePath).size;
+      const gitSha = await gitBlobSha1(filePath, size);
+      if (size !== Number(doc.file_size_bytes) || gitSha !== String(doc.source_file_sha || '').toLowerCase()) {
+        mismatched++;
+        if (!dryRun) await sql`UPDATE storage_objects SET sync_status='MISMATCH', verified_at=NULL
+          WHERE owner_type='dokumen_sumber' AND owner_id=${doc.id}`;
+        process.stdout.write(`MISMATCH|${doc.id}|source_size_or_git_sha_mismatch\\n`);
+        continue;
+      }
       const checksum = await sha256File(filePath);
       const key = `source-documents/${doc.id}`;
       if (!dryRun) {
