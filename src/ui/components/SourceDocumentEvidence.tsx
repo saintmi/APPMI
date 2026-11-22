@@ -25,12 +25,15 @@ export default function SourceDocumentEvidence({
   idUmat: string;
   idPeristiwa: string;
 }) {
-  const [items, setItems] = useState<BuktiSumber[]>([]);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const requestKey = idUmat + ':' + idPeristiwa;
+  const [result, setResult] = useState<{
+    key: string;
+    status: 'ready' | 'error';
+    items: BuktiSumber[];
+  } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    setStatus('loading');
     fetch(`/api/source-documents?umatId=${encodeURIComponent(idUmat)}&eventId=${encodeURIComponent(idPeristiwa)}`, {
       credentials: 'same-origin',
       signal: controller.signal,
@@ -42,22 +45,28 @@ export default function SourceDocumentEvidence({
       })
       .then((payload: { items?: BuktiSumber[] }) => {
         if (controller.signal.aborted) return;
-        setItems(Array.isArray(payload.items) ? payload.items : []);
-        setStatus('ready');
+        setResult({
+          key: requestKey,
+          status: 'ready',
+          items: Array.isArray(payload.items) ? payload.items : [],
+        });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setStatus('error');
+        if (!controller.signal.aborted) {
+          setResult({ key: requestKey, status: 'error', items: [] });
+        }
       });
     return () => controller.abort();
-  }, [idUmat, idPeristiwa]);
+  }, [idUmat, idPeristiwa, requestKey]);
 
-  if (status === 'loading') return <span className="muted">Memuat scan arsip…</span>;
-  if (status === 'error') return <span className="muted">Scan arsip tidak dapat dimuat. Periksa koneksi atau hak akses.</span>;
-  if (!items.length) return <span className="muted">Belum ada scan arsip yang dikaitkan melalui hasil verifikasi dokumen.</span>;
+  const current = result?.key === requestKey ? result : null;
+  if (!current) return <span className="muted">Memuat scan arsip…</span>;
+  if (current.status === 'error') return <span className="muted">Scan arsip tidak dapat dimuat. Periksa koneksi atau hak akses.</span>;
+  if (!current.items.length) return <span className="muted">Belum ada scan arsip yang dikaitkan melalui hasil verifikasi dokumen.</span>;
 
   return (
     <div className="stack" style={{ gap: 6 }}>
-      {items.map((item) => (
+      {current.items.map((item) => (
         <div key={item.dokumenId} className="cluster" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <a
             className="btn btn--primary btn--sm"
