@@ -32,6 +32,18 @@ describe('lossless snapshot serialization', () => {
     expect(attachment.sumberData).toBe('SCAN_OCR');
   });
 
+  it('omits binary attachment payloads from cloud serialization while retaining metadata', () => {
+    const original = snapshotWithBinary(64);
+    const remote = toRemoteSerializable(original) as { umat: Array<{ lampiran: Array<Record<string, unknown>> }> };
+    const attachment = remote.umat[0].lampiran[0];
+    expect(attachment.nama).toBe('scan.pdf');
+    expect(attachment.ukuran).toBe(64);
+    expect(attachment.sha256).toBe('a'.repeat(64));
+    expect(attachment.sumber).toBe('metadata-only');
+    expect(attachment).not.toHaveProperty('data');
+    expect(JSON.stringify(remote)).not.toContain('ArrayBuffer');
+  });
+
   it('serializes large attachments in bounded chunks without losing bytes', () => {
     const original = snapshotWithBinary(200_000);
     const restored = deserializeSnapshot(serializeSnapshot(original));
