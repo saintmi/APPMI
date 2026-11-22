@@ -1,0 +1,66 @@
+name: APPMI source scan transfer artifact
+
+on:
+  push:
+    branches:
+      - develop/production-readiness
+    paths:
+      - ".github/workflows/source-scan-transfer-artifact.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package-source-scans:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout immutable source revision
+        uses: actions/checkout@v4
+        with:
+          ref: develop/production-readiness
+          fetch-depth: 0
+
+      - name: Build exact image inventory and integrity manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB"
+          mkdir -p transfer
+          : > transfer/source-scans-manifest.tsv
+          count=0
+          total=0
+          while IFS= read -r -d '' file; do
+            case "\${file,,}" in
+              *.jpg|*.jpeg|*.png|*.webp|*.tif|*.tiff)
+                sha256="$(sha256sum "$file" | cut -d' ' -f1)"
+                size="$(stat -c '%s' "$file")"
+                blob="$(git hash-object "$file")"
+                printf '%s\t%s\t%s\t%s\n' "$file" "$size" "$sha256" "$blob" >> transfer/source-scans-manifest.tsv
+                count=$((count + 1))
+                total=$((total + size))
+                ;;
+            esac
+          done < <(git ls-files -z -- "$root")
+          if [ "$count" -ne 784 ]; then
+            echo "SOURCE_SCAN_COUNT_MISMATCH|expected=784|actual=$count"
+            exit 1
+          fi
+          printf 'files=%s\nbytes=%s\ncommit=%s\n' "$count" "$total" "$GITHUB_SHA" > transfer/source-scans-summary.txt
+          echo "SOURCE_SCAN_INVENTORY|files=$count|bytes=$total|commit=$GITHUB_SHA"
+          zip -q -@ transfer/APPMI-SOURCE-SCANS.zip < <(cut -f1 transfer/source-scans-manifest.tsv)
+          unzip -tq transfer/APPMI-SOURCE-SCANS.zip
+          sha256sum transfer/APPMI-SOURCE-SCANS.zip > transfer/archive.sha256
+          du -h transfer/APPMI-SOURCE-SCANS.zip
+
+      - name: Upload private source scan artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: APPMI-SOURCE-SCANS-784
+          path: |
+            transfer/APPMI-SOURCE-SCANS.zip
+            transfer/source-scans-manifest.tsv
+            transfer/source-scans-summary.txt
+            transfer/archive.sha256
+          retention-days: 7
