@@ -6,6 +6,9 @@ on:
       - develop/production-readiness
     paths:
       - ".github/workflows/full-kub-ocr.yml"
+      - "scripts/import-kub-ocr-results.js"
+      - "scripts/ocr-batch-utils.js"
+      - "db/migrations/0018_immutable_ocr_batch_evidence.sql"
   workflow_dispatch:
 
 permissions:
@@ -15,11 +18,26 @@ jobs:
   ocr:
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    environment: appmi-development-storage
+    env:
+      DATABASE_URL: ${{ secrets.APPMI_DEV_DATABASE_URL || secrets.DATABASE_URL }}
+      MIGRATION_TARGET: development
+      EXPECTED_NEON_BRANCH_ID: br-billowing-cherry-a11u5dsk
     steps:
       - name: Checkout development branch
         uses: actions/checkout@v4
         with:
           ref: develop/production-readiness
+          fetch-depth: 1
+
+      - name: Setup Node.js and install locked dependencies
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
 
       - name: Install OCR engine and language data
         run: |
@@ -51,15 +69,15 @@ jobs:
               rel="${file#"$KDIR"/}"
               hash="$(sha256sum "$file" | awk '{print $1}')"
               bytes="$(stat -c '%s' "$file")"
-              key="$hash"
-              if [[ -n "${SEEN_HASH[$key]:-}" ]]; then
+              if [[ -n "${SEEN_HASH[$hash]:-}" ]]; then
                 duplicates=$((duplicates+1))
-                printf 'KUB%s\t%s\t%s\t%s\t0\t0\tDUPLICATE_OF:%s\n' "$kub" "$rel" "$hash" "$bytes" "${SEEN_HASH[$key]}" >> "$OUT/manifest.tsv"
+                printf 'KUB%s\t%s\t%s\t%s\t0\t0\tDUPLICATE_OF:%s\n' "$kub" "$rel" "$hash" "$bytes" "${SEEN_HASH[$hash]}" >> "$OUT/manifest.tsv"
                 continue
               fi
-              SEEN_HASH[$key]="KUB$kub/$rel"
+              SEEN_HASH[$hash]="KUB$kub/$rel"
               unique=$((unique+1))
               safe="$(printf '%s' "$rel" | sed 's#/#__#g; s/[^A-Za-z0-9._-]/_/g')"
+              safe="${hash:0:12}__${safe}"
               base="$ODIR/$safe"
               if tesseract "$file" "$base" -l ind+eng --psm 3 tsv 2>"$base.stderr"; then
                 tesseract "$file" "$base" -l ind+eng --psm 3 2>>"$base.stderr"
@@ -88,12 +106,15 @@ jobs:
           cat "$OUT/OCR-SUMMARY.md"
           [[ "$failures" -eq 0 ]] || exit 1
 
+      - name: Import OCR results into Neon Development staging
+        run: node scripts/import-kub-ocr-results.js
+
       - name: Package OCR text, TSV confidence, and manifest
         run: |
           cd "$GITHUB_WORKSPACE"
           zip -qr APPMI-KUB1-KUB4-OCR.zip ocr-output
 
-      - name: Upload full OCR output
+      - name: Upload full OCR output and quality evidence
         uses: actions/upload-artifact@v4
         with:
           name: APPMI-KUB1-KUB4-FULL-OCR
@@ -101,5 +122,6 @@ jobs:
             APPMI-KUB1-KUB4-OCR.zip
             ocr-output/OCR-SUMMARY.md
             ocr-output/manifest.tsv
+            ocr-output/quality-audit.json
           if-no-files-found: error
           retention-days: 14
