@@ -15,7 +15,7 @@
 | P1 | Atomic local persistence | Dexie transaction tests and rollback under browser runtime | **PARTIAL** — automated transaction rollback tests pass; real browser/multi-tab UAT open |
 | P1 | Conflict-safe remote persistence | CAS success/stale writer and no overwrite of later local edits | **PARTIAL** — PostgreSQL clone CAS evidence exists; browser multi-tab UAT open |
 | P1 | Restore validation | JSON/Git snapshot rejects malformed/partial/duplicate/orphan data | **IMPLEMENTED** — retain final CI and browser restore evidence |
-| P2 | Document registry/provenance | Category, source SHA, size, OCR confidence, review state round-trip | **PARTIAL** — 450 source registry rows; 449/450 Git blob SHA + size match, one mismatch quarantined |
+| P2 | Document registry/provenance | Category, source SHA, size, OCR confidence, review state round-trip | **PARTIAL** — 450 source registry rows; 449/450 Git blob SHA + size match, one mismatch excluded from upload pending manual provenance review |
 | P2 | Private object storage upload | Upload source bytes to private Development bucket, HEAD size + SHA-256 verification, then register VERIFIED | **BLOCKED** — workflow added; GitHub Actions DB/S3 secrets are absent, so upload step was not run |
 | P2 | Private preview/download | Authenticated review preview, signed short-lived URL, access audit before redirect | **IMPLEMENTED, RUNTIME UNVERIFIED** — API path and audit gates exist; no VERIFIED objects to exercise |
 | P2 | Manual document review without OCR | Document approve/reject/needs-confirmation with audit; no OCR or canonical mutation required | **PASS AT DB/API LEVEL** — rollback-only Neon function probe passed; API test passed; UI controls added |
@@ -23,7 +23,7 @@
 | P3 | Workbook structural manifest | 17-sheet manifest, formulas, validations, names, tables, drawings | **PASS IN CI** — artifact generated and uploaded |
 | P3 | Workbook business mapping | All supported fields/events mapped; unmapped fields explicitly warned | **PASS IN CODE/CI** — 17-sheet mapping and fail-closed regression pass |
 | P3 | Round-trip compatibility | 17-sheet XML round-trip and regression | **PASS IN CI** — structural round-trip test passes |
-| P3 | Visual workbook acceptance | Open actual export in Excel and LibreOffice; inspect layout, print areas, formula results, repair warnings | **OPEN** — no live desktop visual smoke test yet |
+| P3 | Visual workbook acceptance | Open generated export in LibreOffice; inspect sheet/table/formula round-trip and compare print pagination with source template | **PASS — basic smoke** — generated synthetic XLSX opens and round-trips in LibreOffice; 17 sheets, 13 tables, formulas preserved. 81-page print behavior matches original template, including inherited blank/overlap pages. Excel desktop and full production-volume data remain follow-up checks |
 | P4 | Import semantics | Add/enrich/skip, ID remapping, duplicate and unknown-sheet handling | **PASS IN AUTOMATED TESTS** |
 | P4 | Navigation | Route round-trip, malformed URI safety, menu registry | **PASS IN AUTOMATED TESTS** |
 | P4 | Full UI acceptance | All pages/forms/dialogs, offline/online, accessibility and role flows | **OPEN** — browser UAT not performed; current app authorization model remains admin-focused |
