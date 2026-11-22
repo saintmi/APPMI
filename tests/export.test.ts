@@ -212,7 +212,7 @@ describe('Fase2 ekspor template', () => {
       { ...PERISTIWA[0], id: 'EV-MUT', jenis: 'MUTASI_KELUAR', tanggal: '03/01/2026', ruteMutasi: 'Paroki lain dalam keuskupan', asalTujuan: 'Paroki Asal → Paroki Tujuan', parokiKeuskupan: 'Keuskupan Test' },
       { ...PERISTIWA[0], id: 'EV-REL', jenis: 'PINDAH AGAMA', idUmat: 'UM00002', tanggal: '04/01/2026', agamaBaru: 'Islam' },
       { ...PERISTIWA[0], id: 'EV-KOM', jenis: 'KOMUNI PERTAMA', tanggal: '05/01/2026', paroki: 'Gereja Komuni' },
-      { ...PERISTIWA[0], id: 'EV-PER', jenis: 'PERKAWINAN GEREJANI', tanggal: '06/01/2026', idUmatPasangan: 'UM00002' },
+      { ...PERISTIWA[0], id: 'EV-PER', jenis: 'PERKAWINAN GEREJANI', tanggal: '06/01/2026', idUmatPasangan: 'UM00002', agamaPasangan: 'Katolik dan Katekumen' },
       { ...PERISTIWA[0], id: 'EV-PEM', jenis: 'PEMBUBARAN', tanggal: '07/01/2026', idUmatPasangan: 'UM00002', pelaksanaanLewat: 'Penguasa Gereja' },
       { ...PERISTIWA[0], id: 'EV-MINYAK', jenis: 'PERMINYAKAN SUCI', tanggal: '08/01/2026' },
       { ...PERISTIWA[0], id: 'EV-KEM', jenis: 'KEMATIAN', idUmat: 'UM00002', tanggal: '09/01/2026' },
@@ -233,7 +233,7 @@ describe('Fase2 ekspor template', () => {
     expect(await read(9, 'F2')).toBe('Gereja Komuni');
     expect(await read(10, 'A2')).toBe('KK0001');
     expect(await read(10, 'B2')).toBe('Maria Test');
-    expect(await read(10, 'E2')).toBe('Keduanya Katolik');
+    expect(await read(10, 'E2')).toBe('Katolik dan Katekumen');
     expect(await read(11, 'E2')).toBe('Penguasa Gereja');
     expect(await read(12, 'D2')).toBe('Pria/Laki-laki');
     expect(await read(13, 'F2')).toBe(String(dateToExcelSerial(parseTanggalIndonesia('09/01/2026')!)));
