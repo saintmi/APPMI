@@ -18,7 +18,14 @@ function snapshotWithBinary(size: number): Snapshot {
         sumberData: 'SCAN_OCR', sha256: 'a'.repeat(64),
       }],
     }],
-    kk: [], peristiwa: [], riwayat: [], audit: [], penanda: [], keputusanDuplikat: [], indeksUndo: -1,
+    kk: [{
+      id: 'KK-1', nomorKK: '1', namaKepalaKeluarga: 'Uji', alamat: '', KUB: 'KUB 1',
+      lampiran: [{
+        id: 'L-KK-1', nama: 'kk-scan.pdf', tipe: 'application/pdf', ukuran: size,
+        sumber: 'lokal', diunggahPada: '2026-11-20T00:00:00.000Z', data: bytes.buffer,
+      }],
+    }],
+    peristiwa: [], riwayat: [], audit: [], penanda: [], keputusanDuplikat: [], indeksUndo: -1,
   } as unknown as Snapshot;
 }
 
@@ -34,13 +41,17 @@ describe('lossless snapshot serialization', () => {
 
   it('omits binary attachment payloads from cloud serialization while retaining metadata', () => {
     const original = snapshotWithBinary(64);
-    const remote = toRemoteSerializable(original) as { umat: Array<{ lampiran: Array<Record<string, unknown>> }> };
+    const remote = toRemoteSerializable(original) as { umat: Array<{ lampiran: Array<Record<string, unknown>> }>; kk: Array<{ lampiran: Array<Record<string, unknown>> }> };
     const attachment = remote.umat[0].lampiran[0];
     expect(attachment.nama).toBe('scan.pdf');
     expect(attachment.ukuran).toBe(64);
     expect(attachment.sha256).toBe('a'.repeat(64));
     expect(attachment.sumber).toBe('metadata-only');
     expect(attachment).not.toHaveProperty('data');
+    const kkAttachment = remote.kk[0].lampiran[0];
+    expect(kkAttachment.nama).toBe('kk-scan.pdf');
+    expect(kkAttachment.sumber).toBe('metadata-only');
+    expect(kkAttachment).not.toHaveProperty('data');
     expect(JSON.stringify(remote)).not.toContain('ArrayBuffer');
   });
 

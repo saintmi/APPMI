@@ -53,7 +53,7 @@ async function worker() {
       const filePath = resolve(doc.source_path);
       if (!filePath.startsWith(root + sep) || !existsSync(filePath)) {
         missing++;
-        if (!dryRun) await sql`UPDATE storage_objects SET sync_status='MISSING', verified_at=NULL WHERE owner_type='dokumen_sumber' AND owner_id=${doc.id}`;
+        if (!dryRun) await sql`UPDATE storage_objects SET sync_status='MISSING', verified_at=NULL WHERE owner_type='dokumen_sumber' AND owner_id=${doc.id} AND sync_status <> 'MISMATCH'`;
         process.stdout.write(`MISSING|${doc.id}|${doc.source_path}\\n`);
         continue;
       }
