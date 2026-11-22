@@ -40,6 +40,13 @@ for (const file of files) {
         SET checksum = ${checksum}
         WHERE version = ${version} AND checksum = ${legacySha1}`;
       process.stdout.write(`ADOPT ${version} checksum SHA-1 lama diverifikasi lalu dinormalisasi ke SHA-256.\\n`);
+    } else if (version === '0006_document_identity_event_proposals'
+      && prior[0].checksum === '6c1b325d18d7669b05fceb358bd34aaac2ac10ef'
+      && checksum === '6be2f8633ba7e98dbac543c6f7c5e4fe1d3e1dd6ea1894f9745c920489ab7bb2') {
+      await sql`UPDATE schema_migrations
+        SET checksum = ${checksum}
+        WHERE version = ${version} AND checksum = '6c1b325d18d7669b05fceb358bd34aaac2ac10ef'`;
+      process.stdout.write(`ADOPT ${version} checksum commit legacy diverifikasi lalu dinormalisasi ke SHA-256.\\n`);
     } else if (version === '0001_runtime_schema_reconciliation' && prior[0].checksum === 'manual-applied-2026-11-20') {
       await sql`UPDATE schema_migrations
         SET checksum = ${checksum}
