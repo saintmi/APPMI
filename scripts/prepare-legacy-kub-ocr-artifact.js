@@ -32,7 +32,7 @@ for (const line of lines.slice(1)) {
     const oldPath = oldBase + extension;
     const newPath = newBase + extension;
     const info = await stat(oldPath).catch(() => null);
-    if (!info || info.size === 0) throw new Error('Output OCR lama hilang/kosong: ' + oldPath);
+    if (!info || (extension === '.tsv' && info.size === 0)) throw new Error('Output OCR lama hilang/kosong: ' + oldPath);
     await copyFile(oldPath, newPath);
   }
   copied++;
