@@ -4,19 +4,23 @@ import { neon } from '@neondatabase/serverless';
 import { createHash } from 'node:crypto';
 import { splitSqlStatements } from './sql-splitter.js';
 
-const required = ['DATABASE_URL', 'MIGRATION_TARGET', 'EXPECTED_NEON_BRANCH_ID'];
+const expectedBranch = 'br-billowing-cherry-a11u5dsk';\nconst required = ['DATABASE_URL', 'MIGRATION_TARGET', 'EXPECTED_NEON_BRANCH_ID'];
 for (const name of required) {
   if (!process.env[name]) throw new Error(`Variabel ${name} wajib diisi.`);
 }
 if (process.env.MIGRATION_TARGET !== 'development') {
   throw new Error('Runner ini hanya boleh dijalankan dengan MIGRATION_TARGET=development.');
 }
-if (process.env.EXPECTED_NEON_BRANCH_ID !== 'br-billowing-cherry-a11u5dsk') {
+if (process.env.EXPECTED_NEON_BRANCH_ID !== expectedBranch) {
   throw new Error('Branch Neon tidak cocok dengan branch Development APPMI yang disetujui.');
 }
 if (process.env.VERCEL) throw new Error('Migrasi tidak boleh berjalan otomatis saat deployment Vercel.');
 
 const sql = neon(process.env.DATABASE_URL);
+const [databaseIdentity] = await sql`SELECT current_setting('neon.branch_id', true) AS branch_id, current_database() AS database_name`;
+if (databaseIdentity?.branch_id !== expectedBranch || databaseIdentity.database_name !== 'neondb') {
+  throw new Error(`Target database mismatch: expected ${expectedBranch}/neondb, received ${databaseIdentity?.branch_id || 'unknown'}/${databaseIdentity?.database_name || 'unknown'}.`);
+}
 
 const migrationDir = resolve('db/migrations');
 const files = (await readdir(migrationDir))

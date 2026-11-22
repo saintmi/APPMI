@@ -63,13 +63,44 @@ export default async function handler(req, res) {
   if (actor.role !== 'admin') return json(res, 403, { error: 'Akses dokumen sumber memerlukan peran admin.' });
   try { await assertSchemaReady(); } catch { return json(res, 503, { error: 'Skema inti belum siap.' }); }
 
-  const idUmat = String(req.query?.umatId || '');
-  const idPeristiwa = String(req.query?.eventId || '');
-  const dokumenId = typeof req.query?.fileId === 'string' ? req.query.fileId : null;
+  const rawUmatId = req.query?.umatId;
+  const rawEventId = req.query?.eventId;
+  const idUmat = typeof rawUmatId === 'string' ? rawUmatId : '';
+  const idPeristiwa = typeof rawEventId === 'string' ? rawEventId : '';
+  const dokumenId = typeof req.query?.fileId === 'string' && req.query.fileId.length > 0 ? req.query.fileId : null;
+  const hasUmatContext = idUmat.length > 0;
+  const hasEventContext = idPeristiwa.length > 0;
 
   try {
+    if (hasUmatContext !== hasEventContext) return json(res, 400, { error: 'umatId dan eventId harus diberikan bersama.' });
+    if ((hasUmatContext && !validId(idUmat)) || (hasEventContext && !validId(idPeristiwa)) || (dokumenId && !validId(dokumenId))) {
+      return json(res, 400, { error: 'Konteks atau ID dokumen tidak valid.' });
+    }
 
-    if (!validId(idUmat) || !validId(idPeristiwa)) return json(res, 400, { error: 'umatId dan eventId wajib diisi.' });
+    // Review preview: admin may inspect a registered, integrity-verified source
+    // document before approving its Umat/event relationship. Every preview is
+    // audited with an explicit REVIEW_PREVIEW context before URL release.
+    if (dokumenId && !hasUmatContext) {
+      const previewRows = await sql`
+        SELECT d.id AS dokumen_id, d.source_path, d.mime_type, so.bucket, so.object_key
+        FROM dokumen_sumber d
+        JOIN storage_objects so
+          ON so.owner_type='dokumen_sumber' AND so.owner_id=d.id AND so.sync_status='VERIFIED'
+        WHERE d.id=${dokumenId}
+        LIMIT 1
+      `;
+      if (!previewRows.length) return json(res, 404, { error: 'Dokumen tidak ditemukan atau belum terverifikasi di penyimpanan private.' });
+      const url = await signedDocumentUrl(previewRows[0]);
+      if (!url) return json(res, 503, { error: 'Penyimpanan dokumen belum dikonfigurasi.' });
+      await sql`INSERT INTO source_document_access_audit
+        (actor, dokumen_id, id_umat, id_peristiwa, access_context, accessed_at)
+        VALUES (${actor.username}, ${previewRows[0].dokumen_id}, NULL, NULL, 'REVIEW_PREVIEW', now())`;
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('Location', url);
+      return res.status(302).end();
+    }
+
+    if (!hasUmatContext || !hasEventContext) return json(res, 400, { error: 'umatId dan eventId wajib diisi untuk bukti peristiwa.' });
     const rows = await findApprovedEvidence(idUmat, idPeristiwa, dokumenId);
     if (dokumenId) {
       if (!rows.length) return json(res, 404, { error: 'Dokumen tidak ditemukan atau belum disetujui untuk Umat dan peristiwa ini.' });
@@ -77,8 +108,8 @@ export default async function handler(req, res) {
       if (!url) return json(res, 503, { error: 'Penyimpanan dokumen belum dikonfigurasi.' });
       // Audit must commit before the short-lived signed URL is released.
       await sql`INSERT INTO source_document_access_audit
-        (actor, dokumen_id, id_umat, id_peristiwa, accessed_at)
-        VALUES (${actor.username}, ${rows[0].dokumen_id}, ${idUmat}, ${idPeristiwa}, now())`;
+        (actor, dokumen_id, id_umat, id_peristiwa, access_context, accessed_at)
+        VALUES (${actor.username}, ${rows[0].dokumen_id}, ${idUmat}, ${idPeristiwa}, 'APPROVED_EVENT', now())`;
       res.setHeader('Cache-Control', 'private, no-store');
       res.setHeader('Location', url);
       return res.status(302).end();

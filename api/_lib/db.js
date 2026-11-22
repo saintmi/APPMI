@@ -44,7 +44,7 @@ export async function assertSchemaReady() {
         ('dokumen_peristiwa_proposal', 'dokumen_id'), ('dokumen_peristiwa_proposal', 'id_umat'), ('dokumen_peristiwa_proposal', 'id_umat_pasangan'), ('dokumen_peristiwa_proposal', 'jenis_peristiwa'), ('dokumen_peristiwa_proposal', 'tanggal'), ('dokumen_peristiwa_proposal', 'lokasi'), ('dokumen_peristiwa_proposal', 'nomor_register'), ('dokumen_peristiwa_proposal', 'status_review'), ('dokumen_peristiwa_proposal', 'reviewed_by'), ('dokumen_peristiwa_proposal', 'reviewed_at'),
         ('dokumen_review_audit', 'dokumen_id'), ('dokumen_review_audit', 'entity_type'), ('dokumen_review_audit', 'entity_id'), ('dokumen_review_audit', 'action'), ('dokumen_review_audit', 'actor'), ('dokumen_review_audit', 'before_state'), ('dokumen_review_audit', 'after_state'), ('dokumen_review_audit', 'request_id'),
         ('dokumen_review_requests', 'request_id'), ('dokumen_review_requests', 'entity_type'), ('dokumen_review_requests', 'entity_id'), ('dokumen_review_requests', 'response'),
-        ('source_document_access_audit', 'actor'), ('source_document_access_audit', 'dokumen_id'), ('source_document_access_audit', 'id_umat'), ('source_document_access_audit', 'id_peristiwa'), ('source_document_access_audit', 'accessed_at')
+        ('source_document_access_audit', 'actor'), ('source_document_access_audit', 'dokumen_id'), ('source_document_access_audit', 'id_umat'), ('source_document_access_audit', 'id_peristiwa'), ('source_document_access_audit', 'access_context'), ('source_document_access_audit', 'accessed_at')
       ) AS required(table_name, column_name)
       WHERE NOT EXISTS (
         SELECT 1 FROM information_schema.columns c

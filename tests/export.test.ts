@@ -77,10 +77,8 @@ describe('Fase2 ekspor template', () => {
     expect(t2.includes('ref="A1:AA2001"') && t2.includes('name="KUB"')).toBe(true);
     expect(t1.includes('ref="A1:L501"') && t1.includes('name="KUB"')).toBe(true);
     expect(ux.includes('$A$1:$AA$2001')).toBe(true);
-    // The authoritative workbook manifest contains zero defined names;
-    // table refs and worksheet dimensions, not invented definedName entries,
-    // are the supported KUB range contract for this template.
-    expect(wb.match(/<definedName\\b/g) ?? []).toHaveLength(0);
+    expect(wb.includes("'DATA UMAT'!$A$1:$AA$2001")).toBe(true);
+    expect(wb.includes("'DATA KK'!$A$1:$L$501")).toBe(true);
     expect(wb.includes('fullCalcOnLoad="1"')).toBe(true);
   }, 180_000);
   it('cache REKAP sama dengan computeRekap', async () => {

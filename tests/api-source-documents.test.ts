@@ -69,9 +69,23 @@ describe('source document access', () => {
     expect(state.sql).not.toHaveBeenCalled();
   });
 
-  it('rejects direct file-only access without approved Umat and event context', async () => {
+  it('allows admin review preview of a verified source document and audits before URL release', async () => {
+    state.sql.mockResolvedValueOnce([{
+      dokumen_id: 'DOC-1', source_path: 'docs/KUB 1/BAPTIS.jpg', mime_type: 'image/jpeg',
+      bucket: 'private', object_key: 'source-documents/DOC-1',
+    }]).mockResolvedValueOnce([]);
     const res = response();
     await handler({ method: 'GET', headers: {}, query: { fileId: 'DOC-1' } }, res);
+    expect(res.status).toHaveBeenCalledWith(302);
+    expect(res.headers.Location).toBe('https://storage.example.test/signed-document');
+    expect(state.signedUrl).toHaveBeenCalledTimes(1);
+    expect(state.sql).toHaveBeenCalledTimes(2);
+    expect(state.sql.mock.calls[1][0].join('')).toContain('REVIEW_PREVIEW');
+  });
+
+  it('rejects partial Umat/event context before querying storage', async () => {
+    const res = response();
+    await handler({ method: 'GET', headers: {}, query: { fileId: 'DOC-1', umatId: 'U-1' } }, res);
     expect(res.status).toHaveBeenCalledWith(400);
     expect(state.signedUrl).not.toHaveBeenCalled();
     expect(state.sql).not.toHaveBeenCalled();
@@ -97,7 +111,7 @@ describe('source document access', () => {
     expect(state.signedUrl).toHaveBeenCalledTimes(1);
     expect(state.sql).toHaveBeenCalledTimes(2);
     const auditQuery = state.sql.mock.calls[1];
-    expect(auditQuery[0].join('')).toContain('source_document_access_audit');
+    expect(auditQuery[0].join('')).toContain('source_document_access_audit');\n    expect(auditQuery[0].join('')).toContain('APPROVED_EVENT');
   });
 
   it('returns only source scans linked to approved Umat and event reviews', async () => {

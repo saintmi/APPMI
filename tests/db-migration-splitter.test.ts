@@ -63,6 +63,17 @@ FOR EACH ROW EXECUTE FUNCTION audit_guard();`;
     );
   });
 
+  it('parses the review-preview audit migration without splitting its constraint block', () => {
+    const source = readFileSync('db/migrations/0015_source_document_review_preview_audit.sql', 'utf8');
+    const statements = splitSqlStatements(source);
+    expect(statements).toHaveLength(3);
+    expect(statements[0]).toContain('id_umat DROP NOT NULL');
+    expect(statements[0]).toContain('access_context');
+    expect(statements[1]).toContain('source_document_access_audit_context_check');
+    expect(statements[1]).toContain('REVIEW_PREVIEW');
+    expect(statements[2]).toContain('idx_source_document_access_audit_context_time');
+  });
+
   it('rejects unterminated quoted migration bodies', () => {
     expect(() => splitSqlStatements('CREATE FUNCTION x() RETURNS void AS $$ BEGIN;')).toThrow(/tidak tertutup/);
   });

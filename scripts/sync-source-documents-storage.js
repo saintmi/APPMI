@@ -90,7 +90,7 @@ async function worker() {
       failed++;
       if (!dryRun) {
         try {
-          await sql`UPDATE storage_objects SET sync_status='FAILED', verified_at=NULL WHERE owner_type='dokumen_sumber' AND owner_id=${doc.id} AND sync_status <> 'MISMATCH'`;
+          await sql`UPDATE storage_objects SET sync_status='FAILED', verified_at=NULL WHERE owner_type='dokumen_sumber' AND owner_id=${doc.id}`;
         } catch (statusError) {
           process.stdout.write(`STATUS_UPDATE_ERROR|${doc.id}|${statusError instanceof Error ? statusError.message : String(statusError)}\\n`);
         }
