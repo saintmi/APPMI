@@ -33,7 +33,7 @@ for (const profile of profiles) {
       const input = files[i];
       const output = join(temp, `${i}${extname(input).toLowerCase()}`);
       try {
-        const pipeline = sharp(input, { failOn: 'error', limitInputPixels: 100000000 })
+        const pipeline = sharp(input, { failOn: 'error', limitInputPixels: 300000000, sequentialRead: true })
           .rotate()
           .resize({ width: profile.max, height: profile.max, fit: 'inside', withoutEnlargement: true });
         if (/\.png$/i.test(input)) {
