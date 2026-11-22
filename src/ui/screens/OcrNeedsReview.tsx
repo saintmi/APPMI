@@ -120,7 +120,9 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
           <details className="card" style={{ marginBottom: 16 }}>
             <summary style={{ cursor: 'pointer', fontWeight: 600, padding: 8 }}>Lihat scan dokumen asli untuk verifikasi manual</summary>
             <div className="card__body">
-              {doc.mime_type?.startsWith('image/') ? (
+              {!doc.storage_verified ? (
+                <p role="status" className="msg-info">Scan asli belum tersedia untuk pratinjau karena penyimpanan private belum terverifikasi.</p>
+              ) : doc.mime_type?.startsWith('image/') ? (
                 <img
                   src={`/api/source-documents?fileId=${encodeURIComponent(doc.dokumen_id)}`}
                   alt={`Scan asli ${doc.source_path.split('/').pop()}`}
