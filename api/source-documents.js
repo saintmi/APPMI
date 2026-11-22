@@ -72,10 +72,47 @@ export default async function handler(req, res) {
   const hasEventContext = idPeristiwa.length > 0;
 
   try {
-    if (hasUmatContext !== hasEventContext) return json(res, 400, { error: 'umatId dan eventId harus diberikan bersama.' });
     if ((hasUmatContext && !validId(idUmat)) || (hasEventContext && !validId(idPeristiwa)) || (dokumenId && !validId(dokumenId))) {
       return json(res, 400, { error: 'Konteks atau ID dokumen tidak valid.' });
     }
+
+    // Umat review: show only integrity-verified documents explicitly linked to
+    // this canonical Umat. This is available from both personal-data review
+    // and the "Perlu Ditindaklanjuti" route (which opens the same Umat card).
+    if (hasUmatContext && !hasEventContext && !dokumenId) {
+      const rows = await sql`
+        SELECT DISTINCT d.id AS dokumen_id, d.source_path, d.kub,
+          d.kategori_folder, d.kategori_terbaca, d.mime_type,
+          d.file_size_bytes, so.bucket, so.object_key
+        FROM dokumen_sumber d
+        JOIN storage_objects so
+          ON so.owner_type='dokumen_sumber' AND so.owner_id=d.id AND so.sync_status='VERIFIED'
+        JOIN dokumen_umat_match m
+          ON m.dokumen_id=d.id AND m.id_umat=${idUmat} AND m.status_review='APPROVED'
+        ORDER BY d.source_path
+      `;
+      const items = [];
+      for (const row of rows) {
+        const url = await signedDocumentUrl(row);
+        if (!url) continue;
+        await sql`INSERT INTO source_document_access_audit
+          (actor, dokumen_id, id_umat, id_peristiwa, access_context, accessed_at)
+          VALUES (${actor.username}, ${row.dokumen_id}, ${idUmat}, NULL, 'REVIEW_PREVIEW', now())`;
+        items.push({
+          dokumenId: row.dokumen_id,
+          namaFile: path.basename(row.source_path),
+          kub: row.kub,
+          kategori: row.kategori_terbaca || row.kategori_folder,
+          mimeType: row.mime_type,
+          ukuran: Number(row.file_size_bytes) || null,
+          url,
+        });
+      }
+      res.setHeader('Cache-Control', 'private, no-store');
+      return json(res, 200, { items });
+    }
+
+    if (hasUmatContext !== hasEventContext) return json(res, 400, { error: 'umatId dan eventId harus diberikan bersama.' });
 
     // Review preview: admin may inspect a registered, integrity-verified source
     // document before approving its Umat/event relationship. Every preview is
