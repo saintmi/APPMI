@@ -58,6 +58,9 @@ FOR EACH ROW EXECUTE FUNCTION audit_guard();`;
     expect(statements).toHaveLength(1);
     expect(statements[0]).toContain('Recheck after acquiring the per-entity lock');
     expect(statements[0]).toContain("OCR_REVIEW_IDEMPOTENCY_KEY_REUSED");
+    expect(statements[0].indexOf('pg_advisory_xact_lock')).toBeLessThan(
+      statements[0].indexOf('Recheck after acquiring the per-entity lock'),
+    );
   });
 
   it('rejects unterminated quoted migration bodies', () => {
