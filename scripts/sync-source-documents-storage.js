@@ -1,7 +1,8 @@
 import 'dotenv/config';
 import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { resolve, basename, sep } from 'node:path';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { neon } from '@neondatabase/serverless';
 
 const required = ['DATABASE_URL', 'AWS_BUCKET', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'EXPECTED_NEON_BRANCH_ID'];
@@ -23,7 +24,17 @@ const s3 = new S3Client({
 });
 const docs = await sql`SELECT id, source_path, mime_type, file_size_bytes
   FROM dokumen_sumber WHERE source_path LIKE ${prefix + '%'} ORDER BY id`;
-let done = 0, missing = 0, failed = 0;
+let done = 0, missing = 0, failed = 0, mismatched = 0;
+async function sha256File(filePath) {
+  const hash = createHash('sha256');
+  await new Promise((resolveHash, rejectHash) => {
+    const stream = createReadStream(filePath);
+    stream.on('data', chunk => hash.update(chunk));
+    stream.on('error', rejectHash);
+    stream.on('end', resolveHash);
+  });
+  return hash.digest('hex');
+}
 const queue = [...docs];
 async function worker() {
   while (queue.length) {
@@ -66,5 +77,5 @@ async function worker() {
   }
 }
 await Promise.all(Array.from({ length: 3 }, worker));
-process.stdout.write(`SUMMARY|total=${docs.length}|synced_or_validated=${done}|missing=${missing}|failed=${failed}|dry_run=${dryRun}\n`);
+process.stdout.write(`SUMMARY|total=${docs.length}|synced_or_validated=${done}|missing=${missing}|mismatched=${mismatched}|failed=${failed}|dry_run=${dryRun}\n`);
 if (missing || failed) process.exitCode = 1;
