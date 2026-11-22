@@ -267,7 +267,8 @@ export function expandSheetToColumn(xml: string, newCol: 'AA' | 'L'): string {
       const w = wm ? wm[1] : '18.0';
       xml = xml.replace(/<\/cols>/, `<col customWidth="1" min="27" max="27" width="${w}"/></cols>`);
     }
-    xml = xml.replace(/\$A\$1:\$Z\$2001/g, '$A$1:$AA$2001');
+    xml = xml.replace(/\$A\$1:\$Z\$2001/g, '$A$1:$AA$2001').replace(/ref="A1:Z2001"/g, 'ref="A1:AA2001"').replace(/ref="A1:Z2001"/g, 'ref="A1:AA2001"');
+    xml = xml.replace(/<dimension([^>]*)ref="A1:Z2001"/, '<dimension$1ref="A1:AA2001"');
   } else {
     if (!xml.match(/min="12"/)) {
       const k = xml.match(/<col[^>]*min="11"[^>]*>/);
@@ -275,7 +276,8 @@ export function expandSheetToColumn(xml: string, newCol: 'AA' | 'L'): string {
       const w = wm ? wm[1] : '18.0';
       xml = xml.replace(/<\/cols>/, `<col customWidth="1" min="12" max="12" width="${w}"/></cols>`);
     }
-    xml = xml.replace(/\$A\$1:\$K\$501/g, '$A$1:$L$501');
+    xml = xml.replace(/\$A\$1:\$K\$501/g, '$A$1:$L$501').replace(/ref="A1:K501"/g, 'ref="A1:L501"');
+    xml = xml.replace(/<dimension([^>]*)ref="A1:K501"/, '<dimension$1ref="A1:L501"');
   }
   return xml;
 }
@@ -751,7 +753,7 @@ export async function patchTemplate(
   }
 
   const tableInfos = new Map<string, WorkbookTableInfo>();
-  for (const [sheetName, expected] of Object.entries(WORKBOOK_TABLE_HEADERS)) {
+  for (const sheetName of Object.keys(WORKBOOK_TABLE_HEADERS)) {
     const part = fileByName[sheetName];
     if (!part) throw new Error('Worksheet wajib tidak ditemukan: ' + sheetName);
     const info = await tableInfoForSheet(zip, part);
@@ -789,8 +791,8 @@ export async function patchTemplate(
 
   const umatTable = tableInfos.get('DATA UMAT')!;
   const kkTable = tableInfos.get('DATA KK')!;
-  const umatFile = fileByName['DATA UMAT'];
-  const kkFile = fileByName['DATA KK'];
+  const umatFile = fileByName['DATA UMAT']!;
+  const kkFile = fileByName['DATA KK']!;
   const umatStart = umatTable.startRow + umatTable.headerRowCount;
   const kkStart = kkTable.startRow + kkTable.headerRowCount;
   let umatXml = await zip.file(umatFile)!.async('text');
@@ -940,9 +942,9 @@ export async function patchTemplate(
 
   // Extend the dropdowns to cover the full canonical table ranges and correct the
   // workbook's Status Perkawinan validation (it previously pointed to Agama).
-  const umatValidationPart = fileByName['DATA UMAT'];
-  const kkValidationPart = fileByName['DATA KK'];
-  const mutasiPart = fileByName.MUTASI;
+  const umatValidationPart = fileByName['DATA UMAT']!;
+  const kkValidationPart = fileByName['DATA KK']!;
+  const mutasiPart = fileByName.MUTASI!;
   let umatValidationXml = await zip.file(umatValidationPart)!.async('text');
   umatValidationXml = umatValidationXml.replace('sqref="B2"', 'sqref="B2:B2001"').replace('sqref="H2"', 'sqref="H2:H2001"');
   zip.file(umatValidationPart, umatValidationXml);
@@ -952,7 +954,7 @@ export async function patchTemplate(
   let mutasiXml = await zip.file(mutasiPart)!.async('text');
   mutasiXml = mutasiXml.replace('LIST!$D$2:$D$3', 'LIST!$D$2:$D$4');
   zip.file(mutasiPart, mutasiXml);
-  const listPart = fileByName.LIST;
+  const listPart = fileByName.LIST!;
   let listXml = await zip.file(listPart)!.async('text');
   const listStyle = styleForCell(listXml, 'D3');
   listXml = writeTypedCell(listXml, 'D4', listStyle, 'Pindah Alamat', intern);
