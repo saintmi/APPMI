@@ -8,7 +8,7 @@ import { persistensiAktif } from '../../state/autoSave.ts';
 import { gotoRute } from '../router.ts';
 
 
-import type { Umat } from '../../engine/types.ts';
+import type { Umat, Lampiran } from '../../engine/types.ts';
 import PersonLink from '../components/PersonLink.tsx';
 import Field from '../components/Field.tsx';
 import { buatLampiranDariFile } from '../../utils/attachment-compression.ts';
@@ -29,6 +29,7 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
   });
   const [pesan, setPesan] = useState('');
   const [scanBaru, setScanBaru] = useState<File | null>(null);
+  const [scanPrepared, setScanPrepared] = useState<Lampiran | null>(null);
   const [scanPreview, setScanPreview] = useState<string | null>(null);
   const [kategoriScan, setKategoriScan] = useState<'KTP' | 'KK' | 'KARTU_BAPTIS' | 'KOMUNI_PERTAMA' | 'KRISMA' | 'PERKAWINAN' | 'LAINNYA'>('KTP');
   useEffect(() => () => { if (scanPreview) URL.revokeObjectURL(scanPreview); }, [scanPreview]);
@@ -37,7 +38,7 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
   const kkList = st.kk;
 
   const bukaForm = () => {
-    setScanBaru(null); setScanPreview(null); setKategoriScan('KTP');
+    setScanBaru(null); setScanPrepared(null); setScanPreview(null); setKategoriScan('KTP');
     setForm({
       show: true, nama: '', jenisKelamin: 'Laki-laki', tanggalLahir: '', agama: 'Katolik',
       alamat: '', KUB: '', idKK: '', basisStasi: '', pendidikan: '', pekerjaan: '',
@@ -55,10 +56,11 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
     if (!form.nama.trim()) { setPesan('Nama wajib diisi.'); return; }
     if (!form.KUB) { setPesan('KUB wajib dipilih.'); return; }
     try {
-      const lampiran = scanBaru ? await buatLampiranDariFile(scanBaru, {
-        kategoriDokumen: kategoriScan, sumberData: 'UNGGAH',
+      const lampiran = scanPrepared ? {
+        ...scanPrepared, kategoriDokumen: kategoriScan, sumberData: 'UNGGAH' as const,
         catatanVerifikasi: 'Dokumen umat baru menunggu pemeriksaan petugas.',
-      }) : null;
+      } : null;
+      if (scanBaru && !lampiran) throw new Error('Hasil kompresi scan belum siap. Pilih ulang dokumen.');
       const u: Umat = {
         id: '', idKK: form.idKK, nama: form.nama.trim(), jenisKelamin: form.jenisKelamin as 'Laki-laki' | 'Perempuan',
         tanggalLahir: form.tanggalLahir, agama: form.agama, status: 'Aktif', KUB: form.KUB, alamat: form.alamat, basisStasi: form.basisStasi,
@@ -72,7 +74,7 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
         alamat: '', KUB: '', idKK: '', basisStasi: '', pendidikan: '', pekerjaan: '',
         golonganDarah: '', nik: '', telp: '', email: '', keterangan: '',
       });
-      setScanBaru(null); setScanPreview(null);
+      setScanBaru(null); setScanPrepared(null); setScanPreview(null);
       setPesan(lampiran ? 'Umat baru dan scan tersimpan. Dokumen menunggu verifikasi.' : 'Umat ' + form.nama + ' ditambahkan.');
       setTimeout(() => setPesan(''), 2500);
     } catch (err) {
@@ -184,15 +186,28 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
                   <option value="KRISMA">Krisma</option><option value="PERKAWINAN">Perkawinan</option><option value="LAINNYA">Lainnya</option>
                 </select>
                 <input className="field__control" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"
-                  onChange={e => {
+                  onChange={async e => {
                     const file=e.target.files?.[0] ?? null;
-                    setScanBaru(file);
-                    setScanPreview(file && file.type.startsWith('image/') ? URL.createObjectURL(file) : null);
-                    setPesan('');
+                    setScanBaru(file); setScanPrepared(null); setScanPreview(null); setPesan('');
+                    if (!file) return;
+                    try {
+                      const prepared = await buatLampiranDariFile(file, {
+                        kategoriDokumen: kategoriScan, sumberData: 'UNGGAH',
+                        catatanVerifikasi: 'Dokumen umat baru menunggu pemeriksaan petugas.',
+                      });
+                      setScanPrepared(prepared);
+                      if (prepared.tipe.startsWith('image/') && prepared.data) {
+                        setScanPreview(URL.createObjectURL(new Blob([prepared.data], { type: prepared.tipe })));
+                      }
+                      setPesan('Turunan scan siap. Periksa pratinjau hasil kompresi sebelum menyimpan.');
+                    } catch (error) {
+                      setScanBaru(null);
+                      setPesan(error instanceof Error ? error.message : String(error));
+                    }
                   }} />
                 <small className="muted">Gambar sumber hingga 100 MB dikompresi otomatis menjadi lampiran maksimal 2 MB. PDF tidak dikompresi dan dibatasi 2 MB. OCR tidak wajib; hasil tetap menunggu verifikasi petugas.</small>
                 {scanPreview && <img src={scanPreview} alt="Pratinjau scan umat baru" style={{ maxWidth:'100%', maxHeight:220, objectFit:'contain' }} />}
-                {scanBaru && <small className="muted">{scanBaru.name} · {(scanBaru.size/1024/1024).toFixed(2)} MB</small>}
+                {scanBaru && <small className="muted">{scanBaru.name} · sumber {(scanBaru.size/1024/1024).toFixed(2)} MB · turunan {scanPrepared ? (scanPrepared.ukuran/1024/1024).toFixed(2) + ' MB · ' + scanPrepared.profilKompresi : 'menyiapkan…'}</small>}
               </Field>
               <Field label="Alamat" className="field--full">
                 <input
