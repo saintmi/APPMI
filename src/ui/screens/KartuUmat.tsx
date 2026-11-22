@@ -12,6 +12,7 @@ import Field from '../components/Field.tsx';
 import LampiranList from '../components/LampiranList.tsx';
 import SourceDocumentEvidence from '../components/SourceDocumentEvidence.tsx';
 import UmatScanEvidence from '../components/UmatScanEvidence.tsx';
+import SourceDocumentUpload from '../components/SourceDocumentUpload.tsx';
 
 export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
   const st = useAplikasi();
@@ -22,6 +23,7 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
   const tindakLanjut = tindakLanjutState.tab === tab ? tindakLanjutState.value : tab === 'tindaklanjut';
   const [editPeristiwaId, setEditPeristiwaId] = useState<string | null>(null);
   const [editPeristiwaTanggal, setEditPeristiwaTanggal] = useState('');
+  const [scanRevision, setScanRevision] = useState(0);
 
 
   if (!u) {
@@ -294,7 +296,8 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
         </div>
       </div>
 
-      <UmatScanEvidence idUmat={id} />
+      <SourceDocumentUpload idUmat={id} onUploaded={() => setScanRevision(value => value + 1)} />
+      <UmatScanEvidence key={scanRevision} idUmat={id} />
 
       <div className="detail-section">
         <div className="detail-section__header">
