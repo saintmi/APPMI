@@ -114,6 +114,25 @@ describe('API OCR review authorization and queue validation', () => {
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ canonicalChanged: true }));
   });
 
+  it('returns latest raw OCR batch evidence to authenticated admins', async () => {
+    state.sql.mockResolvedValue([{
+      dokumen_id: 'DOC-OCR-1',
+      ocr_run: {
+        ocr_status: 'LOW_QUALITY',
+        mean_confidence: 0,
+        char_count: 0,
+        raw_text: '',
+        engine: 'Tesseract 5.5.0',
+        processed_at: '2026-11-22T00:00:00.000Z',
+      },
+    }]);
+    const res = response();
+    await handler({ method: 'GET', headers: {}, query: { status: 'ALL' } }, res);
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect((res.body as { items: Array<{ ocr_run: { ocr_status: string } }> }).items[0].ocr_run.ocr_status).toBe('LOW_QUALITY');
+    expect(state.sql.mock.calls[0][0].join(' ').toContain('dokumen_ocr_runs'));
+  });
+
   it('allows document-level manual review without any OCR fields', async () => {
     state.sql.mockResolvedValue([{
       result: {
