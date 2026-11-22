@@ -533,6 +533,38 @@ function coupleReligionCategory(primary: Umat, partner: Umat, supplied?: string)
   return '';
 }
 
+function validateWorkbookDropdownValues(umat: Umat[], kkList: Kk[], peristiwa: Peristiwa[]): void {
+  const genders = new Set(['Pria/Laki-laki', 'Wanita/Perempuan']);
+  const religions = new Set(['Katolik', 'Kristen Lain', 'Islam', 'Hindu', 'Buddha', 'Konghucu', 'Lain-lain']);
+  const statuses = new Set(['Aktif', 'Meninggal', 'Pindah Keluar', 'Pindah Agama']);
+  const marriageCategories = new Set(['Keduanya Katolik', 'Katolik dan Katekumen', 'Katolik dan Kristen Lain', 'Katolik dan Non-Kristen']);
+  const routes = new Set(['Paroki lain dalam keuskupan', 'Keuskupan lain']);
+  const mutationKinds = new Set(['Masuk', 'Keluar', 'Pindah Alamat']);
+  const religionsAfter = new Set(['Katolik', 'Kristen Lain', 'Islam', 'Hindu', 'Buddha', 'Konghucu', 'Lain-lain']);
+  const dissolutionMethods = new Set(['Penguasa Gereja', 'Catatan Sipil saja', 'Lainnya']);
+  const seminaryPaths = new Set(['Seminari Menengah', 'Seminari Tinggi/Frater', 'Biara/Novisiat Bruder', 'Biara/Novisiat Suster']);
+  const seminaryStatuses = new Set(['Mulai masuk 2026', 'Sedang belajar 2026']);
+  for (const person of umat) {
+    if (!genders.has(normalizeWorkbookGender(person.jenisKelamin))) throw new Error('Jenis kelamin tidak sesuai dropdown workbook untuk ' + person.id + ': ' + person.jenisKelamin);
+    if (!religions.has(person.agama)) throw new Error('Agama tidak sesuai dropdown workbook untuk ' + person.id + ': ' + person.agama);
+    if (!statuses.has(person.status)) throw new Error('Status Umat tidak sesuai dropdown workbook untuk ' + person.id + ': ' + person.status);
+  }
+  for (const household of kkList) {
+    if (household.statusPerkawinan && !marriageCategories.has(household.statusPerkawinan)) {
+      throw new Error('Status Perkawinan DATA KK tidak sesuai dropdown workbook untuk ' + household.id + ': ' + household.statusPerkawinan);
+    }
+  }
+  for (const event of peristiwa) {
+    if (event.jenisMutasi && !mutationKinds.has(event.jenisMutasi)) throw new Error('Jenis Mutasi tidak sesuai dropdown workbook pada ' + event.id);
+    if (event.ruteMutasi && !routes.has(event.ruteMutasi)) throw new Error('Rute Mutasi tidak sesuai dropdown workbook pada ' + event.id);
+    if (event.agamaBaru && !religionsAfter.has(event.agamaBaru)) throw new Error('Agama Baru tidak sesuai dropdown workbook pada ' + event.id);
+    if (event.agamaPasangan && !marriageCategories.has(event.agamaPasangan)) throw new Error('Kategori Agama Pasangan tidak sesuai dropdown workbook pada ' + event.id);
+    if (event.pelaksanaanLewat && !dissolutionMethods.has(event.pelaksanaanLewat)) throw new Error('Pelaksanaan Lewat tidak sesuai dropdown workbook pada ' + event.id);
+    if (event.jalurSeminariBiara && !seminaryPaths.has(event.jalurSeminariBiara)) throw new Error('Jalur Seminari/Biara tidak sesuai dropdown workbook pada ' + event.id);
+    if (event.statusSeminari && !seminaryStatuses.has(event.statusSeminari)) throw new Error('Status Seminari tidak sesuai dropdown workbook pada ' + event.id);
+  }
+}
+
 function validateExportInput(
   umat: Umat[],
   kkList: Kk[],
@@ -798,6 +830,7 @@ export async function patchTemplate(
 ): Promise<Uint8Array> {
   const umat = terapkanStatus(umatInput, peristiwa, settings.tanggalAcuan || '31/12/' + settings.tahunStatistik);
   validateExportInput(umat, kkList, peristiwa, riwayat);
+  validateWorkbookDropdownValues(umat, kkList, peristiwa);
 
   const zip = await JSZip.loadAsync(templateBuffer);
   const workbookXml = await zip.file('xl/workbook.xml')!.async('text');
