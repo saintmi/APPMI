@@ -58,7 +58,12 @@ export default async function handler(req, res) {
             'ocr_status', r.ocr_status,
             'mean_confidence', r.mean_confidence,
             'char_count', r.char_count,
-            'raw_text', r.raw_text,
+            'raw_text', COALESCE(r.raw_text, (
+              SELECT primary_run.raw_text FROM dokumen_ocr_runs primary_run
+              WHERE primary_run.dokumen_id = r.duplicate_of_dokumen_id
+              ORDER BY primary_run.processed_at DESC, primary_run.id DESC LIMIT 1
+            )),
+            'duplicate_of_dokumen_id', r.duplicate_of_dokumen_id,
             'engine', r.engine,
             'processed_at', r.processed_at
           ) FROM dokumen_ocr_runs r WHERE r.dokumen_id=d.id
