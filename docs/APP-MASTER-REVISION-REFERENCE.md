@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.16.8**
+- Versi dokumen: **1.16.9**
 - Tanggal: **21 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -1268,3 +1268,13 @@ Pengujian langsung pada Neon Development menggunakan fixture sintetis di dalam b
 - Concurrency load-test paralel dan E2E UI→canonical→reload→ekspor: **masih perlu acceptance terpisah**.
 - Fase P0–P6 keseluruhan, OCR massal KUB 1–4, rekonsiliasi seluruh dokumen, ekspor seluruh 17 sheet, backup/restore, dan final acceptance aplikasi: **tetap terbuka**.
 - Tidak ada perubahan Production atau deployment.
+
+
+### Addendum 1.16.9 — 22 November 2026 (race-condition idempotency)
+
+- Audit lanjutan menemukan retry identik yang datang bersamaan dapat sama-sama melewati pemeriksaan idempotency sebelum lock objek diperoleh.
+- Migrasi `0011_ocr_review_concurrent_idempotency.sql` menambahkan pemeriksaan ulang request-id setelah advisory lock per objek didapat. Retry yang menunggu transaksi pertama kini membaca respons yang sudah committed, bukan menjalankan mutasi ulang.
+- Migrasi 0011 telah diterapkan pada Neon Development dan checksum SHA-256 dicatat pada ledger.
+- Backtest sebelumnya untuk promosi FIELD, replay, konflik canonical, immutable audit, pasangan perkawinan, dan pencegahan duplikat tetap berlaku. Uji langsung tambahan khusus interleaving paralel belum berhasil dijalankan; karena itu klaim concurrency di sini didasarkan pada kontrol lock + recheck yang telah diimplementasikan, bukan load-test paralel.
+- Tes parser migrasi ditambah untuk file 0009, 0010, dan 0011 agar function body PL/pgSQL tidak terpecah saat runner memproses migrasi.
+- CI terbaru pada commit `99b247c1a3864b0cb4533e03179ed3a2a5b3ed95`, run `44966856957`, menunggu hasil final.
