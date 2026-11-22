@@ -34,7 +34,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const status = String(req.query?.status || 'OPEN').toUpperCase();
       if (!['OPEN', 'ALL', ...STATUSES].includes(status)) return json(res, 400, { error: 'Filter status tidak valid.' });
-      const rows = await sql`SELECT d.id AS dokumen_id, d.source_path, d.kub, d.kategori_folder,
+      const rows = await sql`SELECT d.id AS dokumen_id, d.source_path, d.mime_type, d.file_size_bytes, d.kub, d.kategori_folder,
           d.kategori_terbaca, d.status_pipeline, d.review_status AS document_status,
           d.notes, d.updated_at,
           COALESCE((SELECT json_agg(f ORDER BY f.created_at) FROM dokumen_ocr_field f WHERE f.dokumen_id=d.id), '[]'::json) AS fields,
