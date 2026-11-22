@@ -38,7 +38,7 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
     idUmat: '', idUmatPasangan: '', jenis: jenisDefaultUntuk(jenis), tanggal: '', keterangan: '',
     paroki: '', nomorRegister: '', asalGerejaKristen: '', tanpaBaptis: '',
     agamaBaru: '', jenisMutasi: '', ruteMutasi: '', asalTujuan: '', parokiKeuskupan: '',
-    pelaksanaanLewat: '', jalurSeminariBiara: '', statusSeminari: '', tanggalMulaiStatus: '',
+    pelaksanaanLewat: '', jalurSeminariBiara: '', statusSeminari: '', tanggalMulaiStatus: '', agamaPasangan: '', agamaPasangan: '',
   });
   const [editId, setEditId] = useState<string | null>(null);
   const [editTanggal, setEditTanggal] = useState('');
@@ -106,6 +106,7 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
       ruteMutasi: form.ruteMutasi || undefined,
       asalTujuan: form.asalTujuan.trim() || undefined,
       parokiKeuskupan: form.parokiKeuskupan.trim() || undefined,
+      agamaPasangan: form.agamaPasangan || undefined,
       pelaksanaanLewat: form.pelaksanaanLewat || undefined,
       jalurSeminariBiara: form.jalurSeminariBiara || undefined,
       statusSeminari: form.statusSeminari || undefined,
@@ -283,6 +284,14 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
               <input className="field__control" value={form.parokiKeuskupan} onChange={(e) => setForm({ ...form, parokiKeuskupan: e.target.value })} />
             </Field>
           </>
+        )}
+        {form.jenis === 'PERKAWINAN GEREJANI' && (
+          <Field label="Kategori Agama Pasangan">
+            <select className="field__control" value={form.agamaPasangan} onChange={(e) => setForm({ ...form, agamaPasangan: e.target.value })}>
+              <option value="">— Otomatis dari agama kedua Umat —</option>
+              {['Keduanya Katolik', 'Katolik dan Katekumen', 'Katolik dan Kristen Lain', 'Katolik dan Non-Kristen'].map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </Field>
         )}
         {form.jenis === 'PEMBUBARAN' && (
           <Field label="Pelaksanaan Lewat">
