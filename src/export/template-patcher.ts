@@ -55,10 +55,9 @@ export function buildNumberCell(ref: string, s: number, v: string): string {
 }
 
 export function getRowXml(xml: string, row: number): string | null {
-  const m = xml.match(new RegExp('<row\\b(?=[^>]*\\br="' + row + '")[^>]*>[\\s\\S]*?</row>'));
+  const m = xml.match(new RegExp('<row\\b(?=[^>]*\\br="' + row + '")[^>]*(?:\\/>|>[\\s\\S]*?</row>)'));
   return m ? m[0] : null;
 }
-
 export interface ParsedCell {
   ref: string; full: string; hasFormula: boolean;
   formula?: string; value?: string; t?: string; s?: number;
@@ -143,6 +142,10 @@ export function writeCellIntoSheetXml(
       ? sheetData[1].replace(nextRow[0], newRow + nextRow[0])
       : sheetData[1] + newRow;
     return sheetXml.replace(sheetData[0], '<sheetData>' + body + '</sheetData>');
+  }
+  if (rowXml.endsWith('/>')) {
+    const expanded = rowXml.replace(/\/>$/, '>' + cellXml + '</row>');
+    return sheetXml.replace(rowXml, expanded);
   }
   const cells = extractCells(rowXml);
   const ex = cells.find((c) => c.ref === ref);
