@@ -167,3 +167,15 @@ Empat arsip RAR telah diekstrak sementara di runner audit dan seluruh anggotanya
 
 Bukti workflow: https://github.com/saintmi/APPMI/actions/runs/45021568931  
 Artifact: https://github.com/saintmi/APPMI/actions/runs/45021568931/artifacts/14753398346
+
+## 10. Ketidaksesuaian integritas registry sumber
+
+Ditemukan **1 dokumen KUB 1 kategori Komuni Pertama** dengan perbedaan antara checksum Git yang tercatat pada registry dan file saat ini:
+
+- Git blob SHA terdaftar: `445dad7748395809148252c7fcb3e9ad47489c40`
+- Git blob SHA saat ini: `0c866d8da61c50adb81e2334ea5f87f2dd940f94`
+- Ukuran terdaftar: 280.254 byte
+- Ukuran saat ini: 271.899 byte
+- Status registry: `NEEDS_REVIEW` / `PENDING`
+
+Checksum dan ukuran terdaftar tidak ditimpa. Dokumen tetap berada di antrean pemeriksaan manual. OCR untuk sumber ini tidak boleh dipakai untuk memperbarui data kanonik sebelum asal/perubahan file dikonfirmasi. Gap ini terpisah dari 336 antrean kualitas OCR.
