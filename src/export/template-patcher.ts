@@ -473,11 +473,11 @@ function addTableColumn(xml: string, id: number, name: string): string {
 function addListValidation(xml: string, sqref: string, formula: string): string {
   const tag = '<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="' + sqref + '"><formula1>' + formula + '</formula1></dataValidation>';
   if (xml.includes('sqref="' + sqref + '"')) return xml;
-  const root = xml.match(/<dataValidations\\b[^>]*>/)?.[0];
+  const root = xml.match(/<dataValidations\b[^>]*>/)?.[0];
   if (root) {
     const attrs = xmlAttributes(root);
     const count = Number(attrs.count ?? 0) + 1;
-    const updatedRoot = root.replace(/count="\\d+"/, 'count="' + count + '"');
+    const updatedRoot = root.replace(/count="\d+"/, 'count="' + count + '"');
     return xml.replace(root, updatedRoot).replace('</dataValidations>', tag + '</dataValidations>');
   }
   return xml.replace('</worksheet>', '<dataValidations count="1">' + tag + '</dataValidations></worksheet>');
