@@ -399,6 +399,25 @@ function ensureRowsExist(xml: string, firstRow: number, lastRow: number): string
   return xml.replace(match[0], '<sheetData>' + body + '</sheetData>');
 }
 
+function applySampleRowStyles(xml: string, sampleRow: number, firstRow: number, lastRow: number): string {
+  const sample = getRowXml(xml, sampleRow);
+  if (!sample) return xml;
+  const sampleCells = extractCells(sample).filter((cell) => !cell.hasFormula);
+  for (let row = firstRow; row <= lastRow; row++) {
+    const rowXml = getRowXml(xml, row);
+    if (!rowXml) continue;
+    const existing = new Set(extractCells(rowXml).map((cell) => cell.ref));
+    for (const sampleCell of sampleCells) {
+      const column = sampleCell.ref.match(/^([A-Z]+)/)?.[1];
+      if (!column) continue;
+      const ref = column + row;
+      if (existing.has(ref)) continue;
+      xml = writeCellIntoSheetXml(xml, '<c r="' + ref + '" s="' + (sampleCell.s ?? 0) + '"/>', ref);
+    }
+  }
+  return xml;
+}
+
 function clearRowsPreservingFormulas(xml: string, firstRow: number, lastRow: number): string {
   return xml.replace(/<row\b[^>]*>[\s\S]*?<\/row>/g, (rowXml) => {
     const tag = rowXml.match(/^<row\b[^>]*>/)?.[0] ?? '';
@@ -948,7 +967,11 @@ export async function patchTemplate(
     const records = eventRecords.filter((record) => EVENT_SHEET_TYPES[sheetName].includes(record.event.jenis));
     const capacity = Math.max(0, lastData - firstData + 1);
     if (records.length > capacity) throw new Error('Kapasitas sheet ' + sheetName + ' terlampaui: ' + records.length + '/' + capacity);
-    if (records.length) xml = ensureRowsExist(xml, firstData, firstData + records.length - 1);
+    if (records.length) {
+      const lastRequiredRow = firstData + records.length - 1;
+      xml = ensureRowsExist(xml, firstData, lastRequiredRow);
+      xml = applySampleRowStyles(xml, firstData, firstData, lastRequiredRow);
+    }
     for (let index = 0; index < records.length; index++) {
       const record = records[index];
       const event = record.event;
