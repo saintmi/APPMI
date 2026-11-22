@@ -5,7 +5,7 @@ type ReviewField = { id: string; field_key: string; confidence_percent: number |
 type ReviewMatch = { id: string; peran: string; status_review: string; dasar_pencocokan: string; id_umat: string };
 type ReviewProposal = { id: string; jenis_peristiwa: string; tanggal: string | null; status_review: string; id_umat: string; id_umat_pasangan: string | null };
 type Item = {
-  dokumen_id: string; source_path: string; kub: string; kategori_folder: string;
+  dokumen_id: string; source_path: string; mime_type: string | null; file_size_bytes: number | null; kub: string; kategori_folder: string;
   kategori_terbaca: string | null; status_pipeline: string; document_status: string;
   notes: string | null; fields: ReviewField[]; matches: ReviewMatch[]; proposals: ReviewProposal[];
 };
@@ -79,6 +79,28 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
           <div className="card__subtitle">{doc.kub} · Folder: {doc.kategori_folder} · Terbaca: {doc.kategori_terbaca || 'Belum diklasifikasi'} · {doc.status_pipeline}</div>
         </div>
         <div className="card__body">
+          <details className="card" style={{ marginBottom: 16 }}>
+            <summary style={{ cursor: 'pointer', fontWeight: 600, padding: 8 }}>Lihat scan dokumen asli untuk verifikasi manual</summary>
+            <div className="card__body">
+              {doc.mime_type?.startsWith('image/') ? (
+                <img
+                  src={`/api/source-documents?fileId=${encodeURIComponent(doc.dokumen_id)}`}
+                  alt={`Scan asli ${doc.source_path.split('/').pop()}`}
+                  loading="lazy"
+                  style={{ display: 'block', maxWidth: '100%', maxHeight: 680, objectFit: 'contain', margin: '0 auto', border: '1px solid var(--color-border)', borderRadius: 8 }}
+                />
+              ) : doc.mime_type === 'application/pdf' ? (
+                <iframe
+                  title={`Scan asli ${doc.source_path.split('/').pop()}`}
+                  src={`/api/source-documents?fileId=${encodeURIComponent(doc.dokumen_id)}`}
+                  style={{ width: '100%', height: 680, border: '1px solid var(--color-border)', borderRadius: 8 }}
+                />
+              ) : (
+                <a className="btn btn--secondary" href={`/api/source-documents?fileId=${encodeURIComponent(doc.dokumen_id)}`} target="_blank" rel="noopener noreferrer">Buka file scan asli</a>
+              )}
+              <p className="muted">Berkas sumber hanya ditampilkan kepada petugas yang sudah login. Periksa nama, tanggal, dan isi dokumen sebelum menyetujui hasil OCR.</p>
+            </div>
+          </details>
           <h3>Field OCR ({doc.fields.length})</h3>
           {doc.fields.length === 0 && <p className="muted">Belum ada kandidat field.</p>}
           {doc.fields.map((field) => <div className="card" key={field.id}>
