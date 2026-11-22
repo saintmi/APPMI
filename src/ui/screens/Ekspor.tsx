@@ -31,7 +31,8 @@ export default function Ekspor({ st }: { st: AplikasiState }) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Statistik_Umat_${st.settings?.namaLingkungan ?? 'lingkungan'}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      const namaLingkunganFile = (st.settings?.namaLingkungan ?? 'lingkungan').replace(/[\\/:*?"<>|]/g, '_').trim() || 'lingkungan';
+      a.download = 'Statistik_Umat_' + namaLingkunganFile + '_' + new Date().toISOString().slice(0, 10) + '.xlsx';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -48,7 +49,7 @@ export default function Ekspor({ st }: { st: AplikasiState }) {
   return (
     <div className="page-card">
       <p className="lead">
-        Ekspor mengisi DATA UMAT, DATA KK, seluruh sheet peristiwa yang relevan, dan REKAP; sheet petunjuk, daftar, serta struktur template dipertahankan. Sel rumus tidak ditimpa. File yang diunduh siap dicetak dari Excel.
+        Ekspor mengisi DATA UMAT, DATA KK, seluruh sheet peristiwa yang relevan, dan REKAP. KRISMA diringkas di DATA UMAT kolom Q:R; PINDAH ALAMAT masuk ke MUTASI. Struktur 17 worksheet dan rumus template dipertahankan.
       </p>
       <div className="card">
         <div className="card__header">
