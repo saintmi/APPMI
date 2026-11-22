@@ -11,6 +11,9 @@ function validText(value, max = 2000) {
   return typeof value === 'string' && value.trim().length > 0 && value.length <= max;
 }
 function errorResponse(error) {
+  if (String(error?.message || '').includes('OCR_REVIEW_SOURCE_NOT_VERIFIED')) {
+    return { status: 409, message: 'Scan asli belum tersimpan dan checksum belum terverifikasi. Persetujuan, koreksi, penolakan, dan pengaitan dikunci.' };
+  }
   const code = error?.code;
   if (code === 'P0002') return { status: 404, message: 'Objek review tidak ditemukan.' };
   if (['55000', '23514', '23505', '40001'].includes(code)) return { status: 409, message: 'Review berkonflik, sudah final, atau permintaan telah diproses. Muat ulang antrean.' };
