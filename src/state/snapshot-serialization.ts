@@ -50,7 +50,7 @@ export function deserializeSnapshot(serialized: string): Snapshot {
 }
 
 
-function metadataOnlyAttachment(attachment: Snapshot['umat'][number]['lampiran'][number]) {
+function metadataOnlyAttachment<T extends { data?: unknown }>(attachment: T) {
   const metadata = { ...attachment };
   delete metadata.data;
   return { ...metadata, sumber: 'metadata-only' as const };
@@ -70,7 +70,7 @@ export function toRemoteSerializable(snapshot: Snapshot): unknown {
     })),
     kk: snapshot.kk.map((item) => ({
       ...item,
-      lampiran: (item.lampiran ?? []).map(({ data: _data, ...metadata }) => ({ ...metadata, sumber: 'metadata-only' as const })),
+      lampiran: (item.lampiran ?? []).map(metadataOnlyAttachment),
     })),
   };
   return toSerializable(withoutBinary);
