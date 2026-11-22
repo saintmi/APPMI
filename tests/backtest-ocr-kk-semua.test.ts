@@ -43,7 +43,12 @@ function kumpulkanSemuaBerkas(): HasilScan[] {
 }
 
 const semuaBerkas = kumpulkanSemuaBerkas();
-const HAS_SCAN_FIXTURES = semuaBerkas.length > 0;
+// The full private-document OCR backtest is intentionally opt-in. Running
+// 100+ high-resolution scans as individual default Vitest cases exceeds the
+// 5s per-test timeout and makes the general CI gate nondeterministic.
+// Run locally/on a dedicated runner with APPMI_RUN_PRIVATE_OCR_BACKTEST=1.
+const HAS_SCAN_FIXTURES =
+  process.env.APPMI_RUN_PRIVATE_OCR_BACKTEST === '1' && semuaBerkas.length > 0;
 
 if (HAS_SCAN_FIXTURES) {
 describe('Backtest OCR — Semua Berkas Scan KK (fixtures lokal privat)', () => {
