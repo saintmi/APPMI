@@ -17,7 +17,8 @@ export type RuteLayar =
   | 'penanda'
   | 'duplikat'
   | 'perubahan'
-  | 'ocr-review'\n  | 'rekonsiliasi';
+  | 'ocr-review'
+  | 'rekonsiliasi';
 
 export interface Rute {
   layar: RuteLayar;
@@ -61,7 +62,8 @@ export function formatRute(r: Rute): string {
     case 'penanda': return r.jenis ? `#/penanda/${encodeURIComponent(r.jenis)}` : '#/penanda';
     case 'duplikat': return '#/duplikat';
     case 'perubahan': return '#/perubahan';
-    case 'ocr-review': return '#/ocr-review';\n    case 'rekonsiliasi': return '#/rekonsiliasi';
+    case 'ocr-review': return '#/ocr-review';
+    case 'rekonsiliasi': return '#/rekonsiliasi';
     default: return '#';
   }
 }
@@ -94,7 +96,8 @@ export function judulRute(r: Rute): string {
     case 'penanda': return r.jenis ? `${r.jenis}` : 'Perlu Ditindaklanjuti';
     case 'duplikat': return 'Duplikat';
     case 'perubahan': return 'Perubahan Otomatis';
-    case 'ocr-review': return 'OCR — Needs Review';\n    case 'rekonsiliasi': return 'Rekonsiliasi Konflik';
+    case 'ocr-review': return 'OCR — Needs Review';
+    case 'rekonsiliasi': return 'Rekonsiliasi Konflik';
     default: return 'APPMI';
   }
 }
