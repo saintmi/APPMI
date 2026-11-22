@@ -76,6 +76,30 @@ export default async function handler(req, res) {
       return json(res, 400, { error: 'Konteks atau ID dokumen tidak valid.' });
     }
 
+    // Umat scan preview is minted on demand, not when the list is loaded.
+    // This prevents a signed URL from expiring while a petugas is reviewing data.
+    if (hasUmatContext && !hasEventContext && dokumenId) {
+      const rows = await sql`
+        SELECT d.id AS dokumen_id, d.source_path, d.mime_type, so.bucket, so.object_key
+        FROM dokumen_sumber d
+        JOIN storage_objects so
+          ON so.owner_type='dokumen_sumber' AND so.owner_id=d.id AND so.sync_status='VERIFIED'
+        JOIN dokumen_umat_match m
+          ON m.dokumen_id=d.id AND m.id_umat=${idUmat} AND m.status_review='APPROVED'
+        WHERE d.id=${dokumenId}
+        LIMIT 1
+      `;
+      if (!rows.length) return json(res, 404, { error: 'Dokumen tidak ditemukan atau belum disetujui untuk Umat ini.' });
+      const url = await signedDocumentUrl(rows[0]);
+      if (!url) return json(res, 503, { error: 'Penyimpanan dokumen belum dikonfigurasi.' });
+      await sql`INSERT INTO source_document_access_audit
+        (actor, dokumen_id, id_umat, id_peristiwa, access_context, accessed_at)
+        VALUES (${actor.username}, ${rows[0].dokumen_id}, ${idUmat}, NULL, 'REVIEW_PREVIEW', now())`;
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('Location', url);
+      return res.status(302).end();
+    }
+
     // Umat review: show only integrity-verified documents explicitly linked to
     // this canonical Umat. This is available from both personal-data review
     // and the "Perlu Ditindaklanjuti" route (which opens the same Umat card).
@@ -91,23 +115,15 @@ export default async function handler(req, res) {
           ON m.dokumen_id=d.id AND m.id_umat=${idUmat} AND m.status_review='APPROVED'
         ORDER BY d.source_path
       `;
-      const items = [];
-      for (const row of rows) {
-        const url = await signedDocumentUrl(row);
-        if (!url) continue;
-        await sql`INSERT INTO source_document_access_audit
-          (actor, dokumen_id, id_umat, id_peristiwa, access_context, accessed_at)
-          VALUES (${actor.username}, ${row.dokumen_id}, ${idUmat}, NULL, 'REVIEW_PREVIEW', now())`;
-        items.push({
-          dokumenId: row.dokumen_id,
-          namaFile: path.basename(row.source_path),
-          kub: row.kub,
-          kategori: row.kategori_terbaca || row.kategori_folder,
-          mimeType: row.mime_type,
-          ukuran: Number(row.file_size_bytes) || null,
-          url,
-        });
-      }
+      const items = rows.map(row => ({
+        dokumenId: row.dokumen_id,
+        namaFile: path.basename(row.source_path),
+        kub: row.kub,
+        kategori: row.kategori_terbaca || row.kategori_folder,
+        mimeType: row.mime_type,
+        ukuran: Number(row.file_size_bytes) || null,
+        url: `/api/source-documents?umatId=${encodeURIComponent(idUmat)}&fileId=${encodeURIComponent(row.dokumen_id)}`,
+      }));
       res.setHeader('Cache-Control', 'private, no-store');
       return json(res, 200, { items });
     }
