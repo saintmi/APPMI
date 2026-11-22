@@ -1476,3 +1476,41 @@ Target pemeriksaan: project `tiny-band-97639755`, branch `br-billowing-cherry-a1
 - P0–P6: **BERJALAN / belum final acceptance**.
 - OCR massal: tetap tindak lanjut non-blocking.
 - `main`, deployment, dan Neon Production: **tidak diubah**.
+
+
+## Addendum 1.17.5 — 22 November 2026 — Mitigasi paralel: rekonsiliasi konflik dan audit penyimpanan
+
+### Implementasi rekonsiliasi konflik
+
+- Ditambahkan layar `#/rekonsiliasi` dan navigasi **Rekonsiliasi Konflik**.
+- Layar membaca snapshot lokal dari Dexie dan snapshot server beserta revision terbaru tanpa mengubah keduanya.
+- Petugas dapat memilih snapshot server atau mengirim snapshot lokal menggunakan compare-and-swap (CAS). Tidak ada auto-merge.
+- Pemilihan snapshot lokal tetap tunduk pada revision server; bila ada writer lain, server menolak CAS dan konflik harus diperiksa ulang.
+- Pemilihan snapshot server memperbarui store dan salinan Dexie lokal setelah pilihan eksplisit.
+- Regression navigation ditambah untuk memastikan route terdaftar dan judul halaman benar.
+- Implementasi ini adalah mitigasi UI awal. UAT multi-tab, tes race dua writer nyata pada PostgreSQL, serta pengujian kegagalan IndexedDB/browser masih diperlukan.
+
+### Temuan penyimpanan binary yang wajib ditangani
+
+Audit source pada `api/state.js` menemukan bahwa jalur snapshot masih menghapus lalu memasukkan ulang tabel `lampiran`, termasuk kolom `data_base64`. Ini berpotensi menaruh binary scan di Neon dan bertentangan dengan batas kapasitas serta keputusan object storage Addendum 1.17.3.
+
+- Temuan diklasifikasikan sebagai **BLOCKER P0/P2** untuk acceptance penyimpanan lampiran.
+- Jangan melakukan ingest lampiran binary besar melalui snapshot API.
+- Migrasi aman memerlukan alur unggah ke private object storage, metadata-only di Neon, validasi owner/role, checksum/size verification, serta kompatibilitas baca untuk data lampiran yang sudah ada.
+- Jangan menghapus atau mengubah lampiran lama secara otomatis. Inventarisasi jumlah, ukuran, dan relasi terlebih dahulu; setiap migrasi harus mempertahankan akses dan audit.
+- Credential bucket belum dipasang ke runtime dan belum ada objek VERIFIED; karena itu integrasi upload/download belum dapat dinyatakan siap.
+
+### Audit P0/P1/P3 paralel
+
+- Pemeriksaan source pada `api/state.js` dan `api/emergency.js` menunjukkan keduanya memanggil `assertSchemaReady()` yang bersifat read-only; tidak ditemukan request-time CREATE/ALTER pada dua endpoint tersebut. Audit seluruh API route dan seluruh jalur database tetap diperlukan sebelum blocker request-time DDL dinyatakan tertutup.
+- Persistensi Dexie menggunakan satu transaksi read-write untuk seluruh object store dan telah memiliki tes rollback runtime berbasis fake IndexedDB. Ini belum menggantikan tes browser nyata lintas tab.
+- `api/state.js` memakai transaksi SQL dan row lock revision untuk CAS. Tes API menguji stale revision melalui error simulasi; real PostgreSQL concurrency/backtest dua writer masih terbuka.
+- Dokumen ekspor menyatakan call-path saat ini baru memetakan DATA UMAT, DATA KK, dan REKAP LINGKUNGAN; 17-sheet export dan workbook round-trip tetap blocker P3 sampai fixture biner authoritative tersedia.
+
+### Status
+
+- Rekonsiliasi konflik: **UI awal diimplementasikan; menunggu CI dan UAT**.
+- Binary lampiran di Neon: **blocker terkonfirmasi; belum diperbaiki**.
+- P0/P1/P3: **masih berjalan**; tidak ada klaim acceptance.
+- Neon Development tetap 22 MB-an pada pemeriksaan terakhir; tidak ada binary scan baru yang diunggah.
+- Production, main, dan deployment tidak disentuh.
