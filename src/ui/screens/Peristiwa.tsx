@@ -35,7 +35,7 @@ function cocokJenis(p: Peristiwa, jenis?: string): boolean {
 export default function Peristiwa({ jenis }: { jenis?: string }) {
   const st = useAplikasi();
   const [form, setForm] = useState({
-    idUmat: '', jenis: jenisDefaultUntuk(jenis), tanggal: '', keterangan: '',
+    idUmat: '', idUmatPasangan: '', jenis: jenisDefaultUntuk(jenis), tanggal: '', keterangan: '',
   });
   const [editId, setEditId] = useState<string | null>(null);
   const [editTanggal, setEditTanggal] = useState('');
@@ -47,6 +47,8 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
 
   const umat = st.umat;
   const umatTerpilih = umat.find((x) => x.id === form.idUmat);
+  const pasanganTerpilih = umat.find((x) => x.id === form.idUmatPasangan);
+  const isCoupleEvent = form.jenis === 'PERKAWINAN GEREJANI' || form.jenis === 'PEMBUBARAN';
   const umatFiltered = umat
     .filter((u) => {
       const q = umatQuery.trim().toLowerCase();
@@ -79,6 +81,7 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
     const u = umat.find((x) => x.id === form.idUmat);
     if (!u) { st.tampilkanPesan('Umat tidak ditemukan.', 'galat'); return; }
     if (!form.tanggal) { st.tampilkanPesan('Tanggal peristiwa wajib diisi.', 'galat'); return; }
+    if (isCoupleEvent && (!form.idUmatPasangan || form.idUmatPasangan === form.idUmat)) { st.tampilkanPesan('Pilih Umat pasangan yang berbeda untuk peristiwa perkawinan/pembubaran.', 'galat'); return; }
 
     const meta: string[] = [];
     if (isMutasi) meta.push(`Berpindah ke lingkungan lain: ${berpindahLingkungan ? 'Ya' : 'Tidak'}`);
@@ -86,12 +89,12 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
     const keteranganFinal = [form.keterangan.trim(), meta.join('; ')].filter(Boolean).join(' | ');
 
     const p: Peristiwa = {
-      id: '', idUmat: form.idUmat, jenis: form.jenis, nama: u.nama, lingkungan: st.settings?.namaLingkungan ?? '',
+      id: '', idUmat: form.idUmat, idUmatPasangan: form.idUmatPasangan || undefined, jenis: form.jenis, nama: u.nama, lingkungan: st.settings?.namaLingkungan ?? '',
       jenisKelamin: u.jenisKelamin, tanggalLahir: u.tanggalLahir, tanggal: form.tanggal, keterangan: keteranganFinal,
     };
     st.tambahPeristiwa(p);
     await persistensiAktif().simpan(snapshotDari(useAplikasi.getState()));
-    setForm({ idUmat: '', jenis: jenisDefaultUntuk(jenis), tanggal: '', keterangan: '' });
+    setForm({ idUmat: '', idUmatPasangan: '', jenis: jenisDefaultUntuk(jenis), tanggal: '', keterangan: '' });
     setUmatQuery('');
     setUmatOpen(false);
     setBerpindahLingkungan(false);
@@ -191,6 +194,17 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
             ))}
           </select>
         </Field>
+        {isCoupleEvent && (
+          <Field label="Umat pasangan" required>
+            <select className="field__control" value={form.idUmatPasangan} onChange={(e) => setForm({ ...form, idUmatPasangan: e.target.value })}>
+              <option value="">Pilih Umat pasangan…</option>
+              {umat.filter((person) => person.id !== form.idUmat).map((person) => (
+                <option key={person.id} value={person.id}>{person.nama || '(tanpa nama)'} ({person.id})</option>
+              ))}
+            </select>
+            {pasanganTerpilih && <div className="muted" style={{ marginTop: 4, fontSize: 12 }}>Pasangan: {pasanganTerpilih.nama} · KK {pasanganTerpilih.idKK}</div>}
+          </Field>
+        )}
         <Field label="Tanggal" required>
           <input className="field__control" type="text" placeholder="dd/MM/yyyy" value={form.tanggal} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} />
         </Field>

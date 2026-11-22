@@ -4,11 +4,12 @@
 
 import { useState } from 'react';
 import { type AplikasiState } from '../../state/store.ts';
-import { patchTemplate } from '../../export/template-patcher';
+import { patchTemplate, summarizeExport } from '../../export/template-patcher';
 
 export default function Ekspor({ st }: { st: AplikasiState }) {
   const [siap, setSiap] = useState(false);
   const [pesan, setPesan] = useState('');
+  const ringkasan = summarizeExport(st.umat, st.kk, st.peristiwa, st.riwayat);
 
   const unduh = async () => {
     setSiap(false);
@@ -22,7 +23,7 @@ export default function Ekspor({ st }: { st: AplikasiState }) {
         daftarKUB: st.settings?.daftarKUB ?? [],
         tahunStatistik: st.settings?.tahunStatistik ?? 2026,
         tanggalAcuan: st.settings?.tanggalAcuan ?? '31/12/2026',
-      }, st.peristiwa);
+      }, st.peristiwa, st.riwayat);
       const blob = new Blob([out as unknown as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -31,8 +32,8 @@ export default function Ekspor({ st }: { st: AplikasiState }) {
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      setPesan('File Excel berhasil diunduh.');
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      setPesan('File Excel berhasil diunduh: ' + ringkasan.umat + ' Umat, ' + ringkasan.kk + ' KK, dan ' + ringkasan.sheets.reduce((sum, item) => sum + item.records, 0) + ' baris data pada worksheet terkait.');
       setSiap(true);
     } catch (err) {
       setPesan('Gagal mengekspor: ' + (err instanceof Error ? err.message : String(err)));
@@ -48,16 +49,26 @@ export default function Ekspor({ st }: { st: AplikasiState }) {
       </p>
       <div className="card">
         <div className="card__header">
-          <div className="card__title">Unggah Template</div>
-          <div className="card__subtitle">Template dibaca dari <code>/template/Form_Statistik_Umat.xlsx</code> (tidak diubah).</div>
+          <div className="card__title">Ekspor Workbook Statistik</div>
+          <div className="card__subtitle">Template resmi 17 worksheet dibaca dari <code>/template/Form_Statistik_Umat.xlsx</code>. Struktur, rumus, filter, dan validasi dipertahankan serta diperiksa sebelum ekspor.</div>
         </div>
         <div className="card__body">
           <div className="cluster muted" style={{ fontSize: '0.875rem' }}>
             <span>Umat: {st.umat.length}</span> ·
             <span>KK: {st.kk.length}</span> ·
-            <span>Peristiwa: {st.peristiwa.length}</span> ·
+            <span>Peristiwa: {st.peristiwa.length + st.riwayat.length}</span> ·
             <span>Lingkungan: {st.settings?.namaLingkungan || '—'}</span>
           </div>
+        </div>
+        <div className="card__body">
+          <strong>Prakiraan isi workbook</strong>
+          <div className="cluster" style={{ gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+            {ringkasan.sheets.map((item) => <span className="chip" key={item.name}>{item.name}: {item.records}</span>)}
+          </div>
+          {ringkasan.warnings.length > 0 && <div className="msg-info" style={{ marginTop: 12 }}>
+            <strong>Catatan kelengkapan data</strong>
+            <ul>{ringkasan.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
+          </div>}
         </div>
         <div className="card__footer">
           <button
