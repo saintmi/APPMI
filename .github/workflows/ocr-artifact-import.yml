@@ -55,6 +55,9 @@ jobs:
       - name: Prepare hash-addressed OCR output names
         run: node scripts/prepare-legacy-kub-ocr-artifact.js
 
+      - name: Verify OCR artifact against all current source scans
+        run: node scripts/verify-ocr-artifact.js
+
       - name: Import OCR evidence to Neon Development
         run: node scripts/import-legacy-kub-ocr-artifact.js
 
