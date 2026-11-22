@@ -10,7 +10,8 @@
     "test:ui": "vitest --ui",
     "lint": "eslint .",
     "preview": "vite preview",
-    "db:migrate": "node scripts/db-migrate.js"
+    "db:migrate": "node scripts/db-migrate.js",
+    "storage:sync-source-docs": "node scripts/sync-source-documents-storage.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1156.0",
