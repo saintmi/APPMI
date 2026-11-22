@@ -37,13 +37,24 @@ export default async function handler(req, res) {
     if (!snapshot) { res.status(400).json({ error: 'Snapshot wajib diisi.' }); return; }
     const validationError = validateSnapshot(snapshot);
     if (validationError) { res.status(400).json({ error: validationError }); return; }
-    const ukuran = Buffer.byteLength(JSON.stringify(snapshot), 'utf8');
+    const tanpaBinary = {
+      ...snapshot,
+      umat: (snapshot.umat ?? []).map((item) => ({
+        ...item,
+        lampiran: (item.lampiran ?? []).map(({ data: _data, ...metadata }) => metadata),
+      })),
+      kk: (snapshot.kk ?? []).map((item) => ({
+        ...item,
+        lampiran: (item.lampiran ?? []).map(({ data: _data, ...metadata }) => metadata),
+      })),
+    };
+    const ukuran = Buffer.byteLength(JSON.stringify(tanpaBinary), 'utf8');
     if (ukuran > 4 * 1024 * 1024) {
       res.status(413).json({ error: 'Snapshot darurat melebihi batas 4 MB.' });
       return;
     }
     try {
-      await sql`INSERT INTO emergency_backups (username, reason, snapshot) VALUES (${username}, ${reason}, ${JSON.stringify(snapshot)}::jsonb)`;
+      await sql`INSERT INTO emergency_backups (username, reason, snapshot) VALUES (${username}, ${reason}, ${JSON.stringify(tanpaBinary)}::jsonb)`;
       res.status(200).json({ ok: true });
       return;
     } catch (err) {
