@@ -16,6 +16,10 @@ const dryRun = process.argv.includes('--dry-run');
 const root = resolve('docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB');
 const prefix = 'docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB/';
 const bucket = process.env.AWS_BUCKET;
+const expectedEndpoint = 'https://br-billowing-cherry-a11u5dsk.storage.c-1.ap-southeast-1.aws.neon.tech';
+if (bucket !== 'appmi-source-documents' || process.env.AWS_ENDPOINT_URL_S3 !== expectedEndpoint) {
+  throw new Error('Sinkronisasi hanya boleh menggunakan bucket private appmi-source-documents pada endpoint Neon Development yang terverifikasi.');
+}
 const sql = neon(process.env.DATABASE_URL);
 const [databaseIdentity] = await sql`SELECT current_setting('neon.branch_id', true) AS branch_id, current_database() AS database_name`;
 if (databaseIdentity?.branch_id !== expectedBranch || databaseIdentity.database_name !== 'neondb') {
@@ -65,7 +69,7 @@ async function worker() {
       if (!filePath.startsWith(root + sep) || !existsSync(filePath)) {
         missing++;
         if (!dryRun) await sql`UPDATE storage_objects SET sync_status='MISSING', verified_at=NULL WHERE owner_type='dokumen_sumber' AND owner_id=${doc.id} AND sync_status <> 'MISMATCH'`;
-        process.stdout.write(`MISSING|${doc.id}|${doc.source_path}\\n`);
+        process.stdout.write(`MISSING|${doc.id}\\n`);
         continue;
       }
       const size = statSync(filePath).size;
@@ -120,4 +124,4 @@ async function worker() {
 }
 await Promise.all(Array.from({ length: 3 }, worker));
 process.stdout.write(`SUMMARY|total=${docs.length}|synced_or_validated=${done}|missing=${missing}|mismatched=${mismatched}|failed=${failed}|dry_run=${dryRun}\n`);
-if (missing || failed) process.exitCode = 1;
+if (missing || mismatched || failed) process.exitCode = 1;
