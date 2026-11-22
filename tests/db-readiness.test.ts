@@ -28,7 +28,7 @@ describe('database schema readiness gate', () => {
   it('fails closed with the exact missing schema components', async () => {
     db.sql.mockResolvedValueOnce([{ name: 'auth_login_attempts' }])
       .mockResolvedValueOnce([{ table_name: 'settings', column_name: 'tema' }])
-      .mockResolvedValueOnce([{ name: 'apply_dokumen_review' }]);
+      .mockResolvedValueOnce([{ name: 'apply_dokumen_review' }, { name: 'reject_source_document_access_audit_mutation' }]);
     await expect(assertSchemaReady()).rejects.toThrow(/auth_login_attempts.*settings\.tema.*apply_dokumen_review/);
   });
 });
