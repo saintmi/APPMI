@@ -1372,3 +1372,54 @@ Implementasi branch:
 - Kartu Umat menampilkan scan yang telah memiliki relasi Umat dan peristiwa yang disetujui.
 - scripts/sync-source-documents-storage.js dan npm run storage:sync-source-docs menyiapkan sinkronisasi metadata/file ke object storage.
 - Sinkronisasi arsip belum dijalankan; sampai selesai, pratinjau akan menampilkan status belum tersinkron. Ini tidak boleh ditutupi dengan fallback ke URL publik.
+
+
+## Addendum 1.17.3 — 22 November 2026 (batas kapasitas Neon dan arsitektur storage scan)
+
+### Keputusan kapasitas yang mengikat
+
+**Total penggunaan storage database Neon untuk APPMI dibatasi maksimum 350 MB.** Batas ini berlaku untuk keseluruhan database, bukan hanya tabel metadata atau data aplikasi tertentu. Perhitungan kapasitas wajib memperhitungkan tabel, indeks, TOAST, dan overhead penyimpanan database yang dilaporkan oleh Neon. File scan asli tidak boleh dihitung sebagai bagian dari kapasitas database karena file tersebut wajib disimpan di object storage eksternal.
+
+- Target operasional database: maksimum 300 MB.
+- Peringatan kapasitas: mulai 280 MB.
+- Status kritis: mulai 315 MB; hentikan pekerjaan yang menambah beban data non-esensial dan lakukan analisis kapasitas.
+- Batas keras: 350 MB. Tidak boleh melanjutkan proses ingest/migrasi yang berpotensi melampaui batas ini sebelum optimasi atau keputusan kapasitas disetujui.
+- Ambang ini adalah kebijakan internal proyek APPMI, bukan pernyataan tentang kuota paket Neon.
+- Monitoring harus menggunakan ukuran database aktual (termasuk indeks/TOAST) dan metrik storage yang dilaporkan provider; jangan hanya menjumlahkan ukuran kolom atau tabel utama.
+- Tidak boleh menghapus data kanonis, histori, atau audit trail untuk mengejar batas kapasitas. Optimasi harus melalui analisis indeks, duplikasi non-kanonis, retensi yang memang diizinkan, dan desain penyimpanan.
+
+### Pemisahan database dan file scan
+
+**Neon PostgreSQL hanya menyimpan data terstruktur dan metadata.** Contoh yang boleh disimpan di Neon:
+- Data Umat, KK, peristiwa, relasi, hasil ekstraksi OCR, proposal, status review, dan audit trail.
+- Metadata file: ID dokumen, owner type/ID, nama file, MIME type, ukuran byte, checksum bila tersedia, bucket, object key, status sinkronisasi, dan timestamp.
+- Relasi eksplisit dan hasil persetujuan manusia yang menentukan dokumen boleh ditampilkan pada profil Umat/peristiwa.
+
+**Binary file scan wajib berada di private object storage eksternal yang terpisah dari Neon.** Ini mencakup JPG/JPEG/PNG/PDF dari arsip KUB. Dilarang menyimpan binary scan di PostgreSQL melalui BYTEA, large objects, base64/JSONB, atau kolom lain. Dilarang pula mengunggah arsip scan sebagai bagian dari bundle Vercel/serverless function atau Git repository sebagai mekanisme runtime delivery.
+
+### Pola penyimpanan dan akses
+
+1. Object storage harus private-by-default; akses publik/anonymous dilarang.
+2. API APPMI mengautentikasi petugas, memeriksa role dan relasi/izin dokumen, lalu memberikan signed URL berumur pendek atau melakukan streaming terproteksi. Bucket dan object key tidak boleh menjadi URL permanen yang terekspos ke UI.
+3. Setiap objek memiliki object key deterministik berbasis ID dokumen, bukan nama file pengguna. Metadata storage_objects menghubungkan owner_type='dokumen_sumber' dan owner_id=dokumen_sumber.id.
+4. File sumber diperlakukan immutable. Koreksi hasil OCR atau keputusan review tidak boleh mengganti binary sumber.
+5. Sinkronisasi harus idempotent: verifikasi ukuran dan checksum sumber/objek; tulis atau perbarui metadata Neon hanya setelah upload dan verifikasi objek berhasil. Kegagalan upload tidak boleh menghasilkan metadata seolah-olah file tersedia.
+6. Proses rekonsiliasi harus dapat mendeteksi (a) registry tanpa objek, (b) objek tanpa metadata, (c) ukuran/checksum berbeda, dan (d) source path hilang. Jangan menghapus objek otomatis saat rekonsiliasi.
+7. Semua akses scan wajib tunduk pada autentikasi dan otorisasi. Preview tidak mengubah canonical data. Aktivitas akses/review harus dapat diaudit sesuai kebijakan audit aplikasi.
+8. Jangan menjalankan sinkronisasi arsip massal sebelum konfigurasi bucket, credential, akses, kapasitas object storage, dan dry-run diverifikasi pada Development.
+
+### Implementasi metadata dan monitoring
+
+- Tabel storage_objects yang telah ada pada migration 0001_runtime_schema_reconciliation.sql menyimpan metadata objek (id, owner_type, owner_id, bucket, object_key, file_name, content_type, size, created_at); tabel ini tidak menyimpan isi file.
+- Registry dokumen_sumber tetap menjadi sumber metadata dokumen dan source_path hanya menjadi lokasi sumber untuk proses sinkronisasi terkendali, bukan URL untuk browser.
+- Tambahkan pemeriksaan kapasitas berkala yang mencatat pg_database_size(current_database()), ukuran tabel+indeks, dan metrik provider. Dashboard/health report harus menampilkan angka byte aktual, persentase terhadap 350 MB, dan status normal/peringatan/kritis.
+- Monitoring tidak boleh menulis snapshot berulang tanpa batas ke database yang sedang dibatasi; gunakan metrik eksternal atau agregasi ber-retensi terbatas.
+- Object storage mempunyai anggaran, lifecycle, backup/versioning, dan biaya tersendiri; kapasitas object storage tidak boleh disamakan dengan kapasitas Neon.
+
+### Status dan batas acceptance
+
+- Arsitektur pemisahan metadata Neon dan binary object storage ditetapkan sebagai keputusan wajib.
+- Implementasi sinkronisasi file yang ada masih perlu ditingkatkan dengan checksum/HEAD verification dan rekonsiliasi sebelum dinyatakan aman untuk batch penuh.
+- Pemeriksaan ukuran aktual Neon Development dan kapasitas object storage belum dapat dinyatakan selesai pada addendum ini; keduanya harus dibuktikan melalui pemeriksaan runtime dan konfigurasi provider tanpa menampilkan credential.
+- Tidak ada binary scan yang boleh dimasukkan ke Neon untuk memenuhi UX pratinjau.
+- Seluruh perubahan tetap pada branch pengembangan. Tidak ada merge ke main, deployment, atau perubahan Production.
