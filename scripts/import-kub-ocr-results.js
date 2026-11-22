@@ -8,6 +8,7 @@ import { neon } from '@neondatabase/serverless';
 import {
   buildSourceDocumentId,
   classifyOcrQuality,
+  normalizeOcrConfidence,
   parseOcrManifest,
   safeOcrOutputName,
 } from './ocr-batch-utils.js';
@@ -159,7 +160,7 @@ for (const file of eligible) {
     const outputPath = resolve('ocr-output', file.kub, `${outputName}.txt`);
     rawText = await readFile(outputPath, 'utf8');
     charCount = rawText.length;
-    confidence = file.confidence;
+    confidence = normalizeOcrConfidence(rawText, file.confidence);
     textSha = createHash('sha256').update(rawText, 'utf8').digest('hex');
     status = classifyOcrQuality(rawText, confidence);
     textBySha.set(file.sha256, { confidence, charCount, textSha });
