@@ -960,6 +960,20 @@ export async function patchTemplate(
   listXml = writeTypedCell(listXml, 'D4', listStyle, 'Pindah Alamat', intern);
   zip.file(listPart, listXml);
 
+  const petunjukPart = fileByName.PETUNJUK!;
+  let petunjukXml = await zip.file(petunjukPart)!.async('text');
+  petunjukXml = writeTypedCell(
+    petunjukXml, 'C4', styleForCell(petunjukXml, 'C4'),
+    'Satu baris DATA UMAT = satu orang. Peristiwa tahunan dicatat pada sheet kejadian; Baptis, Komuni Pertama, dan Krisma juga diringkas pada DATA UMAT. Riwayat perubahan alamat dicatat pada MUTASI.',
+    intern,
+  );
+  petunjukXml = writeTypedCell(
+    petunjukXml, 'C10', styleForCell(petunjukXml, 'C10'),
+    'Kejadian sakramen: Baptis, Komuni Pertama, Krisma, Perkawinan Gerejani, Pembubaran, Perminyakan Suci, Kematian, dan Seminari/Biara. Krisma tersimpan pada DATA UMAT kolom Tanggal Krisma/Paroki-Gereja Krisma.',
+    intern,
+  );
+  zip.file(petunjukPart, petunjukXml);
+
   const rekapPart = fileByName['REKAP LINGKUNGAN'];
   if (rekapPart) {
     let rekapXml = await zip.file(rekapPart)!.async('text');
