@@ -74,6 +74,16 @@ FOR EACH ROW EXECUTE FUNCTION audit_guard();`;
     expect(statements[2]).toContain('idx_source_document_access_audit_context_time');
   });
 
+  it('parses OCR concurrency uniqueness indexes as two complete statements', () => {
+    const source = readFileSync('db/migrations/0016_ocr_review_concurrency_unique_indexes.sql', 'utf8');
+    const statements = splitSqlStatements(source);
+    expect(statements).toHaveLength(2);
+    expect(statements[0]).toContain("WHERE status_review = 'APPROVED'");
+    expect(statements[1]).toContain('peristiwa_ocr_identity_unique');
+    expect(statements[1]).toContain('LEAST(id_umat');
+    expect(statements[1]).toContain('GREATEST(id_umat');
+  });
+
   it('rejects unterminated quoted migration bodies', () => {
     expect(() => splitSqlStatements('CREATE FUNCTION x() RETURNS void AS $$ BEGIN;')).toThrow(/tidak tertutup/);
   });

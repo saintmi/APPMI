@@ -37,6 +37,12 @@ describe('database schema readiness gate', () => {
     await expect(assertSchemaReady()).rejects.toThrow(/source_document_access_audit_context_check/);
   });
 
+  it('fails closed when concurrency indexes are missing alone', async () => {
+    db.sql.mockResolvedValueOnce([]).mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ name: 'peristiwa_ocr_identity_unique' }]);
+    await expect(assertSchemaReady()).rejects.toThrow(/peristiwa_ocr_identity_unique/);
+  });
+
   it('fails closed with the exact missing schema components', async () => {
     db.sql.mockResolvedValueOnce([{ name: 'auth_login_attempts' }])
       .mockResolvedValueOnce([{ table_name: 'settings', column_name: 'tema' }])
