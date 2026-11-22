@@ -36,19 +36,19 @@ function countMatches(xml, pattern) {
 
 
 function sharedStrings(xml = '') {
-  return [...xml.matchAll(/<si>([\\s\\S]*?)<\\/si>/g)].map((match) =>
-    [...match[1].matchAll(/<t[^>]*>([\\s\\S]*?)<\\/t>/g)]
+  return [...xml.matchAll(/<si>([\s\S]*?)<\/si>/g)].map((match) =>
+    [...match[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)]
       .map((part) => decodeXml(part[1])).join('')
   );
 }
 
 function cellValue(cellXml, strings) {
-  const tag = cellXml.match(/^<c\\b[^>]*>/)?.[0] ?? '';
+  const tag = cellXml.match(/^<c\b[^>]*>/)?.[0] ?? '';
   const attrs = attributes(tag);
-  const value = cellXml.match(/<v>([\\s\\S]*?)<\\/v>/)?.[1];
+  const value = cellXml.match(/<v>([\s\S]*?)<\/v>/)?.[1];
   if (attrs.t === 's' && value !== undefined) return strings[Number(value)] ?? null;
   if (attrs.t === 'inlineStr') {
-    return [...cellXml.matchAll(/<t[^>]*>([\\s\\S]*?)<\\/t>/g)]
+    return [...cellXml.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)]
       .map((part) => decodeXml(part[1])).join('');
   }
   return value === undefined ? null : decodeXml(value);
@@ -56,16 +56,16 @@ function cellValue(cellXml, strings) {
 
 function rowPreview(xml, strings, maxRows = 20) {
   const result = [];
-  for (const match of xml.matchAll(/<row\\b[^>]*>[\\s\\S]*?<\\/row>/g)) {
-    const rowTag = match[0].match(/^<row\\b[^>]*>/)?.[0] ?? '';
+  for (const match of xml.matchAll(/<row\b[^>]*>[\s\S]*?<\/row>/g)) {
+    const rowTag = match[0].match(/^<row\b[^>]*>/)?.[0] ?? '';
     const rowNumber = Number(attributes(rowTag).r);
     if (!Number.isInteger(rowNumber) || rowNumber > maxRows) continue;
     const cells = [];
-    for (const cell of match[0].matchAll(/<c\\b[^>]*(?:\\/>|>[\\s\\S]*?<\\/c>)/g)) {
-      const tag = cell[0].match(/^<c\\b[^>]*>/)?.[0] ?? '';
+    for (const cell of match[0].matchAll(/<c\b[^>]*(?:\/>|>[\s\S]*?<\/c>)/g)) {
+      const tag = cell[0].match(/^<c\b[^>]*>/)?.[0] ?? '';
       const ref = attributes(tag).r;
       const value = cellValue(cell[0], strings);
-      const formula = cell[0].match(/<f[^>]*>([\\s\\S]*?)<\\/f>/)?.[1] ?? null;
+      const formula = cell[0].match(/<f[^>]*>([\s\S]*?)<\/f>/)?.[1] ?? null;
       if (value !== null || formula !== null) cells.push({ ref, value, formula });
     }
     if (cells.length) result.push({ row: rowNumber, cells });
@@ -74,16 +74,16 @@ function rowPreview(xml, strings, maxRows = 20) {
 }
 
 function tableDefinition(xml = '', part = '') {
-  const root = xml.match(/<table\\b[^>]*>/)?.[0] ?? '';
+  const root = xml.match(/<table\b[^>]*>/)?.[0] ?? '';
   const attrs = attributes(root);
-  const columns = [...xml.matchAll(/<tableColumn\\b[^>]*\\/?\\s*>/g)]
+  const columns = [...xml.matchAll(/<tableColumn\b[^>]*\/?\s*>/g)]
     .map((match) => attributes(match[0]))
     .map((column) => ({ id: Number(column.id), name: column.name ?? '' }));
   return {
     part, name: attrs.name ?? null, displayName: attrs.displayName ?? null,
     ref: attrs.ref ?? null, headerRowCount: Number(attrs.headerRowCount ?? 1),
     totalsRowCount: Number(attrs.totalsRowCount ?? 0), columns,
-    autoFilter: xml.match(/<autoFilter\\b[^>]*>/)?.[0] ?? null,
+    autoFilter: xml.match(/<autoFilter\b[^>]*>/)?.[0] ?? null,
   };
 }
 
