@@ -59,10 +59,13 @@ BEGIN
     RAISE EXCEPTION 'INVALID_UMAT_ADMIN_STATUS' USING ERRCODE = '22023';
   END IF;
 
-  SELECT actor,sesudah INTO v_existing
+  PERFORM 1 FROM umat WHERE id=p_id_umat FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'UMAT_NOT_FOUND' USING ERRCODE = 'P0002'; END IF;
+
+  SELECT id_umat,actor,sesudah INTO v_existing
   FROM umat_status_administratif_history WHERE request_id=p_request_id;
   IF FOUND THEN
-    IF v_existing.actor <> p_actor OR
+    IF v_existing.id_umat <> p_id_umat OR v_existing.actor <> p_actor OR
        v_existing.sesudah->>'status' <> p_status OR
        v_existing.sesudah->>'kategori_alasan' <> btrim(p_kategori_alasan) OR
        v_existing.sesudah->>'alasan' <> btrim(p_alasan) OR
@@ -71,9 +74,6 @@ BEGIN
     END IF;
     RETURN jsonb_build_object('ok',true,'idempotent',true,'after',v_existing.sesudah);
   END IF;
-
-  PERFORM 1 FROM umat WHERE id=p_id_umat FOR UPDATE;
-  IF NOT FOUND THEN RAISE EXCEPTION 'UMAT_NOT_FOUND' USING ERRCODE = 'P0002'; END IF;
 
   SELECT jsonb_build_object(
     'status',status,'kategori_alasan',kategori_alasan,'alasan',alasan,
