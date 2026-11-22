@@ -35,6 +35,23 @@ FOR EACH ROW EXECUTE FUNCTION audit_guard();`;
     expect(statements[4]).toContain('EXECUTE FUNCTION prevent_dokumen_review_audit_mutation()');
   });
 
+  it('parses the atomic OCR review migration without splitting its function body', () => {
+    const source = readFileSync('db/migrations/0009_atomic_ocr_review.sql', 'utf8');
+    const statements = splitSqlStatements(source);
+    expect(statements).toHaveLength(3);
+    expect(statements[2]).toContain('CREATE OR REPLACE FUNCTION apply_dokumen_review');
+    expect(statements[2]).toContain('INSERT INTO dokumen_review_audit');
+    expect(statements[2]).toContain('END;');
+  });
+
+  it('parses the marriage-pair guard migration as one function statement', () => {
+    const source = readFileSync('db/migrations/0010_marriage_pair_review_guard.sql', 'utf8');
+    const statements = splitSqlStatements(source);
+    expect(statements).toHaveLength(1);
+    expect(statements[0]).toContain('OCR_REVIEW_MARRIAGE_SPOUSE_REQUIRED');
+    expect(statements[0]).toContain('id_umat_pasangan IS NOT DISTINCT FROM v_partner');
+  });
+
   it('rejects unterminated quoted migration bodies', () => {
     expect(() => splitSqlStatements('CREATE FUNCTION x() RETURNS void AS $$ BEGIN;')).toThrow(/tidak tertutup/);
   });
