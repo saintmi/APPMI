@@ -311,7 +311,7 @@ export const useAplikasi = create<AplikasiState>((set, get) => ({
     const ekstensi = file.name.toLowerCase().split('.').pop() ?? '';
     const tipeDiizinkan = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
     const ekstensiDiizinkan = new Set(['pdf', 'jpg', 'jpeg', 'png', 'webp']);
-    if (!file.size || file.size > batasUkuran) throw new Error('Ukuran file harus lebih dari 0 dan tidak boleh melebihi 15 MB.');
+    if (!file.size || file.size > batasUkuran) throw new Error('Ukuran file harus lebih dari 0 dan tidak boleh melebihi 2 MB.');
     if (file.type ? !tipeDiizinkan.has(file.type) : !ekstensiDiizinkan.has(ekstensi)) {
       throw new Error('Format lampiran harus PDF, JPG, PNG, atau WebP.');
     }
