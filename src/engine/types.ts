@@ -24,7 +24,7 @@ export interface Lampiran {
   sumber: 'lokal';        // 'lokal' sekarang; 'drive' di versi depan
   idDrive?: string;       // diisi saat integrasi Google Drive versi depan
   diunggahPada: string;   // ISO timestamp
-  data: ArrayBuffer;      // isi file, tersimpan di IndexedDB (Dexie)
+  data?: ArrayBuffer;     // binary lokal di IndexedDB; tidak dikirim ke Neon
   kategoriDokumen?: KategoriDokumen;
   statusVerifikasi?: StatusVerifikasiDokumen;
   confidenceOcr?: number;
