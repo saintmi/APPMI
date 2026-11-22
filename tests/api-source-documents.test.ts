@@ -79,7 +79,7 @@ describe('source document access', () => {
 
   it('does not expose a document that has not been synchronized to private storage', async () => {
     const res = response();
-    await handler({ method: 'GET', headers: {}, query: { fileId: 'DOC-1' } }, res);
+    await handler({ method: 'GET', headers: {}, query: { umatId: 'U-1', eventId: 'P-1', fileId: 'DOC-1' } }, res);
     expect(res.status).toHaveBeenCalledWith(404);
     expect(state.signedUrl).not.toHaveBeenCalled();
   });
