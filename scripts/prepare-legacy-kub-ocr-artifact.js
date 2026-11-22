@@ -31,8 +31,10 @@ for (const line of lines.slice(1)) {
   for (const extension of ['.txt', '.tsv']) {
     const oldPath = oldBase + extension;
     const newPath = newBase + extension;
+    const current = await stat(newPath).catch(() => null);
+    if (current && current.size > 0) continue;
     const info = await stat(oldPath).catch(() => null);
-    if (!info || (extension === '.tsv' && info.size === 0)) throw new Error('Output OCR lama hilang/kosong: ' + oldPath);
+    if (!info || (extension === '.tsv' && info.size === 0)) throw new Error('Output OCR lama/baru hilang atau kosong: ' + oldPath);
     await copyFile(oldPath, newPath);
   }
   copied++;
