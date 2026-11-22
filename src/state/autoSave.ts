@@ -11,7 +11,14 @@ import { toRemoteSerializable } from './snapshot-serialization.ts';
 import { isAuthenticated } from '../auth/auth.ts';
 
 export function persistensiAktif() {
-  return isAuthenticated() ? persistensiNeon : persistensiDexie;
+  if (!isAuthenticated()) return persistensiDexie;
+  return {
+    muat: () => persistensiNeon.muat(),
+    async simpan(snapshot: Snapshot): Promise<void> {
+      await persistensiDexie.simpan(snapshot);
+      await persistensiNeon.simpan(snapshot);
+    },
+  };
 }
 
 let timer: number | undefined;
