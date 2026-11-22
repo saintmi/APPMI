@@ -317,6 +317,10 @@ describe('Fase2 ekspor template', () => {
   it('fails closed for unknown KUB, duplicate row identities, orphan events and missing spouses', async () => {
     await expect(patchTemplate(tplBuffer(), [{ ...UMAT[0], KUB: 'KUB-TIDAK-TERDAFTAR' }], KK, SET))
       .rejects.toThrow(/KUB pada DATA UMAT\/DATA KK tidak ada dalam Settings\.daftarKUB/);
+    await expect(patchTemplate(tplBuffer(), [{ ...UMAT[0], jenisKelamin: 'X' }], KK, SET))
+      .rejects.toThrow(/Jenis kelamin tidak sesuai dropdown workbook/);
+    await expect(patchTemplate(tplBuffer(), [{ ...UMAT[0], agama: 'Katekumen' }], KK, SET))
+      .rejects.toThrow(/Agama tidak sesuai dropdown workbook/);
     await expect(patchTemplate(tplBuffer(), [UMAT[0], { ...UMAT[1], id: 'UM1' }], KK, SET))
       .rejects.toThrow(/Dua ID Umat menunjuk nomor baris workbook yang sama/);
     await expect(patchTemplate(tplBuffer(), UMAT, KK, SET, [
