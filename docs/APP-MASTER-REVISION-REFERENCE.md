@@ -1331,3 +1331,24 @@ Pengujian langsung pada Neon Development menggunakan fixture sintetis di dalam b
 - Aturan DB-wins, non-overwrite, NEEDS_CONFIRMATION, persetujuan manusia, dan audit trail tetap mengikat.
 - Dokumen ini menjadi acuan utama yang mengesampingkan catatan sebelumnya yang menempatkan OCR massal sebagai prasyarat operasional.
 - Implementasi dan acceptance fase tetap **belum dinyatakan selesai** hanya karena rencana ini diperbarui; setiap hasil harus dibuktikan pada commit dan tes aktual.
+
+## Addendum 1.17.1 — 22 November 2026 (akses bukti scan dari profil Umat dan peristiwa)
+
+### Keputusan UX wajib
+
+- Profil/detail setiap Umat adalah titik akses utama bagi petugas untuk memeriksa bukti dokumen yang terkait dengan orang tersebut.
+- Pada linimasa peristiwa di profil Umat, setiap peristiwa yang memerlukan bukti harus menampilkan dokumen scan terkait dan aksi **Buka/Lihat dokumen** secara langsung. Contoh: pada peristiwa BAPTIS, petugas dapat membuka scan Surat Baptis milik Umat yang bersangkutan tanpa mencari file secara terpisah.
+- Kategori bukti dipetakan ke jenis peristiwa: BAPTIS → KARTU_BAPTIS; KOMUNI PERTAMA → KOMUNI_PERTAMA; KRISMA → KRISMA; PERKAWINAN GEREJANI/PEMBUBARAN → PERKAWINAN. Pemetaan ini adalah filter awal; petugas tetap dapat membuka seluruh Lampiran pada bagian Lampiran profil Umat.
+- Dokumen harus dapat ditinjau inline/tab baru untuk PDF/gambar, dengan fallback unduh bila browser memblokir pembukaan tab. Jangan mengubah file sumber ketika membuka atau melihatnya.
+- Jika bukti belum tersedia, tampilkan status yang jelas dan sediakan alur untuk menambahkan/mengaitkan scan ke Umat/peristiwa. Jangan membuat tautan palsu atau menganggap nama file sebagai bukti cocok.
+- Dokumen sumber OCR yang berada di registry (dokumen_sumber) harus dapat dikaitkan ke Umat dan/atau peristiwa melalui relasi yang eksplisit dan dapat diaudit. Setelah relasi disahkan, dokumen tersebut harus muncul pada profil Umat dan peristiwa yang tepat. Matching nama otomatis hanya kandidat; hubungan ambigu wajib konfirmasi manusia.
+- Akses file privat harus melewati otorisasi aplikasi dan URL akses sementara/stream terproteksi. Jangan menaruh credential atau URL object storage permanen di browser; verifikasi kepemilikan/relasi Umat dan role sebelum mengeluarkan akses.
+- Review dari layar profil Umat/peristiwa harus mencatat aktor, waktu, status verifikasi, dan catatan. Keputusan review dokumen tidak otomatis mengubah nilai canonical kecuali melalui alur persetujuan yang sudah ditetapkan.
+
+### Implementasi UI awal
+
+- src/ui/screens/KartuUmat.tsx menampilkan bukti scan yang sudah terlampir pada Umat tepat di bawah setiap peristiwa yang relevan.
+- Tombol membuka dokumen berdasarkan kategori lampiran: Baptis, Komuni Pertama, Krisma, dan Perkawinan. File dibuka dari data lampiran yang tersimpan pada Umat; bila popup diblokir, UI mengunduh file sebagai fallback.
+- Implementasi ini baru mencakup lampiran yang sudah tersimpan pada u.lampiran. Registry dokumen_sumber dan file sumber yang masih berada di repositori/penyimpanan eksternal belum otomatis tersedia pada profil Umat; relasi registry-to-canonical dan secure document viewer tetap menjadi pekerjaan berikutnya sebelum UX bukti dinyatakan lengkap.
+- Tidak ada perubahan data canonical, migrasi, Production, merge main, atau deployment pada perubahan UI ini.
+
