@@ -47,6 +47,22 @@ describe('manifest workbook template', () => {
     }
   }, 30_000);
 
+  it('exposes real header cells and table column names for mapping audits', async () => {
+    const manifest = await auditWorkbook(await fs.readFile(TEMPLATE), 17);
+    expect(manifest.sheets.every((sheet) => Array.isArray(sheet.previewRows))).toBe(true);
+    const tabular = manifest.sheets.filter((sheet) => sheet.tables.length > 0);
+    expect(tabular.length).toBeGreaterThanOrEqual(13);
+    for (const sheet of tabular) {
+      expect(sheet.tableDefinitions.length).toBe(sheet.tables.length);
+      for (const table of sheet.tableDefinitions) {
+        expect(table.ref).toMatch(/^[A-Z]+\\d+:[A-Z]+\\d+$/);
+        expect(table.columns.length).toBeGreaterThan(0);
+        expect(table.columns.every((column) => column.name.length > 0)).toBe(true);
+      }
+    }
+    expect(manifest.sheets.find((sheet) => sheet.name === 'BAPTIS')?.previewRows.length).toBeGreaterThan(0);
+  }, 30_000);
+
   it('records formula, validation, table, drawing and named-range metadata', async () => {
     const manifest = await auditWorkbook(await fs.readFile(TEMPLATE), 17);
     expect(manifest.definedNames).toBeInstanceOf(Array);
