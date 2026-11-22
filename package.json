@@ -13,7 +13,7 @@
     "db:migrate": "node scripts/db-migrate.js",
     "storage:sync-source-docs": "node scripts/sync-source-documents-storage.js",
     "db:storage-budget": "node scripts/check-neon-storage-budget.js",
-    "export:smoke": "vite-node scripts/create-workbook-smoke.ts"
+    "export:smoke": "vitest run tests/create-workbook-smoke.test.ts --reporter=dot"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1156.0",
