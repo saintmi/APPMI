@@ -1825,3 +1825,25 @@ CI GitHub Actions run `44995626534` — **success**:
 - Private storage workflow remains blocked by absent GitHub Actions Development-only DB and S3 secrets. No object upload has occurred: bucket object count 0 and `storage_objects` count 0. Signed URL generation works, but no real source object has yet been PUT/HEAD/GET tested.
 - A daily snapshot schedule could not be enabled: Neon returned `backup schedule creation is not enabled for this project`. The manual isolated clone comparison remains the recovery evidence; automatic scheduled backup is not available on this project configuration.
 - Full P0–P6 acceptance remains blocked by real storage transfer/preview, the one source path/hash mismatch, latest-state PITR, live browser UAT/E2E, and remaining 4 moderate dependency advisories.
+
+## Addendum 1.17.13 — 22 November 2026 — Neon and Vercel credential discovery
+
+### Neon Development
+- Confirmed Development branch `br-billowing-cherry-a11u5dsk`, project `tiny-band-97639755`, database `neondb`.
+- Neon Storage is enabled in `ap-southeast-1`; S3-compatible endpoint is `https://br-billowing-cherry-a11u5dsk.storage.c-1.ap-southeast-1.aws.neon.tech`, path-style addressing enabled.
+- Neon connection-string API successfully returned the Development database connection for role `neondb_owner`. The secret is deliberately not copied into this document or chat. This proves the database URL can be obtained directly from Neon; no manual copy from the console is needed when the connection tool has write access.
+- Existing Neon branch credential inventory includes a default object-storage credential with `storage:read` and `storage:write` scopes. The list API exposes its short ID and scopes only, not the original secret; the secret cannot be recovered from the listing.
+- Storage bucket `appmi-source-documents` still contains **0 objects**. No new credential was issued and no storage object was written during this inspection.
+
+### Vercel project `appmi`
+- Confirmed project ID `prj_33KNEiiaP2omrKScndYTqY2duj57`, team `team_hnnqWs4hrgfkrgt6hAZZs0Mo`.
+- The Preview variables specifically scoped to Git branch `develop/production-readiness` include `DATABASE_URL`, `AUTH_SECRET`, `APP_USERNAME`, `APP_PASSWORD`, `FRONTEND_ORIGIN`, and `VITE_USE_NEON`. Vercel's API returned metadata for the sensitive DATABASE_URL but not its decrypted value. No Preview AWS S3 access-key ID or secret was present in that branch-scoped variable list.
+- The project has separate Production variables named `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`; these are Production-scoped and must not be reused for Development uploads. No Production values were read or used.
+- The Vercel project also contains integration-managed S3 metadata variables (bucket/region/role/resource identifiers) shared with Preview and Production, but these are not equivalent to a Development Neon S3 access-key pair.
+- The Vercel connector can list environment-variable metadata and retrieve individual decrypted values in some cases; this particular sensitive Preview DATABASE_URL retrieval returned metadata only (`decrypted=false`, no value). Neon itself supplied the Development DB URL independently.
+
+### Consequence for transfer
+- The prior statement that all three missing secrets must be manually copied is too broad: the Development database URL is obtainable directly from Neon.
+- The remaining transfer blocker is the lack of a usable Development storage credential in the GitHub Actions runtime. Existing Neon credential secrets are not recoverable from credential listings, and the Vercel branch-scoped Preview environment has no AWS access key pair.
+- Do not repurpose Production-scoped AWS credentials. To proceed safely, issue a new Neon storage credential scoped to the Development branch, then provide it to a Development-only execution path with a protected secret channel. No secret should be committed to Git, written to this document, or printed in workflow logs.
+- Latest CI run `45002897796` on HEAD `019d9a5bfe582d1c42d58b64f8831fc95325bb56` completed SUCCESS: TypeScript/build, ESLint, high/critical dependency gate, generated workbook, manifest, and 32 test files / 199 tests passed. Remaining dependency findings: 4 moderate, 0 low/high/critical.
