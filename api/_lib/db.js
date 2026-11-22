@@ -55,6 +55,11 @@ export async function assertSchemaReady() {
     sql`SELECT required.name
       FROM (VALUES
         ('apply_dokumen_review', to_regprocedure('public.apply_dokumen_review(text,text,text,text,text,text,text,text,text)') IS NULL),
+        ('apply_umat_admin_status', to_regprocedure('public.apply_umat_admin_status(text,text,text,text,date,text,text)') IS NULL),
+        ('umat_admin_status_history_immutable', NOT EXISTS (
+          SELECT 1 FROM pg_trigger WHERE tgname='umat_admin_status_history_immutable'
+            AND tgrelid='public.umat_status_administratif_history'::regclass AND NOT tgisinternal
+        )),
         ('reject_source_document_access_audit_mutation', to_regprocedure('public.reject_source_document_access_audit_mutation()') IS NULL),
         ('source_document_access_audit_no_update_delete', NOT EXISTS (
           SELECT 1 FROM pg_trigger WHERE tgname='source_document_access_audit_no_update_delete'

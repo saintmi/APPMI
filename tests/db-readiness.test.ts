@@ -43,6 +43,12 @@ describe('database schema readiness gate', () => {
     await expect(assertSchemaReady()).rejects.toThrow(/peristiwa_ocr_identity_unique/);
   });
 
+  it('fails closed when administrative status history protections are missing', async () => {
+    db.sql.mockResolvedValueOnce([]).mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ name: 'apply_umat_admin_status' }]);
+    await expect(assertSchemaReady()).rejects.toThrow(/apply_umat_admin_status/);
+  });
+
   it('fails closed when the OCR queue cursor index is missing alone', async () => {
     db.sql.mockResolvedValueOnce([]).mockResolvedValueOnce([])
       .mockResolvedValueOnce([{ name: 'dokumen_sumber_review_cursor_idx' }]);
