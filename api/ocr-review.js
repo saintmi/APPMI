@@ -51,7 +51,16 @@ export default async function handler(req, res) {
           d.notes, d.created_at, d.updated_at,
           COALESCE((SELECT json_agg(f ORDER BY f.created_at) FROM dokumen_ocr_field f WHERE f.dokumen_id=d.id), '[]'::json) AS fields,
           COALESCE((SELECT json_agg(m ORDER BY m.created_at) FROM dokumen_umat_match m WHERE m.dokumen_id=d.id), '[]'::json) AS matches,
-          COALESCE((SELECT json_agg(p ORDER BY p.created_at) FROM dokumen_peristiwa_proposal p WHERE p.dokumen_id=d.id), '[]'::json) AS proposals
+          COALESCE((SELECT json_agg(p ORDER BY p.created_at) FROM dokumen_peristiwa_proposal p WHERE p.dokumen_id=d.id), '[]'::json) AS proposals,
+          (SELECT json_build_object(
+            'ocr_status', r.ocr_status,
+            'mean_confidence', r.mean_confidence,
+            'char_count', r.char_count,
+            'raw_text', r.raw_text,
+            'engine', r.engine,
+            'processed_at', r.processed_at
+          ) FROM dokumen_ocr_runs r WHERE r.dokumen_id=d.id
+            ORDER BY r.processed_at DESC, r.id DESC LIMIT 1) AS ocr_run
         FROM dokumen_sumber d
         WHERE ${status === 'OPEN' ? sql`d.review_status IN ('PENDING','NEEDS_CONFIRMATION')` : status === 'ALL' ? sql`TRUE` : sql`d.review_status = ${status}`}
           AND (${beforeCreatedAt}::timestamptz IS NULL OR (d.created_at, d.id) < (${beforeCreatedAt}::timestamptz, ${beforeId}::text))
