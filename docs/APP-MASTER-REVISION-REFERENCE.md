@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.17.8**
+- Versi dokumen: **1.17.16**
 - Tanggal: **22 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -1880,3 +1880,49 @@ CI GitHub Actions run `44995626534` — **success**:
 - Audit script menemukan 784 JPEG/PNG dengan total 909,900,081 bytes (867.75 MiB), bukan hanya 450 record registry yang dihitung pada audit SQL sebelumnya. Ini adalah dua cakupan inventaris berbeda: 450 record registry versus 784 file gambar di folder repository. Sebelum kompresi massal, buat pemetaan path-to-registry dan tentukan cakupan yang memang akan diunggah; jangan menganggap angka 784 sama dengan jumlah dokumen registry.
 - Perbaiki pixel-limit handling secara aman, audit ulang semua file tanpa kegagalan, dan ukur ulang hanya cakupan yang disetujui. Belum ada file sumber berubah, belum ada turunan final, belum ada upload, dan bucket tetap tidak boleh diisi sebelum audit keterbacaan dan checksum selesai.
 - Quality CI run `45004376281` gagal pada step audit kompresi, sehingga build/lint/test tidak dijalankan pada commit tersebut. Wajib rerun full CI setelah audit diperbaiki.
+
+
+## Addendum 1.17.16 — 22 November 2026 — P0–P2 runtime reconciliation and Preview configuration
+
+### Safety boundary
+- Seluruh pemeriksaan database dilakukan read-only pada Neon Development project `tiny-band-97639755`, branch `br-billowing-cherry-a11u5dsk`, database `neondb`.
+- Tidak ada query INSERT/UPDATE/DELETE/DDL, migrasi, upload dokumen, merge, atau deployment pada pembaruan ini.
+- `main`, Neon Production, dan environment Production tidak disentuh.
+
+### P0 — database, migrasi, dan integritas
+- Migration ledger Development memuat 17 migrasi, versi `0001`–`0017`.
+- Data canonical tetap 314 Umat, 95 KK, 2.001 Peristiwa.
+- Pemeriksaan ID Umat kosong/duplikat: 0; FK Umat→KK yatim: 0; Peristiwa→Umat yatim: 0; relasi kandidat dokumen→Umat dan proposal→Umat/pasangan yatim: 0.
+- Recovery clone `appmi-development-recovery-drill-2026-11-22` sebelumnya cocok pada sembilan tabel yang dibandingkan. Ini membuktikan clone/recovery rehearsal dari Development, bukan PITR restore terbaru atau pemulihan seluruh object-storage binary.
+- Vercel Preview branch `develop/production-readiness` kini memiliki konfigurasi branch-scoped untuk Neon Development: DATABASE_URL, AUTH_SECRET, APP_USERNAME/APP_PASSWORD, Neon S3 access key pair, bucket, region, endpoint, EXPECTED_NEON_BRANCH_ID, MIGRATION_TARGET, FRONTEND_ORIGIN, dan VITE_USE_NEON. Database URL diperoleh langsung dari Neon; storage credential baru dibatasi ke Development dengan scope storage:read/storage:write dan masa berlaku sampai 22 Desember 2026.
+- Tidak ada nilai secret yang ditulis ke repository/dokumen. Konfigurasi environment belum diterapkan ke runtime karena tidak ada deployment yang dijalankan; login Preview dan koneksi S3 dari runtime tetap perlu smoke test setelah deployment Preview yang diotorisasi.
+
+### P1 — model canonical dan status
+- Relasi dasar Umat/KK dan relasi pasangan peristiwa tersedia dan lolos pemeriksaan FK.
+- Schema/model Umat yang diperiksa belum memiliki kolom atau tabel status administratif terpisah (alasan, tanggal efektif, aktor, nilai sebelumnya, riwayat). Status saat ini masih berupa status hasil engine/peristiwa.
+- Karena pemisahan status peristiwa dan status administratif belum dibuktikan pada model/database, P1 belum boleh dinyatakan selesai. Jangan menambahkan status atau mengubah nilai canonical secara spekulatif tanpa migrasi, aturan transisi, dan tes histori/reaktivasi.
+
+### P2 — workflow manual dan dokumen
+- Registry: 450 dokumen, 595,726,211 byte (595.73 MB desimal / 568.13 MiB); 450 source SHA format-valid.
+- Inventaris repository yang lebih luas: 784 gambar, 909,900,081 byte (867.75 MiB). Cakupan ini berbeda dari 450 record registry dan tidak boleh dicampur.
+- Pemetaan source path/Git blob SHA/ukuran terakhir yang tercatat: 449/450 cocok; 0 path hilang; 1 mismatch KUB 1/KOMUNI PERTAMA tetap dikarantina dan tidak boleh diunggah VERIFIED.
+- `storage_objects` = 0; 450 dokumen belum mempunyai object VERIFIED. Bucket private ada, tetapi tidak ada binary sumber yang telah diunggah dan diuji preview/download.
+- Pipeline dokumen: 423 DISCOVERED, 23 NEEDS_REVIEW, 4 CATEGORY_MISMATCH; 450 review_status PENDING.
+- OCR/review: 184 field OCR (seluruhnya PENDING), 33 kandidat match Umat (23 PENDING, 10 NEEDS_CONFIRMATION), 30 proposal peristiwa (13 PENDING, 14 NEEDS_CONFIRMATION, 3 APPROVED). Audit review dan access audit masih 0 pada pemeriksaan ini.
+- `app_users` dan `user_sessions` masing-masing 0. Endpoint review/source-document saat ini membatasi operasi ke role admin; belum ada bukti seluruh role operasional dan live login/UAT.
+- Form Tambah Umat Baru masih menyimpan identitas saja; scan/lampiran belum menjadi bagian alur pendaftaran. Lampiran pada profil existing tersedia, tetapi store masih menolak file >2 MiB dan total lampiran lokal >2.5 MiB; tidak ada kompresi otomatis dan metadata sumber/turunan belum dipisahkan.
+- Dengan demikian P2 belum selesai: upload/preview dokumen, alur scan umat baru, kompresi dan provenance, live login, seluruh role, serta UAT manual masih terbuka. OCR massal tetap non-blocking; review manual harus dapat berfungsi tanpa OCR.
+
+### Regression evidence and remaining blockers
+- CI terakhir yang tercatat pada source HEAD `019d9a5bfe582d1c42d58b64f8831fc95325bb56`, run `45002897796`, SUCCESS: TypeScript/build, ESLint, high/critical dependency gate, workbook smoke/manifest, 32 test files dan 199 tests PASS. Ini bukti kode pada SHA tersebut, bukan bukti environment Preview baru atau runtime storage.
+- Compression audit terakhir tetap gagal pada satu gambar beresolusi sangat tinggi; hasil profil untuk 783 file bukan acceptance karena satu file gagal. Tidak ada derivative final atau upload.
+- GitHub Actions storage workflow masih memerlukan secrets Development-only `APPMI_DEV_DATABASE_URL`, `NEON_STORAGE_ACCESS_KEY_ID`, dan `NEON_STORAGE_SECRET_ACCESS_KEY`. Preview Vercel variables yang baru dikonfigurasi tidak otomatis menjadi GitHub Actions secrets.
+- P0–P2: **belum final accepted**. P0 integritas/ledger dasar lulus, tetapi full PITR terbaru dan runtime Preview belum dibuktikan; P1 status administratif belum ada; P2 penyimpanan dokumen dan workflow scan umat baru belum operasional.
+
+### Batas tindakan berikutnya
+1. Perbaiki pixel-limit audit dengan tetap menjaga batas memori, hasilkan turunan untuk cakupan 450 registry yang telah direkonsiliasi, dan inspeksi keterbacaan; jangan mengubah sumber.
+2. Selesaikan penyediaan secret Development-only ke GitHub Actions melalui kanal secret yang didukung, lalu upload hanya 449 dokumen yang cocok; mismatch tetap dikarantina. Verifikasi setiap objek dengan HEAD ukuran dan SHA-256 sebelum VERIFIED.
+3. Implementasikan kompresi browser/server yang menyimpan metadata hash sumber dan turunan terpisah; tambahkan scan/pratinjau pada formulir umat baru serta upload profil umat existing, dengan OCR non-blocking dan retry idempotent.
+4. Implementasikan status administratif dan histori secara terpisah dari status peristiwa dengan migrasi serta regression.
+5. Lakukan smoke login, role, review manual tanpa OCR, preview/download dokumen nyata, backup/restore terbaru, dan UAT setelah Preview runtime dapat diuji.
+6. Jalankan full CI pada satu SHA final setelah perubahan kode; tidak ada merge/deployment/Production tanpa otorisasi eksplisit.
