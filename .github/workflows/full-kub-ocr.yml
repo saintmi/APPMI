@@ -115,6 +115,9 @@ jobs:
           cat "$OUT/OCR-SUMMARY.md"
           [[ "$total" -eq 784 && "$unique" -eq 717 && "$duplicates" -eq 67 && "$failures" -eq 0 ]]
 
+      - name: Normalize OCR artifact filenames for deterministic import
+        run: node scripts/prepare-legacy-kub-ocr-artifact.js
+
       - name: Verify OCR artifact against all current source scans
         run: node scripts/verify-ocr-artifact.js
 
