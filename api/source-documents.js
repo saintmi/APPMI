@@ -58,8 +58,7 @@ export default async function handler(req, res) {
               WHERE ep.dokumen_id=d.id AND ep.id_umat=u.id AND ep.status_review='APPROVED')
           )
         ON CONFLICT (dokumen_id, id_umat, id_peristiwa, storage_object_id)
-        DO UPDATE SET status='APPROVED', linked_by=EXCLUDED.linked_by,
-          linked_at=now(), revoked_by=NULL, revoked_at=NULL
+        DO NOTHING
         RETURNING id, dokumen_id, id_umat, id_peristiwa, storage_object_id, linked_by, linked_at
       `;
       if (!rows.length) return json(res, 409, { error: 'Relasi tidak valid. Pastikan dokumen memiliki pencocokan Umat yang disetujui dan peristiwa benar-benar milik Umat tersebut.' });
