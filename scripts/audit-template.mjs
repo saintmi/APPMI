@@ -34,12 +34,66 @@ function countMatches(xml, pattern) {
   return [...xml.matchAll(pattern)].length;
 }
 
+
+function sharedStrings(xml = '') {
+  return [...xml.matchAll(/<si>([\\s\\S]*?)<\\/si>/g)].map((match) =>
+    [...match[1].matchAll(/<t[^>]*>([\\s\\S]*?)<\\/t>/g)]
+      .map((part) => decodeXml(part[1])).join('')
+  );
+}
+
+function cellValue(cellXml, strings) {
+  const tag = cellXml.match(/^<c\\b[^>]*>/)?.[0] ?? '';
+  const attrs = attributes(tag);
+  const value = cellXml.match(/<v>([\\s\\S]*?)<\\/v>/)?.[1];
+  if (attrs.t === 's' && value !== undefined) return strings[Number(value)] ?? null;
+  if (attrs.t === 'inlineStr') {
+    return [...cellXml.matchAll(/<t[^>]*>([\\s\\S]*?)<\\/t>/g)]
+      .map((part) => decodeXml(part[1])).join('');
+  }
+  return value === undefined ? null : decodeXml(value);
+}
+
+function rowPreview(xml, strings, maxRows = 20) {
+  const result = [];
+  for (const match of xml.matchAll(/<row\\b[^>]*>[\\s\\S]*?<\\/row>/g)) {
+    const rowTag = match[0].match(/^<row\\b[^>]*>/)?.[0] ?? '';
+    const rowNumber = Number(attributes(rowTag).r);
+    if (!Number.isInteger(rowNumber) || rowNumber > maxRows) continue;
+    const cells = [];
+    for (const cell of match[0].matchAll(/<c\\b[^>]*(?:\\/>|>[\\s\\S]*?<\\/c>)/g)) {
+      const tag = cell[0].match(/^<c\\b[^>]*>/)?.[0] ?? '';
+      const ref = attributes(tag).r;
+      const value = cellValue(cell[0], strings);
+      const formula = cell[0].match(/<f[^>]*>([\\s\\S]*?)<\\/f>/)?.[1] ?? null;
+      if (value !== null || formula !== null) cells.push({ ref, value, formula });
+    }
+    if (cells.length) result.push({ row: rowNumber, cells });
+  }
+  return result;
+}
+
+function tableDefinition(xml = '', part = '') {
+  const root = xml.match(/<table\\b[^>]*>/)?.[0] ?? '';
+  const attrs = attributes(root);
+  const columns = [...xml.matchAll(/<tableColumn\\b[^>]*\\/?\\s*>/g)]
+    .map((match) => attributes(match[0]))
+    .map((column) => ({ id: Number(column.id), name: column.name ?? '' }));
+  return {
+    part, name: attrs.name ?? null, displayName: attrs.displayName ?? null,
+    ref: attrs.ref ?? null, headerRowCount: Number(attrs.headerRowCount ?? 1),
+    totalsRowCount: Number(attrs.totalsRowCount ?? 0), columns,
+    autoFilter: xml.match(/<autoFilter\\b[^>]*>/)?.[0] ?? null,
+  };
+}
+
 export async function auditWorkbook(input, expectedSheets = null) {
   const buffer = Buffer.isBuffer(input) ? input : Buffer.from(input);
   const zip = await JSZip.loadAsync(buffer);
   const workbookFile = zip.file('xl/workbook.xml');
   if (!workbookFile) throw new Error('xl/workbook.xml tidak ditemukan; file bukan workbook OOXML yang valid.');
   const workbookXml = await workbookFile.async('text');
+  const shared = sharedStrings(await zip.file('xl/sharedStrings.xml')?.async('text') ?? '');
   const workbookRels = rels(await zip.file('xl/_rels/workbook.xml.rels')?.async('text') ?? '');
   const sheetTags = [...workbookXml.matchAll(/<sheet\b[^>]*\/?\s*>/g)];
   const sheetNames = new Set();
@@ -59,11 +113,16 @@ export async function auditWorkbook(input, expectedSheets = null) {
     const relPath = path.posix.join(path.posix.dirname(part), '_rels', path.posix.basename(part) + '.rels');
     const worksheetRels = rels(await zip.file(relPath)?.async('text') ?? '');
     const tables = [];
+    const tableDefinitions = [];
     const drawings = [];
     const hyperlinks = [];
     for (const [id, rel] of worksheetRels) {
-      const item = { id, target: resolvePart(path.posix.dirname(part), rel.target), type: rel.type?.split('/').pop() ?? '' };
-      if (item.type === 'table') tables.push(item);
+      const target = resolvePart(path.posix.dirname(part), rel.target);
+      const item = { id, target, type: rel.type?.split('/').pop() ?? '' };
+      if (item.type === 'table') {
+        tables.push(item);
+        tableDefinitions.push(tableDefinition(await zip.file(target)?.async('text') ?? '', target));
+      }
       if (item.type === 'drawing') drawings.push(item);
       if (item.type === 'hyperlink') hyperlinks.push(item);
     }
@@ -77,6 +136,8 @@ export async function auditWorkbook(input, expectedSheets = null) {
       state: a.state ?? 'visible',
       part,
       dimension: dim?.[1] ?? null,
+      previewRows: rowPreview(xml, shared, 20),
+      tableDefinitions,
       rows: countMatches(xml, /<row\b/g),
       cells: countMatches(xml, /<c\b/g),
       formulas: countMatches(xml, /<f(?:\s|>)/g),
