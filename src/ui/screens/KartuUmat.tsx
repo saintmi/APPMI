@@ -91,7 +91,8 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
   const bukaBukti = (lampiran: NonNullable<Umat['lampiran']>[number]) => {
     const blob = new Blob([lampiran.data], { type: lampiran.tipe });
     const url = URL.createObjectURL(blob);
-    const opened = window.open(url, '_blank', 'noopener,noreferrer');
+    const opened = window.open(url, '_blank');
+    if (opened) opened.opener = null;
     if (!opened) {
       const link = document.createElement('a');
       link.href = url;
