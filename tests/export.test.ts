@@ -279,6 +279,9 @@ describe('Fase2 ekspor template', () => {
     const list = await zip.file('xl/worksheets/sheet2.xml')!.async('text');
     expect(readCellText(list, ss, 'J1')).toBe('Daftar KUB');
     expect(readCellText(list, ss, 'J2')).toBe('KUB-A');
+    expect(readCellText(list, ss, 'B28')).toBe('Lingkungan Test');
+    expect(ux).toContain('LIST!$B$11:$B$28');
+    expect(kx).toContain('LIST!$B$11:$B$28');
     expect(ux).toContain('sqref="AA2:AA2001"');
     expect(ux).toContain('LIST!$J$2:$J$2');
     expect(kx).toContain('sqref="L2:L501"');
