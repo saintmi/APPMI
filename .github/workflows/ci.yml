@@ -86,7 +86,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: appmi-workbook-manifest
-          path: ${{ runner.temp }}/appmi-workbook-manifest.json
+          path: |
+            ${{ runner.temp }}/appmi-workbook-manifest.json
+            public/template/Form_Statistik_Umat.xlsx
           if-no-files-found: error
       - name: Unit and regression tests
         run: npm test -- --reporter=verbose
