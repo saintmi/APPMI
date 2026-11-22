@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.17.7**
+- Versi dokumen: **1.17.8**
 - Tanggal: **22 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -1619,3 +1619,79 @@ Audit source pada `api/state.js` menemukan bahwa jalur snapshot masih menghapus 
 - Pada commit kode 7a8800cc, TypeScript/build, ESLint, dependency vulnerability gate, dan workbook manifest telah lulus. Unit/regression suite masih berjalan saat addendum ini dicatat; hasil akhirnya wajib diperiksa sebelum acceptance.
 - APPMI tetap berstatus aktif. P0–P6 belum dinyatakan final acceptance. Pratinjau scan, OCR massal, dan rekonsiliasi seluruh dokumen masih bergantung pada sinkronisasi object storage Development dan penyelesaian pemetaan workbook.
 
+
+
+## Addendum 1.17.8 — 22 November 2026
+### Penutupan struktur workbook dan ekspor Excel
+
+**Status implementasi:** selesai pada branch `develop/production-readiness`, commit `6ac807814ecfba40598b71cbbfc3725586f62265`. Tidak mengubah `main`, Neon Production, atau menjalankan deployment.
+
+#### 1. Kontrak struktur workbook
+
+- Mempertahankan tepat **17 worksheet**, **13 Excel Tables**, dan **13 defined names** dari template resmi.
+- Menambahkan skema kanonis `src/export/workbook-schema.ts` untuk urutan sheet dan header tabel. Audit manifest sekarang merekam header sel, nama kolom Table, referensi tabel, formula, validasi, drawing, defined names, dan preview baris.
+- CI menguji kesesuaian setiap kolom Excel Table terhadap skema kanonis.
+
+**DATA UMAT — 27 kolom (A:AA)**
+
+A ID Umat; B ID KK; C Nama Lengkap; D Jenis Kelamin; E Tanggal Lahir; F Umur 31/12/2026; G Agama; H Lingkungan; I Basis/Stasi; J Daerah/Desa; K Status Umat; L Tanggal Baptis; M Paroki/Gereja Baptis; N No Buku Baptis; O Tanggal Komuni I; P Paroki/Gereja Komuni I; Q Tanggal Krisma; R Paroki/Gereja Krisma; S Pendidikan Terakhir; T Profesi; U Golongan Darah; V NIK; W No KK; X Telp/HP; Y Email; Z Keterangan; AA KUB.
+
+**DATA KK — 12 kolom (A:L)**
+
+A ID KK; B Nama KK; C Alamat; D Kelurahan; E Lingkungan; F Basis/Stasi; G Telp/HP; H Email; I Status Perkawinan; J Tanggal Input; K Keterangan; L KUB.
+
+KUB menjadi kolom tabel sungguhan, termasuk filter, header, style, dan validasi dropdown; bukan sekadar sel tambahan di luar Table.
+
+#### 2. Pemetaan peristiwa
+
+| Sumber peristiwa | Tujuan ekspor |
+|---|---|
+| BAPTIS | Sheet BAPTIS dan ringkasan tanggal, paroki, nomor buku pada DATA UMAT L:N |
+| KOMUNI PERTAMA | Sheet KOMUNI PERTAMA dan ringkasan DATA UMAT O:P |
+| KRISMA | Ringkasan DATA UMAT Q:R; template resmi tidak memiliki sheet KRISMA tersendiri |
+| DITERIMA MASUK | Sheet DITERIMA MASUK, termasuk asal gereja dan status tanpa baptis |
+| MUTASI / MUTASI_KELUAR / MUTASI_MASUK | Sheet MUTASI, termasuk arah, rute, asal/tujuan, paroki/keuskupan |
+| PINDAH ALAMAT | Sheet MUTASI; riwayat alamat lama/baru dan KUB lama/baru dipertahankan |
+| PINDAH AGAMA | Sheet PINDAH AGAMA, termasuk agama baru |
+| PERKAWINAN GEREJANI | Sheet PERKAWINAN GEREJANI, termasuk pasangan dan kategori agama pasangan |
+| PEMBUBARAN | Sheet PEMBUBARAN, termasuk pasangan dan pelaksanaan lewat |
+| PERMINYAKAN SUCI | Sheet PERMINYAKAN SUCI |
+| KEMATIAN | Sheet KEMATIAN |
+| SEMINARI BIARA | Sheet SEMINARI BIARA, termasuk jalur, status, dan tanggal mulai/status |
+
+Semua jenis peristiwa yang dikenal mempunyai tujuan eksplisit. Jenis yang tidak dikenal membuat ekspor gagal secara aman; tidak ada lagi penghilangan diam-diam. Jenis MUTASI legacy dipetakan ke sheet MUTASI dan pilihan dropdown Pindah Alamat ditambahkan.
+
+#### 3. Dropdown dan relasi
+
+- Jenis kelamin dinormalisasi ke nilai workbook Pria/Laki-laki atau Wanita/Perempuan.
+- Status Perkawinan DATA KK menggunakan daftar kategori pasangan yang benar, bukan daftar agama.
+- Daftar Lingkungan disesuaikan dengan Settings; nama lingkungan khusus ditambahkan ke LIST bila belum ada.
+- Daftar KUB dibangun dari Settings.daftarKUB pada kolom tersembunyi LIST dan menjadi sumber dropdown DATA UMAT AA serta DATA KK L.
+- Validasi juga mencakup Agama, Status Umat, rute/jenis mutasi, agama baru, kategori agama pasangan, pelaksanaan pembubaran, serta jalur/status seminari.
+- Form Umat, KK, dan Peristiwa diperluas agar petugas dapat memasukkan data yang memang mempunyai kolom pada workbook.
+
+#### 4. Integritas dan ketepatan workbook
+
+- Tanggal ditulis sebagai Excel date serial, bukan teks bebas; cache formula umur, rekap, dan status diperbarui serta workbook meminta full recalculation.
+- Formula template dipertahankan; kolom KUB, filter, Table references, defined names, dan style diperluas secara konsisten.
+- Ekspansi sheet peristiwa membuat baris baru dengan style baris contoh. Penulisan juga menangani baris OOXML self-closing tanpa membuat nomor baris ganda.
+- ID Umat/KK dipetakan berdasarkan suffix ID yang stabil. Duplikasi suffix, foreign key yatim, pasangan kosong/sama dengan dirinya sendiri, duplikasi ringkasan sakramen, nilai dropdown invalid, dan kapasitas tabel yang terlampaui ditolak.
+- Ekspor tidak memotong data ketika sheet penuh. Kapasitas KOMUNI PERTAMA diuji hingga 221 baris dan overflow 1.001 peristiwa ditolak terhadap kapasitas 1.000.
+- REKAP LINGKUNGAN memperbarui nama lingkungan dan cache jumlah KK/umat aktif.
+- PETUNJUK menjelaskan lokasi ringkasan KRISMA dan riwayat PINDAH ALAMAT.
+
+#### 5. Batas kontrak yang tetap eksplisit
+
+Workbook statistik resmi tidak mempunyai kolom untuk seluruh atribut internal APPMI. Field seperti RT/RW, kode pos, kecamatan, kabupaten/provinsi, tempat lahir, beberapa atribut keluarga, dan payload lampiran bukan bagian dari kontrak 17-sheet. Field di luar kontrak ditampilkan sebagai peringatan pemetaan; lampiran dokumen tidak disisipkan ke workbook statistik. Data tersebut tetap berada pada model/sumber dokumen APPMI dan tidak boleh dianggap sudah diekspor oleh workbook ini.
+
+#### 6. Hasil verifikasi
+
+CI GitHub Actions run `44995626534` — **success**:
+- TypeScript dan production build: PASS.
+- ESLint: PASS.
+- Dependency vulnerability gate: PASS.
+- Workbook manifest generation dan upload: PASS.
+- Unit/regression: **30 test files, 196 tests, seluruhnya PASS**.
+- Seluruh test ekspor dan manifest lulus, termasuk 17-sheet round-trip, pemetaan semua event sheet, KUB/lingkungan dropdown, style row expansion, self-closing row, validasi foreign key, duplikasi, dan overflow.
+
+**Batas operasional:** perubahan hanya pada branch kerja. Vercel/deployment tetap dilewati untuk pemulihan kuota. Neon tidak diubah dalam tahap ekspor ini; Production dan `main` tidak disentuh. Final acceptance keseluruhan APPMI P0–P6 tetap terpisah dari keberhasilan ekspor Excel.
