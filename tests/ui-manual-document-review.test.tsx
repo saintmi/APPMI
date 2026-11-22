@@ -19,6 +19,7 @@ describe('manual document review without OCR', () => {
       kategori_terbaca: null,
       status_pipeline: 'OCR_DONE',
       document_status: 'PENDING',
+      storage_verified: true,
       notes: null,
       fields: [],
       matches: [],
@@ -41,6 +42,35 @@ describe('manual document review without OCR', () => {
     fireEvent.click(await screen.findByText('Lihat hasil OCR mentah (Tesseract)'));
     expect(screen.getByText('Nama: Maria Uji')).toBeInTheDocument();
     expect(screen.getByText(/belum diverifikasi/i)).toBeInTheDocument();
+  });
+
+  it('blocks approval when the source scan has not been verified in private storage', async () => {
+    const document = {
+      dokumen_id: 'DOC-UNVERIFIED-1',
+      source_path: 'docs/KUB1/scan-belum-tersimpan.jpg',
+      mime_type: 'image/jpeg',
+      file_size_bytes: 123,
+      kub: 'KUB 1',
+      kategori_folder: 'KK',
+      kategori_terbaca: null,
+      status_pipeline: 'OCR_DONE',
+      document_status: 'PENDING',
+      storage_verified: false,
+      notes: null,
+      fields: [],
+      matches: [],
+      proposals: [],
+      ocr_run: null,
+    };
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ items: [document], nextCursor: null }),
+    })) as unknown as typeof fetch);
+    render(<OcrNeedsReview st={{ umat: [] } as unknown as AplikasiState} />);
+    expect(await screen.findByText(/Scan asli belum terverifikasi di penyimpanan private/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Setujui pemeriksaan manual' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Tolak dokumen' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Perlu konfirmasi' })).toBeEnabled();
   });
 
   it('lets an admin approve a source document with zero OCR fields without changing canonical data', async () => {
