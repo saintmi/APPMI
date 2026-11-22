@@ -90,6 +90,7 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
     'PEMBUBARAN': ['PERKAWINAN'],
   };
   const bukaBukti = (lampiran: NonNullable<Umat['lampiran']>[number]) => {
+    if (!lampiran.data) return;
     const blob = new Blob([lampiran.data], { type: lampiran.tipe });
     const url = URL.createObjectURL(blob);
     const opened = window.open(url, '_blank');
@@ -397,7 +398,7 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
                       <div className="cluster" style={{ gap: 6, flexWrap: 'wrap' }}>
                         <span className="muted">Bukti scan terkait:</span>
                         {bukti.length ? bukti.map((l) => (
-                          <button key={l.id} type="button" className="btn btn--ghost btn--sm" onClick={() => bukaBukti(l)}>
+                          <button key={l.id} type="button" className="btn btn--ghost btn--sm" onClick={() => bukaBukti(l)} disabled={!l.data} title={l.data ? 'Buka scan lokal' : 'Berkas asli belum tersedia di perangkat ini'}>
                             <span aria-hidden="true">↗ </span>{l.nama}
                           </button>
                         )) : <span className="muted">Belum ada scan {p.jenis.toLowerCase()} yang dilampirkan pada data Umat ini.</span>}
