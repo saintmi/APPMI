@@ -1731,3 +1731,61 @@ CI GitHub Actions run `44995626534` — **success**:
 - Lanjutkan full regression/security/E2E pada satu HEAD final setelah blocker operasional ditutup.
 
 **Kesimpulan:** integritas relasi database dasar pada Development terverifikasi, tetapi APPMI belum final acceptance. Blocker nyata saat ini adalah penyimpanan/pratinjau dokumen sumber yang belum mempunyai objek VERIFIED, bukti login/UAT, restore drill, dan pemeriksaan visual workbook. OCR massal tetap tindak lanjut non-blocking.
+
+## Addendum 1.17.10 — 22 November 2026 — Review manual tanpa OCR, recovery clone, dan kesiapan sinkronisasi private storage
+
+### Implementasi
+- `scripts/sync-source-documents-storage.js` diperketat:
+  - koneksi harus mengidentifikasi Neon Development branch `br-billowing-cherry-a11u5dsk` dan database `neondb`;
+  - bucket dipatok ke `appmi-source-documents` dan endpoint S3 Development yang terverifikasi;
+  - ukuran file harus sama dengan `file_size_bytes`;
+  - Git blob SHA-1 harus sama dengan `source_file_sha` pada registry sebelum upload;
+  - SHA-256 lokal dibandingkan dengan metadata SHA-256 dan Content-Length hasil HEAD setelah upload;
+  - hanya setelah seluruh verifikasi berhasil, record `storage_objects` ditulis sebagai `VERIFIED`;
+  - mismatch tidak boleh diturunkan menjadi FAILED oleh error handler; mismatch tetap terlihat dan batch berakhir non-zero;
+  - log tidak lagi menampilkan source_path yang berisi nama pribadi.
+- Workflow `.github/workflows/sync-source-documents-storage.yml` ditambahkan untuk menjalankan dry-run inventory, lalu upload ke bucket private Development. Workflow tidak memakai Vercel dan tidak memiliki akses untuk mengubah Production.
+- `OcrNeedsReview.tsx` menampilkan tindakan review tingkat dokumen: approve, reject, atau needs confirmation. Tindakan ini secara eksplisit tidak menyetujui field OCR dan tidak mengubah canonical Umat; sehingga dokumen yang tidak memiliki hasil OCR tetap dapat diperiksa manusia.
+- Regression test API ditambahkan untuk aksi `DOCUMENT/APPROVE` tanpa field OCR.
+
+### Rekonsiliasi inventory sumber — dry-run read-only
+- Registry Development: **450 dokumen** dengan source_path di direktori sumber KUB.
+- File GitHub tree: **1.053 blob**.
+- Cocok sempurna antara source_file_sha Git blob dan file_size_bytes: **449/450 (99,78%)**.
+- Missing path: **0**.
+- Mismatch SHA/ukuran: **1**.
+- Satu mismatch tidak diubah otomatis dan tidak boleh diunggah sebagai VERIFIED sampai sumber diperiksa. Data registry dan berkas repo tetap dipertahankan.
+- Pembagian registry: KUB 1 = 178, KUB 2 = 272. Inventory ini tidak mengubah status OCR/review.
+
+### Status workflow upload
+- Workflow run `45000408637` berhenti aman pada preflight sebelum upload karena GitHub Actions tidak menerima nilai `DATABASE_URL`, `AWS_ACCESS_KEY_ID`, dan `AWS_SECRET_ACCESS_KEY`; ketiganya kosong pada environment run.
+- Langkah upload/HEAD/registrasi VERIFIED **tidak dijalankan**. Tidak ada objek storage yang ditulis, tidak ada record `storage_objects` yang dibuat, dan tidak ada kredensial yang ditebak.
+- Agar workflow dapat dijalankan, environment/repository GitHub harus menyediakan secrets `APPMI_DEV_DATABASE_URL`, `NEON_STORAGE_ACCESS_KEY_ID`, dan `NEON_STORAGE_SECRET_ACCESS_KEY` (atau nama fallback yang didefinisikan workflow). DATABASE_URL harus menunjuk tepat ke Development branch yang dipatok; guard runtime menolak branch/database lain.
+- Setelah secrets tersedia, jalankan workflow `Sync APPMI source documents to private Neon storage` secara manual. Dry-run wajib menyelesaikan inventory; upload hanya dapat menandai VERIFIED setelah verifikasi HEAD ukuran dan SHA-256 berhasil. Satu mismatch yang ditemukan harus tetap non-VERIFIED.
+
+### Review manual tanpa OCR — bukti transaksi Development
+- Fungsi `apply_dokumen_review` diuji pada Neon Development menggunakan dokumen probe sementara tanpa baris OCR.
+- Aksi DOCUMENT/APPROVE mengembalikan status APPROVED, `canonicalChanged=false`, dan membuat satu audit row dalam transaksi uji.
+- Seluruh probe document, audit, dan idempotency request di-rollback; pemeriksaan pasca-uji memastikan ketiganya **0**. Tidak ada data umat atau dokumen asli yang dimodifikasi.
+- API test untuk DOCUMENT/APPROVE tanpa OCR ikut lulus pada CI.
+
+### Recovery / restore drill
+- Dibuat clone branch `appmi-development-recovery-drill-2026-11-22` dari Development. Clone READY dan dibandingkan dengan Development melalui row count serta digest konten terurut.
+- Sembilan tabel cocok persis: `umat` 314, `kk` 95, `peristiwa` 2.001, `dokumen_sumber` 450, `dokumen_ocr_field` 184, `dokumen_umat_match` 33, `dokumen_peristiwa_proposal` 30, `schema_migrations` 17, dan `storage_objects` 0.
+- Snapshot restore terpisah dari snapshot root 20 Nov juga berhasil membuat branch isolasi, tetapi snapshot tersebut lebih tua dari rangkaian OCR migrations dan tidak memiliki tabel `dokumen_sumber`. Ini hanya membuktikan layanan restore snapshot dan pemulihan tabel inti; bukan PITR snapshot penuh dari Development terbaru.
+- Tidak ada branch aktif, Production, atau main yang diganti. Clone recovery dipertahankan sebagai bukti sampai review akhir.
+
+### Security / regression
+- Audit statis terhadap **15 API JavaScript files** tidak menemukan request-time CREATE/ALTER/DROP TABLE/INDEX/TYPE/FUNCTION/TRIGGER/SCHEMA.
+- CI run `45000646066`, commit `4d3be667028019b6eacfed92648834045369e927`: **success**; 30 test files, **197/197 tests PASS**, TypeScript/build PASS, ESLint PASS, dependency gate high/critical PASS, workbook manifest artifact PASS.
+- npm install melaporkan 14 advisory low/moderate; gate high/critical lulus. Advisory low/moderate tetap perlu triage terpisah sebelum sign-off keamanan final.
+- Tidak ada deployment, merge ke main, atau perubahan Neon Production.
+
+### Status acceptance setelah Addendum 1.17.10
+- P0: integritas data dan recovery clone Development lulus; full PITR snapshot dari Development terbaru belum terbukti.
+- P1: regression Dexie tersedia; browser multi-tab UAT masih terbuka.
+- P2: manual document review tanpa OCR terimplementasi dan diuji pada fungsi database; upload 449 sumber yang cocok belum berjalan karena secrets belum tersedia; 1 mismatch dikarantina; preview/download nyata belum teruji.
+- P3: workbook contract dan 17-sheet regression CI lulus; pemeriksaan visual Excel/LibreOffice masih terbuka.
+- P4: import/navigation unit acceptance lulus; UAT seluruh layar dan role belum dilakukan.
+- P5: auth/session/security gates pada CI lulus untuk high/critical; live login/role UAT dan triage low/moderate masih terbuka.
+- P6: CI full regression pada HEAD ini lulus; final acceptance keseluruhan tetap BLOCKED oleh upload/preview dokumen, mismatch sumber, PITR penuh, visual workbook, dan UAT/E2E browser.
