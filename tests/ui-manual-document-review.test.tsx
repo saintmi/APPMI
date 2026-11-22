@@ -8,6 +8,41 @@ import type { AplikasiState } from '../src/state/store.ts';
 describe('manual document review without OCR', () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it('shows raw OCR text separately from structured fields and marks it unverified', async () => {
+    const document = {
+      dokumen_id: 'DOC-OCR-RAW-1',
+      source_path: 'docs/KUB1/surat-uji.jpg',
+      mime_type: 'image/jpeg',
+      file_size_bytes: 123,
+      kub: 'KUB 1',
+      kategori_folder: 'Surat Baptis',
+      kategori_terbaca: null,
+      status_pipeline: 'OCR_DONE',
+      document_status: 'PENDING',
+      notes: null,
+      fields: [],
+      matches: [],
+      proposals: [],
+      ocr_run: {
+        ocr_status: 'OCR_DONE',
+        mean_confidence: 91.5,
+        char_count: 15,
+        raw_text: 'Nama: Maria Uji',
+        engine: 'Tesseract 5.5.0',
+        processed_at: '2026-11-22T00:00:00.000Z',
+      },
+    };
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ items: [document], nextCursor: null }),
+    })) as unknown as typeof fetch);
+
+    render(<OcrNeedsReview st={{ umat: [] } as unknown as AplikasiState} />);
+    fireEvent.click(await screen.findByText('Lihat hasil OCR mentah (Tesseract)'));
+    expect(screen.getByText('Nama: Maria Uji')).toBeInTheDocument();
+    expect(screen.getByText(/belum diverifikasi/i)).toBeInTheDocument();
+  });
+
   it('lets an admin approve a source document with zero OCR fields without changing canonical data', async () => {
     let approved = false;
     const document = {
