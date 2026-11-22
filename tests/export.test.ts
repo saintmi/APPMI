@@ -314,6 +314,13 @@ describe('Fase2 ekspor template', () => {
     }
   }, 180_000);
 
+  it('writes into an existing self-closing row without creating a duplicate row number', () => {
+    const xml = '<worksheet><sheetData><row r="1"/><row r="2"/></sheetData></worksheet>';
+    const out = writeCellIntoSheetXml(xml, '<c r="A2" t="s"><v>0</v></c>', 'A2');
+    expect(out.match(/<row r="2"/g)).toHaveLength(1);
+    expect(out).toContain('<row r="2"><c r="A2" t="s"><v>0</v></c></row>');
+  });
+
   it('fails closed for unknown KUB, duplicate row identities, orphan events and missing spouses', async () => {
     await expect(patchTemplate(tplBuffer(), [{ ...UMAT[0], KUB: 'KUB-TIDAK-TERDAFTAR' }], KK, SET))
       .rejects.toThrow(/KUB pada DATA UMAT\/DATA KK tidak ada dalam Settings\.daftarKUB/);
