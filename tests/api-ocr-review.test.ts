@@ -136,8 +136,8 @@ describe('API OCR review authorization and queue validation', () => {
     }, res);
     expect(state.sql).toHaveBeenCalledTimes(1);
     expect(state.sql.mock.calls[0][1]).toContain('DOCUMENT');
-    expect(state.sql.mock.calls[0][1]).toContain('DOC-MANUAL-1');
-    expect(state.sql.mock.calls[0][1]).toContain('APPROVE');
+    expect(state.sql.mock.calls[0][2]).toBe('DOC-MANUAL-1');
+    expect(state.sql.mock.calls[0][3]).toBe('APPROVE');
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
       canonicalChanged: false,
