@@ -6,6 +6,7 @@ import { computeRekap } from '../src/engine/rekap.ts';
 import { terapkanStatus } from '../src/engine/status.ts';
 import { patchTemplate, parseSharedStrings, readCellText, getRowXml, extractCells } from '../src/export/template-patcher.ts';
 import { auditWorkbook } from '../scripts/audit-template.mjs';
+import { dateToExcelSerial, parseTanggalIndonesia } from '../src/export/excel-serial.ts';
 import type { Settings, Umat, Kk, Peristiwa } from '../src/engine/types.ts';
 
 const TPL = path.resolve('public/template/Form_Statistik_Umat.xlsx');
@@ -23,13 +24,16 @@ const PERISTIWA: Peristiwa[] = [
   { id: 'e2', jenis: 'KEMATIAN', idUmat: 'UM00002', nama: 'Maria Test', lingkungan: 'Lingkungan Test', jenisKelamin: 'Perempuan', tanggalLahir: '01/01/2000', tanggal: '05/05/2026', keterangan: '' },
 ];
 const KK: Kk[] = [{ id: 'KK0001', nomorKK: '1', namaKepalaKeluarga: 'Lahang Anyie', alamat: 'Jl. Test', KUB: 'KUB-A' }];
-const BOLEH: Set<string> = new Set(['xl/sharedStrings.xml', 'xl/workbook.xml', 'xl/worksheets/sheet4.xml', 'xl/worksheets/sheet3.xml', 'xl/worksheets/sheet15.xml', 'xl/tables/table1.xml', 'xl/tables/table2.xml']);
+const BOLEH: Set<string> = new Set([
+  'xl/sharedStrings.xml', 'xl/workbook.xml', 'xl/tables/table1.xml', 'xl/tables/table2.xml',
+  ...Array.from({ length: 17 }, (_, index) => 'xl/worksheets/sheet' + (index + 1) + '.xml'),
+]);
 
 describe('Fase2 ekspor template', () => {
   // Reuse one standard workbook for assertions that inspect identical output.
   let eksporStandar: Uint8Array;
   beforeAll(async () => {
-    eksporStandar = await patchTemplate(tplBuffer(), UMAT, KK, SET);
+    eksporStandar = await patchTemplate(tplBuffer(), UMAT, KK, SET, PERISTIWA);
   }, 180_000);
   it('lapis-a: ekspor kosong hanya ubah daftar putih', async () => {
     const out = await patchTemplate(tplBuffer(), [], [], SET);
@@ -54,10 +58,14 @@ describe('Fase2 ekspor template', () => {
     expect(readCellText(ux, ss, 'C2')).toBe('Lahang Anyie');
     expect(readCellText(ux, ss, 'K2')).toBe('Aktif');
     expect(readCellText(ux, ss, 'K3')).toBe('Meninggal');
+    expect(readCellText(ux, ss, 'D2')).toBe('Pria/Laki-laki');
+    expect(readCellText(ux, ss, 'D3')).toBe('Wanita/Perempuan');
     expect(readCellText(ux, ss, 'AA1')).toBe('KUB');
     expect(readCellText(ux, ss, 'AA2')).toBe('KUB-A');
     expect(getRowXml(ux, 2)!.includes('DATEDIF')).toBe(true);
     expect(readCellText(kx, ss, 'B2')).toBe('Lahang Anyie');
+    expect(readCellText(kx, ss, 'D2')).toBe('');
+    expect(readCellText(kx, ss, 'I2')).toBe('');
     expect((getRowXml(kx, 2) || '').includes('<f')).toBe(true);
     expect(readCellText(rx, ss, 'A5')).toBe('Lingkungan Test');
     expect(rx.includes('COUNTIFS') && rx.includes('Aktif')).toBe(true);
@@ -75,8 +83,12 @@ describe('Fase2 ekspor template', () => {
     expect(ux.includes('min="27"')).toBe(true);
     expect(kx.includes('min="12"')).toBe(true);
     expect(t2.includes('ref="A1:AA2001"') && t2.includes('name="KUB"')).toBe(true);
+    expect(t2.includes('autoFilter ref="A1:AA2001"')).toBe(true);
     expect(t1.includes('ref="A1:L501"') && t1.includes('name="KUB"')).toBe(true);
+    expect(t1.includes('autoFilter ref="A1:L501"')).toBe(true);
     expect(ux.includes('$A$1:$AA$2001')).toBe(true);
+    expect(ux.includes('dimension ref="A1:AA2001"')).toBe(true);
+    expect(kx.includes('dimension ref="A1:L501"')).toBe(true);
     // The base template has 13 LibreOffice FilterData names; export expands both data-table ranges.
     expect(wb.match(/<definedName\b/g) ?? []).toHaveLength(13);
     expect(wb.includes("'DATA UMAT'!$A$1:$AA$2001")).toBe(true);
@@ -91,19 +103,43 @@ describe('Fase2 ekspor template', () => {
     expect(ss).toContain('Mutasi legacy');
   }, 180_000);
 
-  it('fails closed for event types without a destination in the official 17-sheet template', async () => {
-    const unsupported: Peristiwa[] = [
-      { ...PERISTIWA[0], id: 'EV-KRISMA-1', jenis: 'KRISMA' },
-      { ...PERISTIWA[0], id: 'EV-ADDRESS-1', jenis: 'PINDAH ALAMAT' },
-    ];
-    await expect(patchTemplate(tplBuffer(), UMAT, KK, SET, unsupported))
-      .rejects.toThrow(/KRISMA, PINDAH ALAMAT.*Tidak ada data yang ditulis/);
+  it('stores KRISMA in the audited DATA UMAT Q:R columns', async () => {
+    const krisma: Peristiwa[] = [{
+      ...PERISTIWA[0], id: 'EV-KRISMA-1', jenis: 'KRISMA',
+      tanggal: '12/08/2026', paroki: 'Paroki Krisma',
+    }];
+    const out = await patchTemplate(tplBuffer(), UMAT, KK, SET, krisma);
+    const zip = await JSZip.loadAsync(out);
+    const ss = parseSharedStrings(await zip.file('xl/sharedStrings.xml')!.async('text'));
+    const xml = await zip.file('xl/worksheets/sheet4.xml')!.async('text');
+    expect(readCellText(xml, ss, 'Q2')).toBe(String(dateToExcelSerial(parseTanggalIndonesia('12/08/2026')!)));
+    expect(readCellText(xml, ss, 'R2')).toBe('Paroki Krisma');
+  }, 180_000);
+
+  it('maps PINDAH ALAMAT history to MUTASI without creating an extra worksheet', async () => {
+    const history = [{
+      id: 'RH-1', idUmat: 'UM00001', tanggal: '10/02/2026',
+      alamatLama: 'Alamat Lama', KUBLama: 'KUB-A',
+      alamatBaru: 'Alamat Baru', KUBBaru: 'KUB-B',
+    }];
+    const out = await patchTemplate(tplBuffer(), UMAT, KK, SET, [], history);
+    const zip = await JSZip.loadAsync(out);
+    const ss = parseSharedStrings(await zip.file('xl/sharedStrings.xml')!.async('text'));
+    const mutasi = await zip.file('xl/worksheets/sheet7.xml')!.async('text');
+    const list = await zip.file('xl/worksheets/sheet2.xml')!.async('text');
+    const mutasiTable = await zip.file('xl/worksheets/sheet7.xml')!.async('text');
+    expect(readCellText(mutasi, ss, 'D2')).toBe('Pindah Alamat');
+    expect(readCellText(mutasi, ss, 'G2')).toBe('Alamat Lama → Alamat Baru');
+    expect(readCellText(mutasi, ss, 'E2')).toBe(String(dateToExcelSerial(parseTanggalIndonesia('10/02/2026')!)));
+    expect(readCellText(list, ss, 'D4')).toBe('Pindah Alamat');
+    expect(mutasiTable).toContain('LIST!$D$2:$D$4');
+    expect(await zip.file('xl/workbook.xml')!.async('string')).toContain('name="LIST"');
   }, 180_000);
 
   it('cache REKAP sama dengan computeRekap', async () => {
     const rekap = computeRekap(UMAT, PERISTIWA, SET);
     expect(rekap.find((r) => r.label === 'Total Jiwa Aktif')?.nilai).toBe(1);
-    const out = await patchTemplate(tplBuffer(), UMAT, KK, SET);
+    const out = await patchTemplate(tplBuffer(), UMAT, KK, SET, PERISTIWA);
     const zo = await JSZip.loadAsync(out);
     const ss = parseSharedStrings(await zo.file('xl/sharedStrings.xml')!.async('text'));
     const rx = await zo.file('xl/worksheets/sheet15.xml')!.async('text');
@@ -112,7 +148,7 @@ describe('Fase2 ekspor template', () => {
 
   it('kolom Status ditulis dari status turunan peristiwa', async () => {
     const resolved = terapkanStatus(UMAT, PERISTIWA, SET.tanggalAcuan);
-    const out = await patchTemplate(tplBuffer(), resolved, KK, SET);
+    const out = await patchTemplate(tplBuffer(), resolved, KK, SET, PERISTIWA);
     const zo = await JSZip.loadAsync(out);
     const ss = parseSharedStrings(await zo.file('xl/sharedStrings.xml')!.async('text'));
     const ux = await zo.file('xl/worksheets/sheet4.xml')!.async('text');
@@ -163,17 +199,64 @@ describe('Fase2 ekspor template', () => {
       }
     }
     expect(values).toContain('Lahang Anyie');
-    expect(values).toContain('12/03/2020');
+    expect(values).toContain(String(dateToExcelSerial(parseTanggalIndonesia('12/03/2020')!)));
     expect(values).toContain('Paroki Test');
   }, 180_000);
 
-  it('fails closed when an event type has no destination sheet in the official template', async () => {
-    const unsupported: Peristiwa[] = [
-      { ...PERISTIWA[0], id: 'EV-KRISMA-1', jenis: 'KRISMA' },
-      { ...PERISTIWA[0], id: 'EV-ADDRESS-1', jenis: 'PINDAH ALAMAT' },
-    ];
-    await expect(patchTemplate(tplBuffer(), UMAT, KK, SET, unsupported))
-      .rejects.toThrow(/KRISMA, PINDAH ALAMAT.*Tidak ada data yang ditulis/);
+  it('exports all audited DATA UMAT and DATA KK fields and fixes their dropdown contracts', async () => {
+    const umat = [{
+      ...UMAT[0], basisStasi: 'Stasi Utama', daerahDesa: 'Kelurahan A',
+      pendidikan: 'S1', pekerjaan: 'Guru', golonganDarah: 'O', nik: '123',
+      telp: '0812', email: 'umat@example.test', keterangan: 'Catatan Umat',
+    }];
+    const kk = [{
+      ...KK[0], desaKelurahan: 'Kelurahan A', basisStasi: 'Stasi Utama',
+      telp: '0813', email: 'kk@example.test', statusPerkawinan: 'Keduanya Katolik',
+      tanggalInput: '01/01/2026', keterangan: 'Catatan KK',
+    }];
+    const out = await patchTemplate(tplBuffer(), umat, kk, SET);
+    const zip = await JSZip.loadAsync(out);
+    const ss = parseSharedStrings(await zip.file('xl/sharedStrings.xml')!.async('text'));
+    const ux = await zip.file('xl/worksheets/sheet4.xml')!.async('text');
+    const kx = await zip.file('xl/worksheets/sheet3.xml')!.async('text');
+    expect(readCellText(ux, ss, 'I2')).toBe('Stasi Utama');
+    expect(readCellText(ux, ss, 'J2')).toBe('Kelurahan A');
+    expect(readCellText(ux, ss, 'S2')).toBe('S1');
+    expect(readCellText(ux, ss, 'T2')).toBe('Guru');
+    expect(readCellText(ux, ss, 'U2')).toBe('O');
+    expect(readCellText(ux, ss, 'V2')).toBe('123');
+    expect(readCellText(ux, ss, 'W2')).toBe('1');
+    expect(readCellText(ux, ss, 'X2')).toBe('0812');
+    expect(readCellText(ux, ss, 'Y2')).toBe('umat@example.test');
+    expect(readCellText(ux, ss, 'Z2')).toBe('Catatan Umat');
+    expect(readCellText(kx, ss, 'D2')).toBe('Kelurahan A');
+    expect(readCellText(kx, ss, 'F2')).toBe('Stasi Utama');
+    expect(readCellText(kx, ss, 'G2')).toBe('0813');
+    expect(readCellText(kx, ss, 'H2')).toBe('kk@example.test');
+    expect(readCellText(kx, ss, 'I2')).toBe('Keduanya Katolik');
+    expect(readCellText(kx, ss, 'J2')).toBe(String(dateToExcelSerial(parseTanggalIndonesia('01/01/2026')!)));
+    expect(readCellText(kx, ss, 'K2')).toBe('Catatan KK');
+    expect(ux).toContain('sqref="B2:B2001"');
+    expect(ux).toContain('sqref="H2:H2001"');
+    expect(kx).toContain('LIST!$F$2:$F$5');
+    expect(kx).not.toContain('LIST!$B$2:$B$8');
+  }, 180_000);
+
+  it('extends KOMUNI PERTAMA to the declared 1,000-row table capacity', async () => {
+    const umat = Array.from({ length: 221 }, (_, index) => ({
+      ...UMAT[0], id: 'UM' + String(index + 1).padStart(5, '0'), nama: 'Umat ' + (index + 1),
+    }));
+    const events: Peristiwa[] = umat.map((person, index) => ({
+      ...PERISTIWA[0], id: 'EV-KOMUNI-' + (index + 1), idUmat: person.id,
+      jenis: 'KOMUNI PERTAMA', tanggal: '01/01/2026',
+    }));
+    const out = await patchTemplate(tplBuffer(), umat, KK, SET, events);
+    const zip = await JSZip.loadAsync(out);
+    const ss = parseSharedStrings(await zip.file('xl/sharedStrings.xml')!.async('text'));
+    const xml = await zip.file('xl/worksheets/sheet9.xml')!.async('text');
+    expect(readCellText(xml, ss, 'A222')).toBe('UM00221');
+    expect(readCellText(xml, ss, 'E222')).toBe(String(dateToExcelSerial(parseTanggalIndonesia('01/01/2026')!)));
+    expect(getRowXml(xml, 222)).toBeTruthy();
   }, 180_000);
 
   it('round-trips the complete 17-sheet workbook and changes only intended data sheets', async () => {
@@ -187,7 +270,7 @@ describe('Fase2 ekspor template', () => {
     expect(after.tables).toEqual(before.tables);
     expect(after.charts).toEqual(before.charts);
     expect(after.drawings).toEqual(before.drawings);
-    const allowedChanged = new Set(['DATA UMAT', 'DATA KK', 'REKAP LINGKUNGAN', 'DITERIMA MASUK', 'KEMATIAN']);
+    const allowedChanged = new Set(['PETUNJUK', 'LIST', 'DATA UMAT', 'DATA KK', 'BAPTIS', 'DITERIMA MASUK', 'MUTASI', 'PINDAH AGAMA', 'KOMUNI PERTAMA', 'PERKAWINAN GEREJANI', 'PEMBUBARAN', 'PERMINYAKAN SUCI', 'KEMATIAN', 'SEMINARI BIARA', 'REKAP LINGKUNGAN']);
     const beforeZip = await JSZip.loadAsync(original);
     const afterZip = await JSZip.loadAsync(output);
     for (const sheet of before.sheets) {
