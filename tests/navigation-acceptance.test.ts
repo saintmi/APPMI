@@ -14,7 +14,7 @@ describe('application navigation acceptance', () => {
     }
   });
 
-  it('falls back safely for unknown routes and malformed URI segments', () => {
+  it('registers an explicit conflict reconciliation route', () => {\n    const route = parseRute('#/rekonsiliasi');\n    expect(route.layar).toBe('rekonsiliasi');\n    expect(judulRute(route)).toBe('Rekonsiliasi Konflik');\n    expect(MENU.flatMap(group => group.items).some(item => item.rute.layar === 'rekonsiliasi')).toBe(true);\n  });\n\n  it('falls back safely for unknown routes and malformed URI segments', () => {
     expect(parseRute('#/route-tidak-ada').layar).toBe('beranda');
     expect(() => parseRute('#/penanda/%E0%A4%A')).not.toThrow();
   });
