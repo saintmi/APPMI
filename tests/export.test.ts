@@ -5,6 +5,7 @@ import path from 'node:path';
 import { computeRekap } from '../src/engine/rekap.ts';
 import { terapkanStatus } from '../src/engine/status.ts';
 import { patchTemplate, parseSharedStrings, readCellText, getRowXml, extractCells } from '../src/export/template-patcher.ts';
+import { auditWorkbook } from '../scripts/audit-template.mjs';
 import type { Settings, Umat, Kk, Peristiwa } from '../src/engine/types.ts';
 
 const TPL = path.resolve('public/template/Form_Statistik_Umat.xlsx');
@@ -146,4 +147,29 @@ describe('Fase2 ekspor template', () => {
     expect(values).toContain('12/03/2020');
     expect(values).toContain('Paroki Test');
   }, 180_000);
+
+  it('round-trips the complete 17-sheet workbook and changes only intended data sheets', async () => {
+    const original = tplBuffer();
+    const output = await patchTemplate(original, UMAT, KK, SET, PERISTIWA);
+    const before = await auditWorkbook(original, 17);
+    const after = await auditWorkbook(output, 17);
+    expect(after.sheets.map((sheet) => sheet.name)).toEqual(before.sheets.map((sheet) => sheet.name));
+    expect(after.visibleSheetCount).toBe(before.visibleSheetCount);
+    expect(after.hiddenSheetCount).toBe(before.hiddenSheetCount);
+    expect(after.tables).toEqual(before.tables);
+    expect(after.charts).toEqual(before.charts);
+    expect(after.drawings).toEqual(before.drawings);
+    const allowedChanged = new Set(['DATA UMAT', 'DATA KK', 'REKAP LINGKUNGAN', 'DITERIMA MASUK', 'KEMATIAN']);
+    const beforeZip = await JSZip.loadAsync(original);
+    const afterZip = await JSZip.loadAsync(output);
+    for (const sheet of before.sheets) {
+      const beforeXml = await beforeZip.file(sheet.part)!.async('string');
+      const afterXml = await afterZip.file(sheet.part)!.async('string');
+      if (!allowedChanged.has(sheet.name)) expect(afterXml, sheet.name).toBe(beforeXml);
+      const afterSheet = after.sheets.find((item) => item.name === sheet.name)!;
+      expect(afterSheet.formulas, sheet.name + ' formula count').toBe(sheet.formulas);
+    }
+    expect(after.sheets).toHaveLength(17);
+  }, 180_000);
+
 });
