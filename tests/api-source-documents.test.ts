@@ -96,15 +96,29 @@ describe('source document access', () => {
     expect(res.body).toEqual(expect.objectContaining({
       items: [expect.objectContaining({
         dokumenId: 'DOC-UMAT-1', namaFile: 'IDENTITAS.jpg',
-        url: 'https://storage.example.test/signed-document',
+        url: '/api/source-documents?umatId=U-1&fileId=DOC-UMAT-1',
       })],
     }));
     expect(res.headers['Cache-Control']).toBe('private, no-store');
-    expect(state.sql).toHaveBeenCalledTimes(2);
+    expect(state.sql).toHaveBeenCalledTimes(1);
     expect(state.sql.mock.calls[0][0].join('')).toContain("sync_status='VERIFIED'");
     expect(state.sql.mock.calls[0][0].join('')).toContain("m.status_review='APPROVED'");
-    expect(state.sql.mock.calls[1][0].join('')).toContain('REVIEW_PREVIEW');
+    expect(state.signedUrl).not.toHaveBeenCalled();
+  });
+
+  it('mints an audited short-lived URL only when a Umat scan is opened', async () => {
+    state.sql.mockResolvedValueOnce([{
+      dokumen_id: 'DOC-UMAT-1', source_path: 'docs/KUB 1/KTP/IDENTITAS.jpg',
+      mime_type: 'image/jpeg', bucket: 'private', object_key: 'source-documents/DOC-UMAT-1',
+    }]).mockResolvedValueOnce([]);
+    const res = response();
+    await handler({ method: 'GET', headers: {}, query: { umatId: 'U-1', fileId: 'DOC-UMAT-1' } }, res);
+    expect(res.status).toHaveBeenCalledWith(302);
+    expect(res.headers.Location).toBe('https://storage.example.test/signed-document');
+    expect(res.headers['Cache-Control']).toBe('private, no-store');
     expect(state.signedUrl).toHaveBeenCalledTimes(1);
+    expect(state.sql).toHaveBeenCalledTimes(2);
+    expect(state.sql.mock.calls[1][0].join('')).toContain('REVIEW_PREVIEW');
   });
 
   it('rejects partial Umat/event context before querying storage', async () => {
