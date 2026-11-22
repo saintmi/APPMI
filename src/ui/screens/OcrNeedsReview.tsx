@@ -32,7 +32,8 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
       setItems(data.items || []);
       setNextCursor(data.nextCursor || null);
       setMessage('');
-    } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
+      return true;
+    } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); return false; }
     finally { setLoading(false); }
   }, [filter]);
 
@@ -67,9 +68,13 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Perubahan gagal.');
-      if (data.conflict) setMessage('Konflik terdeteksi. Nilai canonical dipertahankan; proposal dipindahkan ke Perlu Konfirmasi.');
-      else setMessage(data.canonicalChanged ? 'Disetujui dan diterapkan hanya pada field canonical yang sebelumnya kosong.' : 'Review tersimpan.');
-      await load();
+      const successMessage = data.conflict
+        ? 'Konflik terdeteksi. Nilai canonical dipertahankan; proposal dipindahkan ke Perlu Konfirmasi.'
+        : data.canonicalChanged
+          ? 'Disetujui dan diterapkan hanya pada field canonical yang sebelumnya kosong.'
+          : 'Review tersimpan.';
+      const reloaded = await load();
+      if (reloaded) setMessage(successMessage);
     } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
     finally { setBusy(''); }
   };
