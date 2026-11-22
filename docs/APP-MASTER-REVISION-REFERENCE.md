@@ -1695,3 +1695,39 @@ CI GitHub Actions run `44995626534` — **success**:
 - Seluruh test ekspor dan manifest lulus, termasuk 17-sheet round-trip, pemetaan semua event sheet, KUB/lingkungan dropdown, style row expansion, self-closing row, validasi foreign key, duplikasi, dan overflow.
 
 **Batas operasional:** perubahan hanya pada branch kerja. Vercel/deployment tetap dilewati untuk pemulihan kuota. Neon tidak diubah dalam tahap ekspor ini; Production dan `main` tidak disentuh. Final acceptance keseluruhan APPMI P0–P6 tetap terpisah dari keberhasilan ekspor Excel.
+
+## Addendum 1.17.9 — 22 November 2026 — Runtime audit read-only setelah penutupan ekspor
+
+### Lingkup dan keselamatan
+- Audit dilakukan read-only pada Neon Development project `tiny-band-97639755`, branch `appmi-development-2026-11-20` / `br-billowing-cherry-a11u5dsk`, database `neondb`.
+- Tidak ada INSERT, UPDATE, DELETE, DDL, migrasi, upload dokumen, atau perubahan bucket yang dilakukan dalam audit ini.
+- `main`, Neon Production, dan deployment tidak disentuh.
+
+### Hasil runtime yang terverifikasi
+- Identitas koneksi: database `neondb`, branch ID tepat `br-billowing-cherry-a11u5dsk`.
+- Ukuran database: **23.306.240 byte (sekitar 22,23 MiB)**; masih di bawah anggaran internal 350 MiB.
+- Data canonical: **314 Umat, 95 KK, 2.001 Peristiwa, 0 riwayat pindah alamat**.
+- Pemeriksaan integritas: **0 ID duplikat** pada Umat/KK/Peristiwa; **0 FK yatim** untuk relasi Umat→KK, Peristiwa→Umat, dan Peristiwa→pasangan.
+- Migration ledger memuat seluruh versi **0001–0017** dengan checksum dan waktu penerapan.
+- Dokumen sumber: **450** baris; seluruhnya memiliki `source_path`. Distribusi pipeline: DISCOVERED 423, NEEDS_REVIEW 23, CATEGORY_MISMATCH 4; seluruh 450 masih berstatus review PENDING.
+- OCR/review: 184 field OCR, 33 kandidat relasi Umat, 30 proposal peristiwa; 0 relasi Umat APPROVED, 3 proposal peristiwa APPROVED. `dokumen_review_audit` dan `source_document_access_audit` masing-masing masih 0 baris pada saat pemeriksaan.
+- Object storage: layanan Neon Object Storage aktif dan bucket `appmi-source-documents` tersedia dengan akses **private**; namun `storage_objects` = **0**, termasuk objek VERIFIED = **0**.
+- Lampiran aplikasi: 0 baris dan 0 payload `data_base64` pada tabel `lampiran`; tidak ditemukan binary lampiran di Neon.
+- Akun/sesi: `app_users` = 0 dan `user_sessions` = 0 pada saat pemeriksaan. Ini bukan bukti kegagalan autentikasi, karena akun dibuat pada alur login yang berhasil; namun login dan UAT dengan konfigurasi runtime yang sebenarnya belum dibuktikan.
+- Riwayat peristiwa tetap memuat tanggal kosong pada sejumlah jenis event. Ini adalah fakta data existing yang harus dipertahankan; tanggal tidak boleh ditebak atau diisi massal tanpa bukti.
+
+### Penilaian blocker dan status fase
+1. **P0 — integritas database:** pemeriksaan jumlah, ID, dan FK dasar lulus pada snapshot Development ini. Backup/restore masih belum terbukti melalui uji pemulihan. Jalur penyimpanan dokumen juga belum operasional lintas perangkat.
+2. **P2 — review manual dokumen:** API review OCR dan fungsi transaksi database tersedia, tetapi pratinjau dokumen sumber hanya mengizinkan objek VERIFIED. Karena belum ada satu pun objek pada bucket/registry, petugas belum dapat memeriksa scan melalui jalur pratinjau aplikasi. Ini blocker operasional yang harus ditutup; tidak menjadikan OCR massal sebagai prasyarat.
+3. **P3 — ekspor Excel:** implementasi dan regression CI pada Addendum 1.17.8 lulus. Pemeriksaan visual membuka hasil ekspor dengan Excel/LibreOffice, memeriksa layout/cetak, dan memastikan tidak ada repair warning tetap **belum dilakukan**; P3 belum final accepted.
+4. **P4–P6:** integrasi lintas role, E2E, security, restore, UAT, dan serah terima belum boleh dinyatakan lulus hanya dari CI ekspor.
+
+### Langkah kerja berikutnya
+- Selesaikan jalur upload → verifikasi HEAD ukuran/SHA-256 → registrasi VERIFIED → preview/download private untuk dokumen sumber pada Development; lakukan dry-run inventory terhadap seluruh 450 source path terlebih dahulu dan jangan mengunggah file yang tidak lolos validasi.
+- Buktikan alur review manual end-to-end untuk dokumen tanpa OCR, termasuk koreksi metadata, link Umat, konflik, approval/rejection, dan audit trail.
+- Verifikasi login dan role dengan konfigurasi Development yang sebenarnya; kemudian lakukan UAT.
+- Lakukan restore drill yang aman pada target non-production yang diizinkan, tanpa mengganti branch Development aktif atau menyentuh Production.
+- Selesaikan pemeriksaan visual workbook 17 sheet menggunakan file ekspor nyata; bila runtime lokal/artefak workbook tidak tersedia, jangan menyatakan pemeriksaan ini lulus.
+- Lanjutkan full regression/security/E2E pada satu HEAD final setelah blocker operasional ditutup.
+
+**Kesimpulan:** integritas relasi database dasar pada Development terverifikasi, tetapi APPMI belum final acceptance. Blocker nyata saat ini adalah penyimpanan/pratinjau dokumen sumber yang belum mempunyai objek VERIFIED, bukti login/UAT, restore drill, dan pemeriksaan visual workbook. OCR massal tetap tindak lanjut non-blocking.
