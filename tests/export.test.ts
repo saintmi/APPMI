@@ -274,6 +274,15 @@ describe('Fase2 ekspor template', () => {
     expect(readCellText(kx, ss, 'I2')).toBe('Keduanya Katolik');
     expect(readCellText(kx, ss, 'J2')).toBe(String(dateToExcelSerial(parseTanggalIndonesia('01/01/2026')!)));
     expect(readCellText(kx, ss, 'K2')).toBe('Catatan KK');
+    expect(readCellText(ux, ss, 'AA2')).toBe('KUB-A');
+    expect(readCellText(kx, ss, 'L2')).toBe('KUB-A');
+    const list = await zip.file('xl/worksheets/sheet2.xml')!.async('text');
+    expect(readCellText(list, ss, 'J1')).toBe('Daftar KUB');
+    expect(readCellText(list, ss, 'J2')).toBe('KUB-A');
+    expect(ux).toContain('sqref="AA2:AA2001"');
+    expect(ux).toContain('LIST!$J$2:$J$2');
+    expect(kx).toContain('sqref="L2:L501"');
+    expect(kx).toContain('LIST!$J$2:$J$2');
     expect(ux).toContain('sqref="B2:B2001"');
     expect(ux).toContain('sqref="H2:H2001"');
     expect(kx).toContain('LIST!$F$2:$F$5');
