@@ -50,6 +50,12 @@ export function deserializeSnapshot(serialized: string): Snapshot {
 }
 
 
+function metadataOnlyAttachment(attachment: Snapshot['umat'][number]['lampiran'][number]) {
+  const metadata = { ...attachment };
+  delete metadata.data;
+  return { ...metadata, sumber: 'metadata-only' as const };
+}
+
 /**
  * Cloud snapshots keep attachment metadata only. Binary payloads remain in
  * IndexedDB until a verified private object-storage upload path is configured.
@@ -60,7 +66,7 @@ export function toRemoteSerializable(snapshot: Snapshot): unknown {
     ...snapshot,
     umat: snapshot.umat.map((item) => ({
       ...item,
-      lampiran: (item.lampiran ?? []).map(({ data: _data, ...metadata }) => ({ ...metadata, sumber: 'metadata-only' as const })),
+      lampiran: (item.lampiran ?? []).map(metadataOnlyAttachment),
     })),
     kk: snapshot.kk.map((item) => ({
       ...item,
