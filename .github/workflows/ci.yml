@@ -50,8 +50,7 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
-      - name: Audit non-destructive source image compression profiles
-        run: node scripts/audit-source-document-compression.js
+      # Source-image compression is audited by the dedicated source-document-compression-audit workflow.
       - name: TypeScript and production build
         run: npm run build
       - name: ESLint
