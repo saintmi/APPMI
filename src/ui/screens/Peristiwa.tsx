@@ -38,7 +38,7 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
     idUmat: '', idUmatPasangan: '', jenis: jenisDefaultUntuk(jenis), tanggal: '', keterangan: '',
     paroki: '', nomorRegister: '', asalGerejaKristen: '', tanpaBaptis: '',
     agamaBaru: '', jenisMutasi: '', ruteMutasi: '', asalTujuan: '', parokiKeuskupan: '',
-    pelaksanaanLewat: '', jalurSeminariBiara: '', statusSeminari: '', tanggalMulaiStatus: '', agamaPasangan: '', agamaPasangan: '',
+    pelaksanaanLewat: '', jalurSeminariBiara: '', statusSeminari: '', tanggalMulaiStatus: '', agamaPasangan: '',
   });
   const [editId, setEditId] = useState<string | null>(null);
   const [editTanggal, setEditTanggal] = useState('');
@@ -118,7 +118,7 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
       idUmat: '', idUmatPasangan: '', jenis: jenisDefaultUntuk(jenis), tanggal: '', keterangan: '',
       paroki: '', nomorRegister: '', asalGerejaKristen: '', tanpaBaptis: '',
       agamaBaru: '', jenisMutasi: '', ruteMutasi: '', asalTujuan: '', parokiKeuskupan: '',
-      pelaksanaanLewat: '', jalurSeminariBiara: '', statusSeminari: '', tanggalMulaiStatus: '',
+      pelaksanaanLewat: '', jalurSeminariBiara: '', statusSeminari: '', tanggalMulaiStatus: '', agamaPasangan: '',
     });
     setUmatQuery('');
     setUmatOpen(false);
