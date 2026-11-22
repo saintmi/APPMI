@@ -29,6 +29,6 @@ describe('database schema readiness gate', () => {
     db.sql.mockResolvedValueOnce([{ name: 'auth_login_attempts' }])
       .mockResolvedValueOnce([{ table_name: 'settings', column_name: 'tema' }])
       .mockResolvedValueOnce([{ name: 'apply_dokumen_review' }]);
-    await expect(assertSchemaReady()).rejects.toThrow(/auth_login_attempts.*settings\.tema/);
+    await expect(assertSchemaReady()).rejects.toThrow(/auth_login_attempts.*settings\.tema.*apply_dokumen_review/);
   });
 });
