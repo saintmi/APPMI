@@ -2,7 +2,7 @@
 // Layar Umat — daftar, pencarian, tambah, detail + linimasa peristiwa (Fase 3)
 // ============================================================================
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAplikasi, snapshotDari, sinkronkanPeristiwa } from '../../state/store.ts';
 import { persistensiAktif } from '../../state/autoSave.ts';
 import { gotoRute } from '../router.ts';
@@ -256,6 +256,53 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
 function KartuDetail({ id }: { id: string }) {
   const st = useAplikasi();
   const u = st.umat.find((x) => x.id === id);
+  const [adminStatus, setAdminStatus] = useState<{ status: 'AKTIF' | 'NONAKTIF'; kategori_alasan: string; alasan: string; tanggal_efektif: string } | null>(null);
+  const [adminHistory, setAdminHistory] = useState<Array<{ aksi: string; actor: string; created_at: string; sebelum: unknown; sesudah: unknown }>>([]);
+  const [adminForm, setAdminForm] = useState({ status: 'AKTIF', kategoriAlasan: 'KEPUTUSAN ADMINISTRATIF', alasan: '', tanggalEfektif: new Date().toISOString().slice(0, 10) });
+  const [adminLoading, setAdminLoading] = useState(true);
+  const [adminSaving, setAdminSaving] = useState(false);
+  const [adminMessage, setAdminMessage] = useState('');
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/umat-status?idUmat=${encodeURIComponent(id)}`, { credentials: 'same-origin' })
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Status administratif belum tersedia.');
+        if (!active) return;
+        setAdminStatus(data.current);
+        setAdminHistory(data.history || []);
+        if (data.current) setAdminForm({
+          status: data.current.status,
+          kategoriAlasan: data.current.kategori_alasan,
+          alasan: data.current.alasan,
+          tanggalEfektif: String(data.current.tanggal_efektif).slice(0, 10),
+        });
+        setAdminMessage('');
+      })
+      .catch(error => { if (active) setAdminMessage(error instanceof Error ? error.message : String(error)); })
+      .finally(() => { if (active) setAdminLoading(false); });
+    return () => { active = false; };
+  }, [id]);
+  const simpanStatusAdministratif = async () => {
+    if (!adminForm.alasan.trim()) { setAdminMessage('Alasan wajib diisi.'); return; }
+    setAdminSaving(true); setAdminMessage('');
+    try {
+      const response = await fetch('/api/umat-status', {
+        method: 'PATCH', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-Request-Id': crypto.randomUUID() },
+        body: JSON.stringify({ idUmat: id, status: adminForm.status, kategoriAlasan: adminForm.kategoriAlasan, alasan: adminForm.alasan, tanggalEfektif: adminForm.tanggalEfektif }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Gagal menyimpan status administratif.');
+      const refreshed = await fetch(`/api/umat-status?idUmat=${encodeURIComponent(id)}`, { credentials: 'same-origin' });
+      const latest = await refreshed.json();
+      if (!refreshed.ok) throw new Error(latest.error || 'Status tersimpan, tetapi riwayat gagal dimuat.');
+      setAdminStatus(latest.current);
+      setAdminHistory(latest.history || []);
+      setAdminMessage(data.idempotent ? 'Status sudah tercatat.' : 'Status administratif tersimpan dan riwayat tercatat.');
+    } catch (error) { setAdminMessage(error instanceof Error ? error.message : String(error)); }
+    finally { setAdminSaving(false); }
+  };
   if (!u) return null;
   const peristiwa = st.peristiwa.filter((p) => p.idUmat === id).sort((a, b) => (b.tanggal ?? '').localeCompare(a.tanggal ?? ''));
 
@@ -268,7 +315,52 @@ function KartuDetail({ id }: { id: string }) {
         <span>KK {u.idKK || '—'}</span>
       </div>
       <div className="muted">Lahir: {u.tanggalLahir || '—'} · Agama: {u.agama || '—'} · Alamat: {u.alamat || '—'}</div>
-      <div className="muted">Status: <b>{u.status}</b></div>
+      <div className="muted">Status hasil peristiwa: <b>{u.status}</b></div>
+      <section className="card" style={{ padding: 12, marginTop: 8 }}>
+        <div className="card__title">Status administratif</div>
+        <p className="muted">Terpisah dari status hasil peristiwa. Perubahan tidak menghapus atau mengubah riwayat sakramen/kependudukan.</p>
+        {adminLoading ? <p className="muted">Memuat status administratif…</p> : (
+          <>
+            <p className="muted">Status saat ini: <b>{adminStatus?.status === 'NONAKTIF' ? 'Nonaktif' : adminStatus?.status === 'AKTIF' ? 'Aktif' : 'Belum ditetapkan'}</b>
+              {adminStatus?.tanggal_efektif ? ` · Efektif ${adminStatus.tanggal_efektif}` : ''}
+            </p>
+            <div className="grid-form">
+              <Field label="Status administratif">
+                <select className="field__control" value={adminForm.status} onChange={e => setAdminForm({ ...adminForm, status: e.target.value })}>
+                  <option value="AKTIF">Aktif</option>
+                  <option value="NONAKTIF">Nonaktif</option>
+                </select>
+              </Field>
+              <Field label="Kategori alasan">
+                <select className="field__control" value={adminForm.kategoriAlasan} onChange={e => setAdminForm({ ...adminForm, kategoriAlasan: e.target.value })}>
+                  <option value="KEPUTUSAN ADMINISTRATIF">Keputusan administratif</option>
+                  <option value="PINDAH LINGKUNGAN">Pindah lingkungan</option>
+                  <option value="KOREKSI DATA">Koreksi data</option>
+                  <option value="LAINNYA">Lainnya</option>
+                </select>
+              </Field>
+              <Field label="Tanggal efektif">
+                <input className="field__control" type="date" value={adminForm.tanggalEfektif} onChange={e => setAdminForm({ ...adminForm, tanggalEfektif: e.target.value })} />
+              </Field>
+              <Field label="Alasan / catatan" className="field--full">
+                <textarea className="field__control" rows={2} maxLength={1000} value={adminForm.alasan} onChange={e => setAdminForm({ ...adminForm, alasan: e.target.value })} />
+              </Field>
+            </div>
+            <button className="btn btn--primary" disabled={adminSaving || adminLoading} onClick={() => void simpanStatusAdministratif()}>
+              {adminSaving ? 'Menyimpan…' : 'Simpan status administratif'}
+            </button>
+          </>
+        )}
+        {adminMessage && <p className="muted" role="status">{adminMessage}</p>}
+        {adminHistory.length > 0 && (
+          <details style={{ marginTop: 8 }}>
+            <summary>Riwayat perubahan ({adminHistory.length})</summary>
+            <ul className="warning-list">
+              {adminHistory.map(item => <li key={item.aksi + item.created_at}><b>{item.aksi}</b> · {item.actor} · {new Date(item.created_at).toLocaleString('id-ID')}</li>)}
+            </ul>
+          </details>
+        )}
+      </section>
 
       <div className="muted" style={{ fontWeight: 600, marginTop: 10, marginBottom: 6, borderBottom: '1px solid var(--color-border)', paddingBottom: 4 }}>
         Linimasa Peristiwa
