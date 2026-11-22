@@ -161,6 +161,23 @@ describe('api/state PUT audit preservation', () => {
     expect(validateSnapshot(value)).toBeNull();
   });
 
+
+  it('never writes attachment binary into Neon lampiran rows', async () => {
+    const value = snapshot();
+    (value.umat[0] as { lampiran?: unknown[] }).lampiran = [{
+      id: 'L-BINARY-1', nama: 'scan.pdf', tipe: 'application/pdf', ukuran: 3,
+      sumber: 'lokal', data: { __type: 'ArrayBuffer', data: 'AQID' },
+    }];
+    const res = responseMock();
+    await handler({ method: 'PUT', headers: { 'if-match': '0' }, body: { data: value } } as never, res as never);
+    const queries = db.sql.transaction.mock.calls[0][0] as Array<{ text: string; values: unknown[] }>;
+    const attachmentInsert = queries.find((query) => /INSERT INTO lampiran/i.test(query.text));
+    expect(attachmentInsert).toBeDefined();
+    expect(attachmentInsert?.text).toMatch(/data_base64[\s\S]*VALUES[\s\S]*null/i);
+    expect(attachmentInsert?.values).not.toContain('AQID');
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
   it('rejects oversized snapshots before starting a transaction', async () => {
     const value = snapshot();
     value.umat[0].nama = 'x'.repeat(4 * 1024 * 1024 + 1);
