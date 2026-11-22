@@ -74,7 +74,11 @@ export default async function handler(req, res) {
           ) FROM dokumen_ocr_runs r WHERE r.dokumen_id=d.id
             ORDER BY r.processed_at DESC, r.id DESC LIMIT 1) AS ocr_run
         FROM dokumen_sumber d
-        WHERE ${status === 'OPEN' ? sql`d.review_status IN ('PENDING','NEEDS_CONFIRMATION')` : status === 'ALL' ? sql`TRUE` : sql`d.review_status = ${status}`}
+        WHERE (
+            (${status === 'OPEN'}::boolean AND d.review_status IN ('PENDING','NEEDS_CONFIRMATION'))
+            OR (${status === 'ALL'}::boolean)
+            OR (${status !== 'OPEN' && status !== 'ALL'}::boolean AND d.review_status = ${status})
+          )
           AND (${beforeCreatedAt}::timestamptz IS NULL OR (d.created_at, d.id) < (${beforeCreatedAt}::timestamptz, ${beforeId}::text))
         ORDER BY d.created_at DESC, d.id DESC
         LIMIT ${limit + 1}`;

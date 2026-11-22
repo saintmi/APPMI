@@ -145,7 +145,7 @@ describe('API OCR review authorization and queue validation', () => {
     await handler({ method: 'GET', headers: {}, query: { status: 'ALL' } }, res);
     expect(res.status).toHaveBeenCalledWith(200);
     expect((res.body as { items: Array<{ ocr_run: { ocr_status: string } }> }).items[0].ocr_run.ocr_status).toBe('LOW_QUALITY');
-    expect(state.sql.mock.calls[0][0].join(' ').toContain('dokumen_ocr_runs'));
+    expect(state.sql.mock.calls[1][0].join(' ').toContain('dokumen_ocr_runs'));
   });
 
   it('allows document-level manual review without any OCR fields', async () => {

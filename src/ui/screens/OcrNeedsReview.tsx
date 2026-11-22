@@ -152,7 +152,7 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
               <p className="muted">Teks ini adalah hasil mesin dan belum diverifikasi. Jangan menyetujui atau mengubah data canonical hanya berdasarkan hasil OCR.</p>
             </> : <p className="muted">Belum ada hasil OCR batch yang tersimpan untuk dokumen ini.</p>}
           </details>
-          <h3>Field OCR ({doc.fields.length})</h3>
+          <h3>{`Field OCR (${doc.fields.length})`}</h3>
           {doc.fields.length === 0 && <p className="muted">Belum ada kandidat field.</p>}
           {doc.fields.map((field) => <div className="card" key={field.id}>
             <div className="card__body">
@@ -167,7 +167,7 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
               </div>
             </div>
           </div>)}
-          <h3>Pengaitan Umat ({doc.matches.length})</h3>
+          <h3>{`Pengaitan Umat (${doc.matches.length})`}</h3>
           {doc.matches.map((match) => <div className="card" key={match.id}><div className="card__body">
             <b>{match.peran}</b> · Status: {match.status_review} · Dasar: {match.dasar_pencocokan}
             <label htmlFor={`match-${match.id}`}>Pilih Umat canonical</label>
@@ -177,7 +177,7 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
             <button className="btn btn--primary" disabled={!!busy || !doc.storage_verified} onClick={() => void act('MATCH',match.id,'LINK',{idUmat:match.id_umat})}>Sahkan pengaitan</button>
             <button className="btn btn--ghost" disabled={!!busy} onClick={() => void act('MATCH',match.id,'NEEDS_CONFIRMATION')}>Perlu konfirmasi</button>
           </div></div>)}
-          <h3>Proposal peristiwa ({doc.proposals.length})</h3>
+          <h3>{`Proposal peristiwa (${doc.proposals.length})`}</h3>
           {doc.proposals.map((proposal) => <div className="card" key={proposal.id}><div className="card__body">
             <b>{proposal.jenis_peristiwa}</b> · {proposal.tanggal || 'Tanggal belum ada'} · Status: {proposal.status_review}
             <label htmlFor={`event-person-${proposal.id}`}>Umat utama</label>

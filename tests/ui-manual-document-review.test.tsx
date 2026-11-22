@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import OcrNeedsReview from '../src/ui/screens/OcrNeedsReview.tsx';
 import type { AplikasiState } from '../src/state/store.ts';
 
 describe('manual document review without OCR', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
   it('shows raw OCR text separately from structured fields and marks it unverified', async () => {
     const document = {
