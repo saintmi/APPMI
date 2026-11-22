@@ -1,14 +1,6 @@
 name: Full KUB OCR batch
 
 on:
-  push:
-    branches:
-      - develop/production-readiness
-    paths:
-      - ".github/workflows/full-kub-ocr.yml"
-      - "scripts/import-kub-ocr-results.js"
-      - "scripts/ocr-batch-utils.js"
-      - "db/migrations/0018_immutable_ocr_batch_evidence.sql"
   workflow_dispatch:
 
 permissions:
