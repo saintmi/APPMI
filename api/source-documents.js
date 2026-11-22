@@ -68,21 +68,6 @@ export default async function handler(req, res) {
   const dokumenId = typeof req.query?.fileId === 'string' ? req.query.fileId : null;
 
   try {
-    if (dokumenId && !idUmat && !idPeristiwa) {
-      if (!validId(dokumenId)) return json(res, 400, { error: 'ID dokumen tidak valid.' });
-      const rows = await sql`
-        SELECT d.id AS dokumen_id, d.source_path, d.mime_type, so.bucket, so.object_key
-        FROM dokumen_sumber d
-        JOIN storage_objects so ON so.owner_type='dokumen_sumber' AND so.owner_id=d.id AND so.sync_status='VERIFIED'
-        WHERE d.id=${dokumenId} LIMIT 1
-      `;
-      if (!rows.length) return json(res, 404, { error: 'File scan belum disinkronkan ke penyimpanan dokumen.' });
-      const url = await signedDocumentUrl(rows[0]);
-      if (!url) return json(res, 503, { error: 'Penyimpanan dokumen belum dikonfigurasi.' });
-      res.setHeader('Cache-Control', 'private, no-store');
-      res.setHeader('Location', url);
-      return res.status(302).end();
-    }
 
     if (!validId(idUmat) || !validId(idPeristiwa)) return json(res, 400, { error: 'umatId dan eventId wajib diisi.' });
     const rows = await findApprovedEvidence(idUmat, idPeristiwa, dokumenId);
@@ -90,6 +75,10 @@ export default async function handler(req, res) {
       if (!rows.length) return json(res, 404, { error: 'Dokumen tidak ditemukan atau belum disetujui untuk Umat dan peristiwa ini.' });
       const url = await signedDocumentUrl(rows[0]);
       if (!url) return json(res, 503, { error: 'Penyimpanan dokumen belum dikonfigurasi.' });
+      // Audit must commit before the short-lived signed URL is released.
+      await sql`INSERT INTO source_document_access_audit
+        (actor, dokumen_id, id_umat, id_peristiwa, accessed_at)
+        VALUES (${actor.username}, ${rows[0].dokumen_id}, ${idUmat}, ${idPeristiwa}, now())`;
       res.setHeader('Cache-Control', 'private, no-store');
       res.setHeader('Location', url);
       return res.status(302).end();
