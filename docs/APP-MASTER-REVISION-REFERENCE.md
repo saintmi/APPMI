@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.16.7**
+- Versi dokumen: **1.16.8**
 - Tanggal: **21 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -1216,3 +1216,55 @@ Empat dokumen tambahan telah melalui pembacaan/klasifikasi visual, tetapi field 
 7. Perbarui dokumen ini lagi dengan SHA final, jumlah tes aktual, bukti CI, hasil migrasi Development, dan daftar blocker tersisa.
 
 **Batas data:** belum ada persetujuan OCR massal atau promosi otomatis. Proposal yang belum direview tetap non-canonical. Tidak ada perubahan database Production atau deployment.
+
+
+
+## Catatan revisi 1.16.8 — 22 November 2026 (atomic OCR review dan checksum migrasi)
+
+### Implementasi transaksi OCR review
+
+- Migrasi `0009_atomic_ocr_review.sql` membuat `dokumen_review_requests` dan fungsi PostgreSQL `apply_dokumen_review(...)`.
+- Seluruh PATCH OCR review kini memanggil satu fungsi database dalam satu statement. Lock objek, pemeriksaan status final, validasi relasi, mutasi canonical/proposal, audit append-only, dan pencatatan idempotensi terjadi dalam transaksi PostgreSQL yang sama.
+- API tidak lagi mengandalkan `SELECT ... FOR UPDATE` pada panggilan HTTP terpisah. PATCH wajib membawa `X-Request-Id`; request yang sama diputar ulang dengan respons terdahulu tanpa membuat audit atau mutasi kedua. Penggunaan ulang key untuk objek berbeda ditolak.
+- Promosi FIELD hanya mengisi kolom canonical yang kosong. Nilai identik disetujui tanpa mengubah canonical. Nilai berbeda mempertahankan canonical dan mengalihkan proposal ke `NEEDS_CONFIRMATION`.
+- MATCH dan DOCUMENT diproses atomik bersama audit. EVENT_PROPOSAL mengunci proposal dan subjek, memvalidasi pasangan, menghindari event duplikat, serta menulis pasangan pada `peristiwa.id_umat_pasangan`.
+- Migrasi `0010_marriage_pair_review_guard.sql` mewajibkan kedua pihak untuk persetujuan perkawinan dan membuat deteksi duplikat mempertimbangkan pasangan, termasuk urutan subjek yang terbalik.
+- Schema readiness gate kini memeriksa tabel request-idempotency, kolomnya, dan fungsi `apply_dokumen_review`.
+- UI sudah mengirim UUID melalui `X-Request-Id`; API membatasi action yang sah berdasarkan jenis objek.
+
+### Backtest Development
+
+Pengujian langsung pada Neon Development menggunakan fixture sintetis di dalam blok rollback:
+- FIELD canonical kosong berhasil diisi dan audit tercatat.
+- Replay request yang sama mengembalikan respons sebelumnya; jumlah audit tidak bertambah.
+- Konflik terhadap nama canonical yang telah terisi mempertahankan nilai lama dan menghasilkan `NEEDS_CONFIRMATION`.
+- Trigger menolak UPDATE pada audit.
+- EVENT_PROPOSAL membuat event dengan pasangan yang benar.
+- Proposal event yang sama tidak membuat event duplikat.
+- MATCH LINK dan DOCUMENT NEEDS_CONFIRMATION berhasil.
+- Persetujuan perkawinan tanpa pasangan ditolak.
+- Duplikat perkawinan dengan pasangan dalam urutan terbalik dikenali sebagai event yang sama.
+- Semua fixture dibatalkan melalui rollback; pemeriksaan pascates menemukan 0 record sintetis tertinggal.
+
+### Migrasi dan ledger Development
+
+- Migrasi `0007`–`0010` tercatat pada ledger Development.
+- Checksum SHA-256 diverifikasi dari isi file migrasi yang berada pada branch kerja.
+- Ditemukan ledger `0006` menyimpan commit SHA lama, bukan checksum isi migrasi. Runner diperbaiki agar hanya mengadopsi nilai legacy yang tepat bila checksum SHA-256 isi file sama dengan nilai yang sudah diverifikasi; nilai lain tetap menyebabkan runner berhenti.
+- Ledger Development untuk `0006` dinormalisasi ke SHA-256 isi file. Tidak ada data Umat/KK/Peristiwa canonical yang diubah oleh normalisasi ledger.
+- Migrasi `0010` diterapkan pada Development saja. Production, `main`, dan deployment tidak disentuh.
+
+### CI dan status
+
+- CI sebelumnya pada commit `c2abf683dead14079f408f4fd971a1a959dd2f7a`: success.
+- Perubahan atomic review, migrasi, schema gate, checksum runner, dan tes API berada pada branch `develop/production-readiness`.
+- CI terbaru setelah perubahan schema gate berjalan pada run `44966635550`, commit `bf74a05932ba6d2d888c3fa8685def1909845af6`; status final wajib diperiksa sebelum acceptance fase ini.
+- Tes database sintetis di atas lulus. Belum ada klaim concurrency load-test paralel atau full E2E UI→review→reload→ekspor pada catatan ini.
+
+### Batas status fase
+
+- Atomicity review, audit satu transaksi, idempotency, perlindungan canonical, dan validasi pasangan: **diimplementasikan; backtest DB sintetis lulus**.
+- CI pada SHA akhir: **menunggu hasil run 44966635550**.
+- Concurrency load-test paralel dan E2E UI→canonical→reload→ekspor: **masih perlu acceptance terpisah**.
+- Fase P0–P6 keseluruhan, OCR massal KUB 1–4, rekonsiliasi seluruh dokumen, ekspor seluruh 17 sheet, backup/restore, dan final acceptance aplikasi: **tetap terbuka**.
+- Tidak ada perubahan Production atau deployment.
