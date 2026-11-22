@@ -9,12 +9,12 @@ export const sql = neon(process.env.DATABASE_URL);
  * attempting CREATE/ALTER on the request path.
  */
 export async function assertSchemaReady() {
-  const [tables, columns] = await Promise.all([
+  const [tables, columns, routines] = await Promise.all([
     sql`SELECT required.name
       FROM (VALUES
         ('settings'), ('kk'), ('umat'), ('peristiwa'), ('riwayat_pindah_alamat'),
         ('audit_log'), ('penanda'), ('keputusan_duplikat'), ('lampiran'),
-        ('dokumen_sumber'), ('dokumen_ocr_field'), ('dokumen_umat_match'), ('dokumen_peristiwa_proposal'), ('dokumen_review_audit'),
+        ('dokumen_sumber'), ('dokumen_ocr_field'), ('dokumen_umat_match'), ('dokumen_peristiwa_proposal'), ('dokumen_review_audit'), ('dokumen_review_requests'),
         ('app_meta'), ('emergency_backups'), ('app_users'), ('user_sessions'), ('auth_login_attempts'), ('schema_migrations')
       ) AS required(name)
       WHERE to_regclass('public.' || required.name) IS NULL`,
@@ -41,7 +41,7 @@ export async function assertSchemaReady() {
         ('dokumen_ocr_field', 'dokumen_id'), ('dokumen_ocr_field', 'field_key'), ('dokumen_ocr_field', 'normalized_value'), ('dokumen_ocr_field', 'confidence_percent'), ('dokumen_ocr_field', 'review_status'), ('dokumen_ocr_field', 'reviewed_by'), ('dokumen_ocr_field', 'reviewed_at'), ('dokumen_ocr_field', 'created_at'),
         ('dokumen_umat_match', 'dokumen_id'), ('dokumen_umat_match', 'id_umat'), ('dokumen_umat_match', 'peran'), ('dokumen_umat_match', 'dasar_pencocokan'), ('dokumen_umat_match', 'status_review'), ('dokumen_umat_match', 'reviewed_by'), ('dokumen_umat_match', 'reviewed_at'), ('dokumen_umat_match', 'created_at'),
         ('dokumen_peristiwa_proposal', 'dokumen_id'), ('dokumen_peristiwa_proposal', 'id_umat'), ('dokumen_peristiwa_proposal', 'id_umat_pasangan'), ('dokumen_peristiwa_proposal', 'jenis_peristiwa'), ('dokumen_peristiwa_proposal', 'tanggal'), ('dokumen_peristiwa_proposal', 'lokasi'), ('dokumen_peristiwa_proposal', 'nomor_register'), ('dokumen_peristiwa_proposal', 'status_review'), ('dokumen_peristiwa_proposal', 'reviewed_by'), ('dokumen_peristiwa_proposal', 'reviewed_at'),
-        ('dokumen_review_audit', 'dokumen_id'), ('dokumen_review_audit', 'entity_type'), ('dokumen_review_audit', 'entity_id'), ('dokumen_review_audit', 'action'), ('dokumen_review_audit', 'actor'), ('dokumen_review_audit', 'before_state'), ('dokumen_review_audit', 'after_state'), ('dokumen_review_audit', 'request_id')
+        ('dokumen_review_audit', 'dokumen_id'), ('dokumen_review_audit', 'entity_type'), ('dokumen_review_audit', 'entity_id'), ('dokumen_review_audit', 'action'), ('dokumen_review_audit', 'actor'), ('dokumen_review_audit', 'before_state'), ('dokumen_review_audit', 'after_state'), ('dokumen_review_audit', 'request_id'),\n        ('dokumen_review_requests', 'request_id'), ('dokumen_review_requests', 'entity_type'), ('dokumen_review_requests', 'entity_id'), ('dokumen_review_requests', 'response')
       ) AS required(table_name, column_name)
       WHERE NOT EXISTS (
         SELECT 1 FROM information_schema.columns c
@@ -53,7 +53,7 @@ export async function assertSchemaReady() {
   if (tables.length || columns.length) {
     const missing = [
       ...tables.map((row) => String(row.name)),
-      ...columns.map((row) => String(row.table_name) + '.' + String(row.column_name)),
+      ...columns.map((row) => String(row.table_name) + '.' + String(row.column_name)),\n      ...routines.map((row) => String(row.name)),
     ];
     throw new Error('Schema APPMI belum siap: ' + missing.join(', '));
   }
