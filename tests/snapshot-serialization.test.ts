@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Snapshot } from '../src/state/store.ts';
-import { deserializeSnapshot, serializeSnapshot } from '../src/state/snapshot-serialization.ts';
+import { deserializeSnapshot, serializeSnapshot, toRemoteSerializable } from '../src/state/snapshot-serialization.ts';
 
 function snapshotWithBinary(size: number): Snapshot {
   const bytes = new Uint8Array(size);
