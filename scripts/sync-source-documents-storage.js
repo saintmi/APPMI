@@ -1,0 +1,70 @@
+import 'dotenv/config';
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { resolve, basename, sep } from 'node:path';
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { neon } from '@neondatabase/serverless';
+
+const required = ['DATABASE_URL', 'AWS_BUCKET', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'EXPECTED_NEON_BRANCH_ID'];
+for (const key of required) if (!process.env[key]) throw new Error(`Variabel ${key} wajib diisi.`);
+if (process.env.MIGRATION_TARGET !== 'development' || process.env.EXPECTED_NEON_BRANCH_ID !== 'br-billowing-cherry-a11u5dsk') {
+  throw new Error('Sinkronisasi hanya diizinkan untuk Neon Development APPMI.');
+}
+if (process.env.VERCEL) throw new Error('Sinkronisasi arsip tidak boleh berjalan saat deployment.');
+const dryRun = process.argv.includes('--dry-run');
+const root = resolve('docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB');
+const prefix = 'docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB/';
+const bucket = process.env.AWS_BUCKET;
+const sql = neon(process.env.DATABASE_URL);
+const s3 = new S3Client({
+  region: process.env.AWS_REGION || 'ap-southeast-1',
+  endpoint: process.env.AWS_ENDPOINT_URL_S3,
+  forcePathStyle: true,
+  credentials: { accessKeyId: process.env.AWS_ACCESS_KEY_ID, secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY },
+});
+const docs = await sql`SELECT id, source_path, mime_type, file_size_bytes
+  FROM dokumen_sumber WHERE source_path LIKE ${prefix + '%'} ORDER BY id`;
+let done = 0, missing = 0, failed = 0;
+const queue = [...docs];
+async function worker() {
+  while (queue.length) {
+    const doc = queue.shift();
+    if (!doc) return;
+    try {
+      if (typeof doc.source_path !== 'string' || !doc.source_path.startsWith(prefix) ||
+          doc.source_path.split('/').some(part => !part || part === '.' || part === '..') || doc.source_path.includes('\\')) {
+        throw new Error('source_path tidak aman');
+      }
+      const filePath = resolve(doc.source_path);
+      if (!filePath.startsWith(root + sep) || !existsSync(filePath)) {
+        missing++;
+        process.stdout.write(`MISSING|${doc.id}|${doc.source_path}\n`);
+        continue;
+      }
+      const size = statSync(filePath).size;
+      const key = `source-documents/${doc.id}`;
+      if (!dryRun) {
+        await s3.send(new PutObjectCommand({
+          Bucket: bucket, Key: key, Body: createReadStream(filePath), ContentLength: size,
+          ContentType: doc.mime_type || 'application/octet-stream',
+          CacheControl: 'private, no-store',
+          Metadata: { 'source-document-id': doc.id },
+        }));
+        await sql`INSERT INTO storage_objects
+          (id, owner_type, owner_id, bucket, object_key, file_name, content_type, size)
+          VALUES (${'src-' + doc.id}, 'dokumen_sumber', ${doc.id}, ${bucket}, ${key},
+            ${basename(filePath)}, ${doc.mime_type || 'application/octet-stream'}, ${size})
+          ON CONFLICT (object_key) DO UPDATE SET
+            bucket=EXCLUDED.bucket, file_name=EXCLUDED.file_name,
+            content_type=EXCLUDED.content_type, size=EXCLUDED.size`;
+      }
+      done++;
+      process.stdout.write(`OK|${doc.id}|${size}\n`);
+    } catch (error) {
+      failed++;
+      process.stdout.write(`ERROR|${doc.id}|${error instanceof Error ? error.message : String(error)}\n`);
+    }
+  }
+}
+await Promise.all(Array.from({ length: 3 }, worker));
+process.stdout.write(`SUMMARY|total=${docs.length}|synced_or_validated=${done}|missing=${missing}|failed=${failed}|dry_run=${dryRun}\n`);
+if (missing || failed) process.exitCode = 1;
