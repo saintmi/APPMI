@@ -52,21 +52,29 @@ async function worker() {
         continue;
       }
       const size = statSync(filePath).size;
+      const checksum = await sha256File(filePath);
       const key = `source-documents/${doc.id}`;
       if (!dryRun) {
         await s3.send(new PutObjectCommand({
           Bucket: bucket, Key: key, Body: createReadStream(filePath), ContentLength: size,
           ContentType: doc.mime_type || 'application/octet-stream',
           CacheControl: 'private, no-store',
-          Metadata: { 'source-document-id': doc.id },
+          Metadata: { 'source-document-id': doc.id, sha256: checksum },
         }));
+        const head = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+        const remoteChecksum = head.Metadata?.sha256;
+        if (Number(head.ContentLength) !== size || remoteChecksum !== checksum) {
+          mismatched++;
+          throw new Error('Verifikasi objek gagal: ukuran atau SHA-256 tidak cocok');
+        }
         await sql`INSERT INTO storage_objects
-          (id, owner_type, owner_id, bucket, object_key, file_name, content_type, size)
+          (id, owner_type, owner_id, bucket, object_key, file_name, content_type, size, checksum_sha256, verified_at, sync_status)
           VALUES (${'src-' + doc.id}, 'dokumen_sumber', ${doc.id}, ${bucket}, ${key},
-            ${basename(filePath)}, ${doc.mime_type || 'application/octet-stream'}, ${size})
+            ${basename(filePath)}, ${doc.mime_type || 'application/octet-stream'}, ${size}, ${checksum}, now(), 'VERIFIED')
           ON CONFLICT (object_key) DO UPDATE SET
-            bucket=EXCLUDED.bucket, file_name=EXCLUDED.file_name,
-            content_type=EXCLUDED.content_type, size=EXCLUDED.size`;
+            bucket=EXCLUDED.bucket, owner_type=EXCLUDED.owner_type, owner_id=EXCLUDED.owner_id,
+            file_name=EXCLUDED.file_name, content_type=EXCLUDED.content_type, size=EXCLUDED.size,
+            checksum_sha256=EXCLUDED.checksum_sha256, verified_at=now(), sync_status='VERIFIED'`;
       }
       done++;
       process.stdout.write(`OK|${doc.id}|${size}\n`);
