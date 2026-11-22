@@ -10,6 +10,7 @@ import type { Umat } from '../../engine/types.ts';
 import PersonLink from '../components/PersonLink.tsx';
 import Field from '../components/Field.tsx';
 import LampiranList from '../components/LampiranList.tsx';
+import SourceDocumentEvidence from '../components/SourceDocumentEvidence.tsx';
 
 export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
   const st = useAplikasi();
@@ -399,6 +400,10 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
                             <span aria-hidden="true">↗ </span>{l.nama}
                           </button>
                         )) : <span className="muted">Belum ada scan {p.jenis.toLowerCase()} yang dilampirkan pada data Umat ini.</span>}
+                      </div>
+                      <div className="cluster" style={{ gap: 6, flexWrap: 'wrap' }}>
+                        <span className="muted">Dokumen sumber terverifikasi:</span>
+                        <SourceDocumentEvidence idUmat={id} idPeristiwa={p.id} />
                       </div>
                     )}
                   </div>
