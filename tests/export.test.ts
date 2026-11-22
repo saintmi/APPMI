@@ -81,6 +81,23 @@ describe('Fase2 ekspor template', () => {
     expect(wb.match(/<definedName\b/g) ?? []).toHaveLength(0);
     expect(wb.includes('fullCalcOnLoad="1"')).toBe(true);
   }, 180_000);
+  it('maps legacy MUTASI records to the MUTASI sheet', async () => {
+    const legacy = { ...PERISTIWA[0], id: 'EV-MUTASI-LEGACY', jenis: 'MUTASI', keterangan: 'Mutasi legacy' };
+    const out = await patchTemplate(tplBuffer(), UMAT, KK, SET, [legacy]);
+    const zo = await JSZip.loadAsync(out);
+    const ss = parseSharedStrings(await zo.file('xl/sharedStrings.xml')!.async('text'));
+    expect(ss).toContain('Mutasi legacy');
+  }, 180_000);
+
+  it('fails closed for event types without a destination in the official 17-sheet template', async () => {
+    const unsupported: Peristiwa[] = [
+      { ...PERISTIWA[0], id: 'EV-KRISMA-1', jenis: 'KRISMA' },
+      { ...PERISTIWA[0], id: 'EV-ADDRESS-1', jenis: 'PINDAH ALAMAT' },
+    ];
+    await expect(patchTemplate(tplBuffer(), UMAT, KK, SET, unsupported))
+      .rejects.toThrow(/KRISMA, PINDAH ALAMAT.*Tidak ada data yang ditulis/);
+  }, 180_000);
+
   it('cache REKAP sama dengan computeRekap', async () => {
     const rekap = computeRekap(UMAT, PERISTIWA, SET);
     expect(rekap.find((r) => r.label === 'Total Jiwa Aktif')?.nilai).toBe(1);

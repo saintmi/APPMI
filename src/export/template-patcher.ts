@@ -443,7 +443,7 @@ export async function patchTemplate(
   const eventSheetTypes: Record<string, string[]> = {
     'BAPTIS': ['BAPTIS'],
     'DITERIMA MASUK': ['DITERIMA MASUK'],
-    'MUTASI': ['MUTASI_KELUAR', 'MUTASI_MASUK', 'Mutasi'],
+    'MUTASI': ['MUTASI', 'MUTASI_KELUAR', 'MUTASI_MASUK', 'Mutasi'],
     'PINDAH AGAMA': ['PINDAH AGAMA'],
     'KOMUNI PERTAMA': ['KOMUNI PERTAMA'],
     'PERKAWINAN GEREJANI': ['PERKAWINAN GEREJANI'],
@@ -452,6 +452,13 @@ export async function patchTemplate(
     'KEMATIAN': ['KEMATIAN'],
     'SEMINARI BIARA': ['SEMINARI BIARA'],
   };
+  const supportedEventTypes = new Set(Object.values(eventSheetTypes).flat());
+  const unsupportedEventTypes = [...new Set(peristiwa.map((event) => event.jenis)
+    .filter((eventType) => !supportedEventTypes.has(eventType)))];
+  if (unsupportedEventTypes.length) {
+    throw new Error('Ekspor dibatalkan: template 17-sheet belum memiliki sheet untuk jenis peristiwa: ' +
+      unsupportedEventTypes.join(', ') + '. Tidak ada data yang ditulis.');
+  }
   const supportedEventTypes = new Set(Object.values(eventSheetTypes).flat());
   const unsupportedEventTypes = [...new Set(peristiwa.map((event) => event.jenis)
     .filter((eventType) => !supportedEventTypes.has(eventType)))];
