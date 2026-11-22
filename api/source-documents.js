@@ -54,10 +54,29 @@ export default async function handler(req, res) {
 
   const idUmat = String(req.query?.umatId || '');
   const idPeristiwa = String(req.query?.eventId || '');
+  const dokumenId = typeof req.query?.fileId === 'string' ? req.query.fileId : null;
+  if (dokumenId && !idUmat && !idPeristiwa) {
+    if (!validId(dokumenId)) return json(res, 400, { error: 'ID dokumen tidak valid.' });
+    try {
+      const docs = await sql`SELECT source_path, mime_type FROM dokumen_sumber WHERE id=${dokumenId} LIMIT 1`;
+      if (!docs.length) return json(res, 404, { error: 'Dokumen sumber tidak ditemukan.' });
+      const filePath = resolveSourcePath(docs[0].source_path);
+      if (!filePath || !existsSync(filePath)) return json(res, 404, { error: 'File scan sumber tidak tersedia pada runtime aplikasi.' });
+      const safeName = path.basename(filePath).replace(/[\\r\\n"]/g, '_');
+      res.setHeader('Content-Type', docs[0].mime_type || 'application/octet-stream');
+      res.setHeader('Content-Disposition', `inline; filename="${safeName}"`);
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+      const stream = createReadStream(filePath);
+      stream.on('error', () => { if (!res.headersSent) json(res, 404, { error: 'File scan tidak dapat dibaca.' }); else res.destroy(); });
+      stream.pipe(res);
+      return;
+    } catch { return json(res, 500, { error: 'Gagal membuka dokumen sumber.' }); }
+  }
   if (!validId(idUmat) || !validId(idPeristiwa)) return json(res, 400, { error: 'umatId dan eventId wajib diisi.' });
 
   try {
-    const dokumenId = typeof req.query?.fileId === 'string' ? req.query.fileId : null;
     const rows = await findApprovedEvidence(idUmat, idPeristiwa, dokumenId);
     if (dokumenId) {
       if (!rows.length) return json(res, 404, { error: 'Dokumen tidak ditemukan atau belum disetujui untuk Umat dan peristiwa ini.' });
