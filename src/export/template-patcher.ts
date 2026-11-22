@@ -1013,9 +1013,11 @@ export async function patchTemplate(
   const mutasiPart = fileByName.MUTASI!;
   let umatValidationXml = await zip.file(umatValidationPart)!.async('text');
   umatValidationXml = umatValidationXml.replace('sqref="B2"', 'sqref="B2:B2001"').replace('sqref="H2"', 'sqref="H2:H2001"');
+  if (environmentAdded) umatValidationXml = umatValidationXml.replace('LIST!$B$11:$B$27', 'LIST!$B$11:$B$28');
   zip.file(umatValidationPart, umatValidationXml);
   let kkValidationXml = await zip.file(kkValidationPart)!.async('text');
   kkValidationXml = kkValidationXml.replace('LIST!$B$2:$B$8', 'LIST!$F$2:$F$5');
+  if (environmentAdded) kkValidationXml = kkValidationXml.replace('LIST!$B$11:$B$27', 'LIST!$B$11:$B$28');
   zip.file(kkValidationPart, kkValidationXml);
   let mutasiXml = await zip.file(mutasiPart)!.async('text');
   mutasiXml = mutasiXml.replace('LIST!$D$2:$D$3', 'LIST!$D$2:$D$4');
@@ -1039,6 +1041,15 @@ export async function patchTemplate(
       const row = index + 2;
       listXml = writeTypedCell(listXml, 'J' + row, styleForCell(listXml, 'I2'), kubOptions[index], intern);
     }
+  }
+  if (!settings.namaLingkungan.trim()) throw new Error('Nama Lingkungan wajib diisi sebelum ekspor.');
+  const environmentNames = Array.from({ length: 17 }, (_, index) =>
+    readCellText(listXml, sharedValues, 'B' + (index + 11))
+  ).filter((value): value is string => Boolean(value));
+  const environmentAdded = !environmentNames.includes(settings.namaLingkungan);
+  if (environmentAdded) {
+    listXml = ensureRowsExist(listXml, 28, 28);
+    listXml = writeTypedCell(listXml, 'B28', styleForCell(listXml, 'B27'), settings.namaLingkungan, intern);
   }
   zip.file(listPart, listXml);
 
