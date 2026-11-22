@@ -42,6 +42,7 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
   };
 
   const unduh = (l: Lampiran) => {
+    if (!l.data) { setPesan('Berkas asli tidak tersedia pada perangkat ini. File belum tersinkron ke object storage.'); return; }
     const blob = new Blob([l.data], { type: l.tipe });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -88,7 +89,7 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
             disabled={memuat}
           />
         </Field>
-        <p className="muted" style={{ fontSize: '0.75rem' }}>Batas 2 MB per file dan 2,5 MB total lampiran per snapshot agar sinkronisasi tetap aman.</p>
+        <p className="muted" style={{ fontSize: '0.75rem' }}>Batas 2 MB per file dan 2,5 MB total lampiran lokal. File asli disimpan di perangkat; Neon hanya menerima metadata sampai object storage terverifikasi.</p>
 
         {pesan && <p className={pesan.includes('berhasil') ? 'msg-ok' : 'msg-error'} role="status">{pesan}</p>}
 
@@ -127,10 +128,12 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
                       catatanVerifikasi: 'Perlu pemeriksaan ulang.',
                     })}>Perlu revisi</button>
                   )}
+                  {!l.data && <span className="muted" role="note">Berkas tidak tersedia di perangkat ini</span>}
                   <div className="cluster" style={{ gap: 4, marginLeft: 'auto' }}>
                     <button
                       className="btn btn--ghost btn--sm"
                       onClick={() => unduh(l)}
+                      disabled={!l.data}
                     >
                       Unduh
                     </button>
