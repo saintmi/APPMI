@@ -15,6 +15,7 @@
 | P1 | Atomic local persistence | Dexie transaction tests and rollback under browser runtime | **PARTIAL** — automated transaction rollback tests pass; real browser/multi-tab UAT open |
 | P1 | Conflict-safe remote persistence | CAS success/stale writer and no overwrite of later local edits | **PARTIAL** — PostgreSQL clone CAS evidence exists; browser multi-tab UAT open |
 | P1 | Restore validation | JSON/Git snapshot rejects malformed/partial/duplicate/orphan data | **IMPLEMENTED** — retain final CI and browser restore evidence |
+| P1 | New-member registration with scan | Petugas dapat membuat umat baru, memindai/mengunggah beberapa dokumen, pratinjau, OCR optional/manual correction, persistensi atomic/retry, duplicate-safe | **OPEN — not implemented** |
 | P2 | Document registry/provenance | Category, source SHA, size, OCR confidence, review state round-trip | **PARTIAL** — 450 source registry rows; 449/450 Git blob SHA + size match, one mismatch excluded from upload pending manual provenance review |
 | P2 | Private object storage upload | Upload source bytes to private Development bucket, HEAD size + SHA-256 verification, then register VERIFIED | **BLOCKED** — workflow added; GitHub Actions DB/S3 secrets are absent, so upload step was not run |
 | P2 | Private preview/download | Authenticated review preview, signed short-lived URL, access audit before redirect | **IMPLEMENTED, RUNTIME UNVERIFIED** — API path and audit gates exist; no VERIFIED objects to exercise |
@@ -52,3 +53,10 @@ No deployment or merge to `main` is part of this acceptance phase. Neon Producti
 - Lockfile remediation commit: `6ebaa8d76efd54a5619993e27d6597a036a37952`; remediation workflow `45002481422` succeeded.
 - Full quality run `45002481395` passed on its parent commit, with 32 test files / 199 tests. A new run on the final post-remediation/documentation HEAD is required.
 - Neon snapshot scheduling is unavailable for this project (`backup schedule creation is not enabled for this project`); no daily schedule was configured.
+### Additional acceptance gates — new-member scans and compression
+
+- **Existing and new members:** upload/scan must be available from both an existing member profile and the new-member intake form. New-member intake must save member identity and attached scans with retry/idempotency; failed OCR must never block manual entry.
+- **Compression:** image scans are compressed before local/remote persistence, while source and derivative size/hash/MIME/profile are recorded separately. PDF is preserved unless a tested PDF optimization pipeline is introduced. A derivative is accepted only after it can be previewed and all identifying text, photos, signatures, stamps and document numbers remain legible.
+- **Review:** new scans default to MENUNGGU; staff must be able to verify/reject/request revision. OCR confidence is informational and never auto-approves a document.
+- **Regression:** test camera/file picker, oversized source image, PNG/JPEG/WebP, PDF preservation, compression fallback/failure, corrupted input, OCR unavailable, manual entry, multiple attachments, network/persistence retry, duplicate submission, existing member upload, and no partial/duplicate member records.
+- **Current state:** these are OPEN requirements. Existing Umat form has no scan step; existing attachment path rejects files above 2 MiB and has no automatic compression; metadata currently lacks separate original/derivative checksums. The compression audit workflow also failed on one extremely high-pixel JPEG, and the folder inventory (784 images) differs from the SQL registry count (450). No final compression profile or upload has been accepted.
