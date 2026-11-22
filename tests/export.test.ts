@@ -183,7 +183,7 @@ describe('Fase2 ekspor template', () => {
   }, 180_000);
 
   it('mengisi sheet peristiwa berdasarkan header template dan mempertahankan rumus', async () => {
-    const baptis: Peristiwa[] = [{ ...PERISTIWA[0], id: 'EV-BAPTIS-1', jenis: 'BAPTIS', tanggal: '12/03/2020', keterangan: 'Paroki Test' }];
+    const baptis: Peristiwa[] = [{ ...PERISTIWA[0], id: 'EV-BAPTIS-1', jenis: 'BAPTIS', tanggal: '12/03/2020', paroki: 'Paroki Test', nomorRegister: 'B-001', keterangan: 'Catatan Baptis' }];
     const out = await patchTemplate(tplBuffer(), UMAT, KK, SET, baptis);
     const zip = await JSZip.loadAsync(out);
     const xml = await zip.file('xl/worksheets/sheet5.xml')!.async('text');
@@ -198,7 +198,47 @@ describe('Fase2 ekspor template', () => {
     }
     expect(values).toContain('Lahang Anyie');
     expect(values).toContain(String(dateToExcelSerial(parseTanggalIndonesia('12/03/2020')!)));
+    expect(values).toContain('Catatan Baptis');
     expect(values).toContain('Paroki Test');
+    const umatXml = await zip.file('xl/worksheets/sheet4.xml')!.async('text');
+    expect(readCellText(umatXml, strings, 'L2')).toBe(String(dateToExcelSerial(parseTanggalIndonesia('12/03/2020')!)));
+    expect(readCellText(umatXml, strings, 'M2')).toBe('Paroki Test');
+    expect(readCellText(umatXml, strings, 'N2')).toBe('B-001');
+  }, 180_000);
+
+  it('maps every event worksheet using its exact audited column contract', async () => {
+    const events: Peristiwa[] = [
+      { ...PERISTIWA[0], id: 'EV-ACC', jenis: 'DITERIMA MASUK', tanggal: '02/01/2026', asalGerejaKristen: 'Gereja Kristen Test', tanpaBaptis: true },
+      { ...PERISTIWA[0], id: 'EV-MUT', jenis: 'MUTASI_KELUAR', tanggal: '03/01/2026', ruteMutasi: 'Paroki lain dalam keuskupan', asalTujuan: 'Paroki Asal → Paroki Tujuan', parokiKeuskupan: 'Keuskupan Test' },
+      { ...PERISTIWA[0], id: 'EV-REL', jenis: 'PINDAH AGAMA', idUmat: 'UM00002', tanggal: '04/01/2026', agamaBaru: 'Islam' },
+      { ...PERISTIWA[0], id: 'EV-KOM', jenis: 'KOMUNI PERTAMA', tanggal: '05/01/2026', paroki: 'Gereja Komuni' },
+      { ...PERISTIWA[0], id: 'EV-PER', jenis: 'PERKAWINAN GEREJANI', tanggal: '06/01/2026', idUmatPasangan: 'UM00002' },
+      { ...PERISTIWA[0], id: 'EV-PEM', jenis: 'PEMBUBARAN', tanggal: '07/01/2026', idUmatPasangan: 'UM00002', pelaksanaanLewat: 'Penguasa Gereja' },
+      { ...PERISTIWA[0], id: 'EV-MINYAK', jenis: 'PERMINYAKAN SUCI', tanggal: '08/01/2026' },
+      { ...PERISTIWA[0], id: 'EV-KEM', jenis: 'KEMATIAN', idUmat: 'UM00002', tanggal: '09/01/2026' },
+      { ...PERISTIWA[0], id: 'EV-SEM', jenis: 'SEMINARI BIARA', tanggal: '10/01/2026', jalurSeminariBiara: 'Seminari Menengah', statusSeminari: 'Mulai masuk 2026', tanggalMulaiStatus: '10/01/2026' },
+    ];
+    const out = await patchTemplate(tplBuffer(), UMAT, KK, SET, events);
+    const zip = await JSZip.loadAsync(out);
+    const ss = parseSharedStrings(await zip.file('xl/sharedStrings.xml')!.async('text'));
+    const read = async (sheet: number, cell: string) => readCellText(await zip.file('xl/worksheets/sheet' + sheet + '.xml')!.async('text'), ss, cell);
+    expect(await read(6, 'E2')).toBe('Gereja Kristen Test');
+    expect(await read(6, 'F2')).toBe('Ya');
+    expect(await read(7, 'D2')).toBe('Keluar');
+    expect(await read(7, 'F2')).toBe('Paroki lain dalam keuskupan');
+    expect(await read(7, 'G2')).toBe('Paroki Asal → Paroki Tujuan');
+    expect(await read(7, 'H2')).toBe('Keuskupan Test');
+    expect(await read(8, 'E2')).toBe('Islam');
+    expect(await read(9, 'D2')).toBe('Pria/Laki-laki');
+    expect(await read(9, 'F2')).toBe('Gereja Komuni');
+    expect(await read(10, 'A2')).toBe('KK0001');
+    expect(await read(10, 'B2')).toBe('Maria Test');
+    expect(await read(10, 'E2')).toBe('Keduanya Katolik');
+    expect(await read(11, 'E2')).toBe('Penguasa Gereja');
+    expect(await read(12, 'D2')).toBe('Pria/Laki-laki');
+    expect(await read(13, 'F2')).toBe(String(dateToExcelSerial(parseTanggalIndonesia('09/01/2026')!)));
+    expect(await read(14, 'E2')).toBe('Seminari Menengah');
+    expect(await read(14, 'F2')).toBe('Mulai masuk 2026');
   }, 180_000);
 
   it('exports all audited DATA UMAT and DATA KK fields and fixes their dropdown contracts', async () => {
