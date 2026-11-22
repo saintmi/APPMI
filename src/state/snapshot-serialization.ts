@@ -48,3 +48,24 @@ export function serializeSnapshot(snapshot: Snapshot): string {
 export function deserializeSnapshot(serialized: string): Snapshot {
   return fromSerializable(JSON.parse(serialized));
 }
+
+
+/**
+ * Cloud snapshots keep attachment metadata only. Binary payloads remain in
+ * IndexedDB until a verified private object-storage upload path is configured.
+ * The legacy serializer above remains lossless for local/export use.
+ */
+export function toRemoteSerializable(snapshot: Snapshot): unknown {
+  const withoutBinary: Snapshot = {
+    ...snapshot,
+    umat: snapshot.umat.map((item) => ({
+      ...item,
+      lampiran: (item.lampiran ?? []).map(({ data: _data, ...metadata }) => metadata as typeof item.lampiran[number]),
+    })),
+    kk: snapshot.kk.map((item) => ({
+      ...item,
+      lampiran: (item.lampiran ?? []).map(({ data: _data, ...metadata }) => metadata as typeof item.lampiran[number]),
+    })),
+  };
+  return toSerializable(withoutBinary);
+}
