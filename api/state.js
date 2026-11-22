@@ -32,7 +32,7 @@ export default async function handler(req, res) {
       const revisionRows = await sql`SELECT value FROM app_meta WHERE key = 'state_revision'`;
       const settingsRows = await sql`SELECT * FROM settings WHERE id = 1`;
       const kkRows = await sql`SELECT * FROM kk ORDER BY id`;
-      const umatRows = await sql`SELECT * FROM umat ORDER BY id`;
+      const umatRows = await sql`SELECT u.*, a.status AS status_administratif, a.kategori_alasan AS status_administratif_kategori_alasan, a.alasan AS status_administratif_alasan, a.tanggal_efektif AS status_administratif_tanggal_efektif, a.updated_by AS status_administratif_updated_by, a.updated_at AS status_administratif_updated_at FROM umat u LEFT JOIN umat_status_administratif a ON a.id_umat=u.id ORDER BY u.id`;
       const peristiwaRows = await sql`SELECT * FROM peristiwa ORDER BY id`;
       const riwayatRows = await sql`SELECT * FROM riwayat_pindah_alamat ORDER BY id`;
       const auditRows = await sql`SELECT * FROM audit_log ORDER BY id`;

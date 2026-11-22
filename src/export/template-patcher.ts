@@ -11,7 +11,7 @@
 import JSZip from 'jszip';
 import type { Umat, Kk, Settings, Peristiwa, RiwayatPindahAlamat } from '../engine/types.ts';
 import { dateToExcelSerial, parseTanggalIndonesia } from './excel-serial.ts';
-import { hitungUmur, terapkanStatus } from '../engine/status.ts';
+import { hitungUmur, terapkanStatus, statusEfektifUmat } from '../engine/status.ts';
 import { isStatusAktif } from '../engine/types.ts';
 import { EVENT_SHEET_TYPES, SUMMARY_ONLY_EVENT_TYPES, WORKBOOK_SHEET_NAMES, WORKBOOK_TABLE_HEADERS } from './workbook-schema.ts';
 

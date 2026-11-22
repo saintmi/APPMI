@@ -31,6 +31,13 @@ const PRIORITAS_JENIS: Record<string, number> = {
 
 export const ALASAN_STATUS_AKTIF = 'Terdaftar di lingkungan';
 
+/** Status efektif untuk rekap: status event tetap dominan; keputusan administratif hanya menonaktifkan Umat yang secara peristiwa masih Aktif. */
+export function statusEfektifUmat(umat: Umat): string {
+  if (umat.status === STATUS_AKTIF && umat.statusAdministratif?.status === 'NONAKTIF') return 'Nonaktif';
+  return umat.status;
+}
+
+
 /**
  * deriveStatus — aturan 5.3 plan.md
  * Status ditentukan pada tanggal acuan (31/12/2026).

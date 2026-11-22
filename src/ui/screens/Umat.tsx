@@ -12,6 +12,7 @@ import type { Umat } from '../../engine/types.ts';
 import PersonLink from '../components/PersonLink.tsx';
 import Field from '../components/Field.tsx';
 import { buatLampiranDariFile } from '../../utils/attachment-compression.ts';
+import { statusEfektifUmat } from '../../engine/status.ts';
 
 export default function Umat({ idUmat }: { idUmat?: string } = {}) {
   const st = useAplikasi();
@@ -241,7 +242,7 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
                 <td>{u.jenisKelamin}</td>
                 <td>{u.KUB || '—'}</td>
                 <td>{u.idKK || '—'}</td>
-                <td><span className="badge badge--status">{u.status}</span></td>
+                <td><span className="badge badge--status">{statusEfektifUmat(u)}</span></td>
                 <td className="cluster" style={{ gap: 4 }}>
                   <select
                     className="field__control"
