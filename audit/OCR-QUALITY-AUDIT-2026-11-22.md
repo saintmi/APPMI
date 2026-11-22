@@ -143,3 +143,27 @@ Snapshot rekonsiliasi 21 November 2026 mencatat 314 umat dan 2.001 baris peristi
 - Artifact OCR batch: https://github.com/saintmi/APPMI/actions/runs/44848832170/artifacts/14686766685
 - Artifact SHA-256: `52722eaecd9cd740bd2e118dfb7202364031a5beaa2acc7e37ab38f719913607`
 - Audit ini memakai manifest dan hasil teks dari artifact tersebut; bukan klaim bahwa semua field identitas telah diverifikasi manusia.
+
+## 9. Verifikasi arsip RAR sumber
+
+Empat arsip RAR telah diekstrak sementara di runner audit dan seluruh anggotanya dibandingkan menggunakan SHA-256 terhadap inventaris gambar KUB yang telah diproses.
+
+| Arsip | Anggota gambar | Cocok identik SHA-256 | Tidak cocok |
+|---|---:|---:|---:|
+| KUB 1 — KK.rar | 25 | 25 | 0 |
+| KUB 2 — KKKUB2.rar | 36 | 36 | 0 |
+| KUB 3 — KKKUB3.rar | 15 | 15 | 0 |
+| KUB 4 — KKKUB4.rar | 37 | 37 | 0 |
+| **Total** | **113** | **113** | **0** |
+
+- Total ukuran 4 arsip: 154.750.444 byte.
+- Anggota arsip: 113 gambar, seluruhnya byte-identik dengan gambar yang sudah ada di folder KUB.
+- Anggota gambar tambahan yang belum masuk inventaris: 0.
+- Anggota non-gambar dalam arsip: 0.
+- Kesalahan ekstraksi: 0.
+- Satu file `desktop.ini` (141 byte) berada di folder sumber, bukan dokumen dan tidak dimasukkan ke OCR.
+
+**Kesimpulan cakupan:** arsip RAR tidak menyimpan gambar tambahan yang terlewat. Semua 113 salinan di dalam arsip sudah direpresentasikan oleh file gambar pada inventaris 784 gambar. Karena itu, 717 konten gambar unik tetap menjadi cakupan OCR yang benar; arsip tidak menambah konten OCR baru.
+
+Bukti workflow: https://github.com/saintmi/APPMI/actions/runs/45021568931  
+Artifact: https://github.com/saintmi/APPMI/actions/runs/45021568931/artifacts/14753398346
