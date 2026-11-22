@@ -49,7 +49,7 @@ export const MENU: MenuGrup[] = [
     items: [
       { label: 'Perlu dilengkapi', rute: { layar: 'penanda', jenis: 'Perlu dilengkapi' } },
       { label: 'Perlu konfirmasi', rute: { layar: 'penanda', jenis: 'Perlu konfirmasi' } },
-      { label: 'Duplikat', rute: { layar: 'duplikat' } },
+      { label: 'Duplikat', rute: { layar: 'duplikat' } },\n      { label: 'Rekonsiliasi Konflik', rute: { layar: 'rekonsiliasi' } },
     ],
   },
   { label: 'Rekap', items: [{ label: 'Rekap', rute: { layar: 'rekap' } }] },
