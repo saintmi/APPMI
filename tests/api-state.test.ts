@@ -150,6 +150,17 @@ describe('api/state PUT audit preservation', () => {
     expect(res.status).toHaveBeenCalledWith(409);
   });
 
+
+  it('accepts metadata-only attachments without a binary payload', () => {
+    const value = snapshot();
+    (value.umat[0] as { lampiran?: unknown[] }).lampiran = [{
+      id: 'L-META-1', nama: 'scan.pdf', tipe: 'application/pdf', ukuran: 128,
+      sumber: 'metadata-only', kategoriDokumen: 'KARTU_BAPTIS', statusVerifikasi: 'MENUNGGU',
+      sha256: 'a'.repeat(64),
+    }];
+    expect(validateSnapshot(value)).toBeNull();
+  });
+
   it('rejects oversized snapshots before starting a transaction', async () => {
     const value = snapshot();
     value.umat[0].nama = 'x'.repeat(4 * 1024 * 1024 + 1);
