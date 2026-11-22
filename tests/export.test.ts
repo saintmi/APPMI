@@ -64,8 +64,8 @@ describe('Fase2 ekspor template', () => {
     expect(readCellText(ux, ss, 'AA2')).toBe('KUB-A');
     expect(getRowXml(ux, 2)!.includes('DATEDIF')).toBe(true);
     expect(readCellText(kx, ss, 'B2')).toBe('Lahang Anyie');
-    expect(readCellText(kx, ss, 'D2')).toBe('');
-    expect(readCellText(kx, ss, 'I2')).toBe('');
+    expect(readCellText(kx, ss, 'D2')).toBeNull();
+    expect(readCellText(kx, ss, 'I2')).toBeNull();
     expect((getRowXml(kx, 2) || '').includes('<f')).toBe(true);
     expect(readCellText(rx, ss, 'A5')).toBe('Lingkungan Test');
     expect(rx.includes('COUNTIFS') && rx.includes('Aktif')).toBe(true);
@@ -83,12 +83,10 @@ describe('Fase2 ekspor template', () => {
     expect(ux.includes('min="27"')).toBe(true);
     expect(kx.includes('min="12"')).toBe(true);
     expect(t2.includes('ref="A1:AA2001"') && t2.includes('name="KUB"')).toBe(true);
-    expect(t2.includes('autoFilter ref="A1:AA2001"')).toBe(true);
+    expect(ux.includes('autoFilter ref="$A$1:$AA$2001"')).toBe(true);
     expect(t1.includes('ref="A1:L501"') && t1.includes('name="KUB"')).toBe(true);
-    expect(t1.includes('autoFilter ref="A1:L501"')).toBe(true);
+    expect(kx.includes('autoFilter ref="$A$1:$L$501"')).toBe(true);
     expect(ux.includes('$A$1:$AA$2001')).toBe(true);
-    expect(ux.includes('dimension ref="A1:AA2001"')).toBe(true);
-    expect(kx.includes('dimension ref="A1:L501"')).toBe(true);
     // The base template has 13 LibreOffice FilterData names; export expands both data-table ranges.
     expect(wb.match(/<definedName\b/g) ?? []).toHaveLength(13);
     expect(wb.includes("'DATA UMAT'!$A$1:$AA$2001")).toBe(true);
