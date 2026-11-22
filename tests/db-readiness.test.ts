@@ -15,9 +15,9 @@ describe('database schema readiness gate', () => {
   beforeEach(() => db.sql.mockReset());
 
   it('uses catalog reads only and accepts a complete schema', async () => {
-    db.sql.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    db.sql.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
     await expect(assertSchemaReady()).resolves.toBe(true);
-    expect(db.sql).toHaveBeenCalledTimes(2);
+    expect(db.sql).toHaveBeenCalledTimes(3);
     for (const call of db.sql.mock.calls) {
       const query = call[0].join('');
       expect(query).not.toMatch(/\b(?:CREATE|ALTER|DROP|TRUNCATE|INSERT|UPDATE|DELETE)\b/i);
@@ -27,7 +27,7 @@ describe('database schema readiness gate', () => {
 
   it('fails closed with the exact missing schema components', async () => {
     db.sql.mockResolvedValueOnce([{ name: 'auth_login_attempts' }])
-      .mockResolvedValueOnce([{ table_name: 'settings', column_name: 'tema' }]);
+      .mockResolvedValueOnce([{ table_name: 'settings', column_name: 'tema' }])\n      .mockResolvedValueOnce([{ name: 'apply_dokumen_review' }]);
     await expect(assertSchemaReady()).rejects.toThrow(/auth_login_attempts.*settings\.tema/);
   });
 });
