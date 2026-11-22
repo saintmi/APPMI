@@ -7,7 +7,7 @@
 import { useAplikasi, snapshotDari, type AplikasiState, type Snapshot } from './store.ts';
 import { persistensiDexie } from './persistence.ts';
 import { persistensiNeon, StateConflictError } from './remotePersistence.ts';
-import { toSerializable } from './snapshot-serialization.ts';
+import { toRemoteSerializable } from './snapshot-serialization.ts';
 import { isAuthenticated } from '../auth/auth.ts';
 
 export function persistensiAktif() {
@@ -31,7 +31,7 @@ export function onSimpanDarurat(cb: () => void) {
 
 function simpanDarurat(s: Snapshot) {
   if (isAuthenticated()) {
-    const payload = JSON.stringify({ snapshot: toSerializable(s), reason: 'gagal-simpan' });
+    const payload = JSON.stringify({ snapshot: toRemoteSerializable(s), reason: 'gagal-simpan' });
     if (new TextEncoder().encode(payload).byteLength <= 4 * 1024 * 1024) {
       void fetch('/api/emergency', {
         method: 'POST',
@@ -74,7 +74,9 @@ function simpanSetelahTunda() {
     sedangMenyimpan = true;
     try {
       st.tandaiStatus('menyimpan');
-      await persistensiAktif().simpan(s);
+      // Keep the full binary snapshot local first. Neon receives metadata only.
+      await persistensiDexie.simpan(s);
+      if (isAuthenticated()) await persistensiNeon.simpan(s);
       gagalBerturut = 0;
       st.tandaiTersimpan(new Date().toISOString().slice(0, 19).replace('T', ' '));
       st.tandaiStatus('tersimpan');
@@ -117,16 +119,43 @@ export async function muatAplikasi(): Promise<void> {
   sedangMuat = true;
   try {
     if (!isAuthenticated()) return;
-    const remote = await persistensiNeon.muat();
+    const [remote, local] = await Promise.all([persistensiNeon.muat(), persistensiDexie.muat()]);
     if (remote) {
-      useAplikasi.getState().muatDariSnapshot(remote);
-    } else {
-      // Auto-migrate existing local IndexedDB data into Neon on first login.
-      const local = await persistensiDexie.muat();
-      if (local && (local.umat.length || local.kk.length || local.settings)) {
-        await persistensiNeon.simpan(local);
-        useAplikasi.getState().muatDariSnapshot(local);
+      // Reattach local binary only for the same known attachment IDs. Never
+      // resurrect locally deleted metadata or merge conflicting records.
+      const localBytes = new Map<string, ArrayBuffer>();
+      for (const item of local?.umat ?? []) {
+        for (const attachment of item.lampiran ?? []) {
+          if (attachment.data) localBytes.set('umat:' + item.id + ':' + attachment.id, attachment.data);
+        }
       }
+      for (const item of local?.kk ?? []) {
+        for (const attachment of item.lampiran ?? []) {
+          if (attachment.data) localBytes.set('kk:' + item.id + ':' + attachment.id, attachment.data);
+        }
+      }
+      const hydrated: Snapshot = {
+        ...remote,
+        umat: remote.umat.map((item) => ({
+          ...item,
+          lampiran: (item.lampiran ?? []).map((attachment) => ({
+            ...attachment,
+            data: attachment.data ?? localBytes.get('umat:' + item.id + ':' + attachment.id),
+          })),
+        })),
+        kk: remote.kk.map((item) => ({
+          ...item,
+          lampiran: (item.lampiran ?? []).map((attachment) => ({
+            ...attachment,
+            data: attachment.data ?? localBytes.get('kk:' + item.id + ':' + attachment.id),
+          })),
+        })),
+      };
+      useAplikasi.getState().muatDariSnapshot(hydrated);
+    } else if (local && (local.umat.length || local.kk.length || local.settings)) {
+      // First login: retain full local data while sending metadata-only to Neon.
+      await persistensiNeon.simpan(local);
+      useAplikasi.getState().muatDariSnapshot(local);
     }
   } finally {
     sedangMuat = false;
