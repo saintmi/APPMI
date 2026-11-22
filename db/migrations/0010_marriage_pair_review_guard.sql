@@ -1,4 +1,5 @@
--- APPMI migration 0010: require both marriage parties and deduplicate by the pair.\nCREATE OR REPLACE FUNCTION apply_dokumen_review(
+-- APPMI migration 0010: require both marriage parties and deduplicate by the pair.
+CREATE OR REPLACE FUNCTION apply_dokumen_review(
   p_type TEXT, p_id TEXT, p_action TEXT, p_actor TEXT,
   p_value TEXT DEFAULT NULL, p_note TEXT DEFAULT NULL,
   p_request_id TEXT DEFAULT NULL, p_id_umat TEXT DEFAULT NULL,
@@ -134,7 +135,10 @@ BEGIN
       IF NOT FOUND OR (v_partner IS NOT NULL AND (v_partner=v_umat OR NOT EXISTS(SELECT 1 FROM umat WHERE id=v_partner))) THEN
         RAISE EXCEPTION 'OCR_REVIEW_EVENT_PEOPLE_INVALID' USING ERRCODE='23503';
       END IF;
-      IF v_before->>'jenis_peristiwa' IN ('PERKAWINAN GEREJANI','PERKAWINAN SIPIL') AND v_partner IS NULL THEN\n        RAISE EXCEPTION 'OCR_REVIEW_MARRIAGE_SPOUSE_REQUIRED' USING ERRCODE='23514';\n      END IF;\n      IF (v_before->>'tanggal') IS NULL THEN
+      IF v_before->>'jenis_peristiwa' IN ('PERKAWINAN GEREJANI','PERKAWINAN SIPIL') AND v_partner IS NULL THEN
+        RAISE EXCEPTION 'OCR_REVIEW_MARRIAGE_SPOUSE_REQUIRED' USING ERRCODE='23514';
+      END IF;
+      IF (v_before->>'tanggal') IS NULL THEN
         UPDATE dokumen_peristiwa_proposal SET status_review='NEEDS_CONFIRMATION',reviewed_by=p_actor,reviewed_at=now(),
           catatan=concat_ws(' | ',NULLIF(catatan,''),'Tanggal peristiwa wajib diverifikasi')
           WHERE id=p_id RETURNING to_jsonb(dokumen_peristiwa_proposal.*) INTO v_after;
