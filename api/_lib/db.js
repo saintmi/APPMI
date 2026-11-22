@@ -67,7 +67,7 @@ export async function assertSchemaReady() {
       ) AS required(name, missing)
       WHERE required.missing`,
   ]);
-  if (tables.length || columns.length) {
+  if (tables.length || columns.length || routines.length) {
     const missing = [
       ...tables.map((row) => String(row.name)),
       ...columns.map((row) => String(row.table_name) + '.' + String(row.column_name)),
