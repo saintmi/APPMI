@@ -14,7 +14,11 @@ import Field from '../components/Field.tsx';
 
 export default function Kk() {
   const st = useAplikasi();
-  const [form, setForm] = useState({ show: false, nomorKK: '', namaKepalaKeluarga: '', alamat: '', KUB: '' });
+  const [form, setForm] = useState({
+    show: false, nomorKK: '', namaKepalaKeluarga: '', alamat: '', KUB: '',
+    desaKelurahan: '', basisStasi: '', telp: '', email: '',
+    statusPerkawinan: '', tanggalInput: '', keterangan: '',
+  });
   const [pesan, setPesan] = useState('');
   const [cari, setCari] = useState('');
   const [filterKUB, setFilterKUB] = useState('');
@@ -44,10 +48,16 @@ export default function Kk() {
       setPesan(`Nomor KK ${form.nomorKK} sudah tercatat (KK ${duplikat.id}). Tidak dapat menambahkan KK baru dengan nomor yang sama.`);
       return;
     }
-    const k: Kk = { id: '', nomorKK: form.nomorKK.trim(), namaKepalaKeluarga: form.namaKepalaKeluarga.trim(), alamat: form.alamat, KUB: form.KUB, lampiran: [] };
+    const k: Kk = { id: '', nomorKK: form.nomorKK.trim(), namaKepalaKeluarga: form.namaKepalaKeluarga.trim(), alamat: form.alamat, KUB: form.KUB, desaKelurahan: form.desaKelurahan, basisStasi: form.basisStasi,
+      telp: form.telp, email: form.email, statusPerkawinan: form.statusPerkawinan,
+      tanggalInput: form.tanggalInput, keterangan: form.keterangan, lampiran: [] };
     st.tambahKk(k);
     await persistensiAktif().simpan(snapshotDari(st));
-    setForm({ show: false, nomorKK: '', namaKepalaKeluarga: '', alamat: '', KUB: '' });
+    setForm({
+      show: false, nomorKK: '', namaKepalaKeluarga: '', alamat: '', KUB: '',
+      desaKelurahan: '', basisStasi: '', telp: '', email: '',
+      statusPerkawinan: '', tanggalInput: '', keterangan: '',
+    });
     setPesan(`KK ${form.nomorKK} ditambahkan.`);
     setTimeout(() => setPesan(''), 1500);
   };
@@ -193,6 +203,30 @@ export default function Kk() {
                   onChange={(e) => setForm({ ...form, alamat: e.target.value })}
                   placeholder="Alamat"
                 />
+              </Field>
+              <Field label="Kelurahan">
+                <input className="field__control" value={form.desaKelurahan} onChange={(e) => setForm({ ...form, desaKelurahan: e.target.value })} />
+              </Field>
+              <Field label="Basis/Stasi">
+                <input className="field__control" value={form.basisStasi} onChange={(e) => setForm({ ...form, basisStasi: e.target.value })} />
+              </Field>
+              <Field label="Telp/HP">
+                <input className="field__control" value={form.telp} onChange={(e) => setForm({ ...form, telp: e.target.value })} />
+              </Field>
+              <Field label="Email">
+                <input className="field__control" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+              </Field>
+              <Field label="Status Perkawinan">
+                <select className="field__control" value={form.statusPerkawinan} onChange={(e) => setForm({ ...form, statusPerkawinan: e.target.value })}>
+                  <option value="">— Belum diisi —</option>
+                  {['Keduanya Katolik', 'Katolik dan Katekumen', 'Katolik dan Kristen Lain', 'Katolik dan Non-Kristen'].map((value) => <option key={value} value={value}>{value}</option>)}
+                </select>
+              </Field>
+              <Field label="Tanggal Input (dd/MM/yyyy)">
+                <input className="field__control" value={form.tanggalInput} onChange={(e) => setForm({ ...form, tanggalInput: e.target.value })} placeholder="dd/MM/yyyy" />
+              </Field>
+              <Field label="Keterangan">
+                <input className="field__control" value={form.keterangan} onChange={(e) => setForm({ ...form, keterangan: e.target.value })} />
               </Field>
               <Field label="KUB" required>
                 <select className="field__control" value={form.KUB} onChange={(e) => setForm({ ...form, KUB: e.target.value })}>

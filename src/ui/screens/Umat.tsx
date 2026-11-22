@@ -16,8 +16,14 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
   const st = useAplikasi();
   const [cari, setCari] = useState('');
   const [detailId, setDetailId] = useState<string | null>(idUmat ?? null);
-  const [form, setForm] = useState<{ show: boolean; nama: string; jenisKelamin: string; tanggalLahir: string; agama: string; alamat: string; KUB: string; idKK: string }>({
-    show: false, nama: '', jenisKelamin: 'Laki-laki', tanggalLahir: '', agama: 'Katolik', alamat: '', KUB: '', idKK: '',
+  const [form, setForm] = useState<{
+    show: boolean; nama: string; jenisKelamin: string; tanggalLahir: string; agama: string;
+    alamat: string; KUB: string; idKK: string; basisStasi: string; pendidikan: string;
+    pekerjaan: string; golonganDarah: string; nik: string; telp: string; email: string; keterangan: string;
+  }>({
+    show: false, nama: '', jenisKelamin: 'Laki-laki', tanggalLahir: '', agama: 'Katolik',
+    alamat: '', KUB: '', idKK: '', basisStasi: '', pendidikan: '', pekerjaan: '',
+    golonganDarah: '', nik: '', telp: '', email: '', keterangan: '',
   });
   const [pesan, setPesan] = useState('');
 
@@ -25,7 +31,11 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
   const kkList = st.kk;
 
   const bukaForm = () => {
-    setForm({ show: true, nama: '', jenisKelamin: 'Laki-laki', tanggalLahir: '', agama: 'Katolik', alamat: '', KUB: '', idKK: '' });
+    setForm({
+      show: true, nama: '', jenisKelamin: 'Laki-laki', tanggalLahir: '', agama: 'Katolik',
+      alamat: '', KUB: '', idKK: '', basisStasi: '', pendidikan: '', pekerjaan: '',
+      golonganDarah: '', nik: '', telp: '', email: '', keterangan: '',
+    });
   };
 
   const daftar = st.umat.filter((u) =>
@@ -39,11 +49,17 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
     if (!form.KUB) { setPesan('KUB wajib dipilih.'); return; }
     const u: Umat = {
       id: '', idKK: form.idKK, nama: form.nama.trim(), jenisKelamin: form.jenisKelamin as 'Laki-laki' | 'Perempuan',
-      tanggalLahir: form.tanggalLahir, agama: form.agama, status: 'Aktif', KUB: form.KUB, alamat: form.alamat, lampiran: [],
+      tanggalLahir: form.tanggalLahir, agama: form.agama, status: 'Aktif', KUB: form.KUB, alamat: form.alamat, basisStasi: form.basisStasi,
+      pendidikan: form.pendidikan, pekerjaan: form.pekerjaan, golonganDarah: form.golonganDarah,
+      nik: form.nik, telp: form.telp, email: form.email, keterangan: form.keterangan, lampiran: [],
     };
     st.tambahUmat(u);
     await persistensiAktif().simpan(snapshotDari(st));
-    setForm({ show: false, nama: '', jenisKelamin: 'Laki-laki', tanggalLahir: '', agama: 'Katolik', alamat: '', KUB: '', idKK: '' });
+    setForm({
+      show: false, nama: '', jenisKelamin: 'Laki-laki', tanggalLahir: '', agama: 'Katolik',
+      alamat: '', KUB: '', idKK: '', basisStasi: '', pendidikan: '', pekerjaan: '',
+      golonganDarah: '', nik: '', telp: '', email: '', keterangan: '',
+    });
     setPesan(`Umat ${form.nama} ditambahkan.`);
     setTimeout(() => setPesan(''), 1500);
   };
@@ -105,12 +121,9 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
                 />
               </Field>
               <Field label="Agama">
-                <input
-                  className="field__control"
-                  value={form.agama}
-                  onChange={(e) => setForm({ ...form, agama: e.target.value })}
-                  placeholder="Agama"
-                />
+                <select className="field__control" value={form.agama} onChange={(e) => setForm({ ...form, agama: e.target.value })}>
+                  {['Katolik', 'Kristen Lain', 'Islam', 'Hindu', 'Buddha', 'Konghucu', 'Lain-lain'].map((agama) => <option key={agama} value={agama}>{agama}</option>)}
+                </select>
               </Field>
               <Field label="KUB" required>
                 <select className="field__control" value={form.KUB} onChange={(e) => setForm({ ...form, KUB: e.target.value })}>
@@ -123,6 +136,30 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
                   <option value="">-- Tidak ada KK --</option>
                   {kkList.map((k) => <option key={k.id} value={k.id}>{k.id} · {k.namaKepalaKeluarga}</option>)}
                 </select>
+              </Field>
+              <Field label="Basis/Stasi">
+                <input className="field__control" value={form.basisStasi} onChange={(e) => setForm({ ...form, basisStasi: e.target.value })} />
+              </Field>
+              <Field label="Pendidikan Terakhir">
+                <input className="field__control" value={form.pendidikan} onChange={(e) => setForm({ ...form, pendidikan: e.target.value })} />
+              </Field>
+              <Field label="Profesi">
+                <input className="field__control" value={form.pekerjaan} onChange={(e) => setForm({ ...form, pekerjaan: e.target.value })} />
+              </Field>
+              <Field label="Golongan Darah">
+                <input className="field__control" value={form.golonganDarah} onChange={(e) => setForm({ ...form, golonganDarah: e.target.value })} placeholder="A/B/AB/O" />
+              </Field>
+              <Field label="NIK (opsional)">
+                <input className="field__control" value={form.nik} onChange={(e) => setForm({ ...form, nik: e.target.value })} />
+              </Field>
+              <Field label="Telp/HP">
+                <input className="field__control" value={form.telp} onChange={(e) => setForm({ ...form, telp: e.target.value })} />
+              </Field>
+              <Field label="Email">
+                <input className="field__control" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+              </Field>
+              <Field label="Keterangan">
+                <input className="field__control" value={form.keterangan} onChange={(e) => setForm({ ...form, keterangan: e.target.value })} />
               </Field>
               <Field label="Alamat" className="field--full">
                 <input
