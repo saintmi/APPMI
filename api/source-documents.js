@@ -37,7 +37,7 @@ async function findApprovedEvidence(idUmat, idPeristiwa, dokumenId = null) {
       d.file_size_bytes, so.bucket, so.object_key,
       ep.jenis_peristiwa, ep.tanggal AS tanggal_proposal, p.id AS id_peristiwa
     FROM dokumen_sumber d
-    JOIN storage_objects so ON so.owner_type='dokumen_sumber' AND so.owner_id=d.id
+    JOIN storage_objects so ON so.owner_type='dokumen_sumber' AND so.owner_id=d.id AND so.sync_status='VERIFIED'
     JOIN dokumen_umat_match m
       ON m.dokumen_id=d.id AND m.id_umat=${idUmat} AND m.status_review='APPROVED'
     JOIN dokumen_peristiwa_proposal ep
@@ -73,7 +73,7 @@ export default async function handler(req, res) {
       const rows = await sql`
         SELECT d.id AS dokumen_id, d.source_path, d.mime_type, so.bucket, so.object_key
         FROM dokumen_sumber d
-        JOIN storage_objects so ON so.owner_type='dokumen_sumber' AND so.owner_id=d.id
+        JOIN storage_objects so ON so.owner_type='dokumen_sumber' AND so.owner_id=d.id AND so.sync_status='VERIFIED'
         WHERE d.id=${dokumenId} LIMIT 1
       `;
       if (!rows.length) return json(res, 404, { error: 'File scan belum disinkronkan ke penyimpanan dokumen.' });
