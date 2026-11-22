@@ -64,7 +64,7 @@ describe('API OCR review authorization and queue validation', () => {
   });
 
   it('returns a stable next cursor when the review queue exceeds the page limit', async () => {
-    state.sql.mockResolvedValue([
+    state.sql.mockResolvedValueOnce([{ ready: true }]).mockResolvedValueOnce([
       { dokumen_id: 'D-3', created_at: '2026-11-22T03:00:00.000Z' },
       { dokumen_id: 'D-2', created_at: '2026-11-22T02:00:00.000Z' },
       { dokumen_id: 'D-1', created_at: '2026-11-22T01:00:00.000Z' },
@@ -115,7 +115,7 @@ describe('API OCR review authorization and queue validation', () => {
   });
 
   it('returns latest raw OCR batch evidence to authenticated admins', async () => {
-    state.sql.mockResolvedValue([{
+    state.sql.mockResolvedValueOnce([{ ready: true }]).mockResolvedValueOnce([{
       dokumen_id: 'DOC-OCR-1',
       ocr_run: {
         ocr_status: 'LOW_QUALITY',
