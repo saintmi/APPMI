@@ -10,6 +10,9 @@ export default function Ekspor({ st }: { st: AplikasiState }) {
   const [siap, setSiap] = useState(false);
   const [pesan, setPesan] = useState('');
   const ringkasan = summarizeExport(st.umat, st.kk, st.peristiwa, st.riwayat);
+  const jumlahPeristiwa = st.peristiwa.length + st.riwayat.filter((item) =>
+    !st.peristiwa.some((event) => event.jenis === 'PINDAH ALAMAT' && event.idUmat === item.idUmat && event.tanggal === item.tanggal)
+  ).length;
 
   const unduh = async () => {
     setSiap(false);
@@ -56,7 +59,7 @@ export default function Ekspor({ st }: { st: AplikasiState }) {
           <div className="cluster muted" style={{ fontSize: '0.875rem' }}>
             <span>Umat: {st.umat.length}</span> ·
             <span>KK: {st.kk.length}</span> ·
-            <span>Peristiwa: {st.peristiwa.length + st.riwayat.length}</span> ·
+            <span>Peristiwa: {jumlahPeristiwa}</span> ·
             <span>Lingkungan: {st.settings?.namaLingkungan || '—'}</span>
           </div>
         </div>
