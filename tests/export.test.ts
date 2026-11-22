@@ -255,6 +255,11 @@ describe('Fase2 ekspor template', () => {
     expect(readCellText(xml, ss, 'A222')).toBe('UM00221');
     expect(readCellText(xml, ss, 'E222')).toBe(String(dateToExcelSerial(parseTanggalIndonesia('01/01/2026')!)));
     expect(getRowXml(xml, 222)).toBeTruthy();
+    const sampleStyles = new Map(extractCells(getRowXml(xml, 2)!).map((cell) => [cell.ref.replace(/\\d+$/, ''), cell.s ?? 0]));
+    const expandedStyles = new Map(extractCells(getRowXml(xml, 222)!).map((cell) => [cell.ref.replace(/\\d+$/, ''), cell.s ?? 0]));
+    for (const column of ['A', 'B', 'C', 'D', 'E', 'F', 'G']) {
+      expect(expandedStyles.get(column)).toBe(sampleStyles.get(column));
+    }
   }, 180_000);
 
   it('round-trips the complete 17-sheet workbook and changes only intended data sheets', async () => {
