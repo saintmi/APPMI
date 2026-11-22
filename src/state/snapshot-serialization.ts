@@ -60,11 +60,11 @@ export function toRemoteSerializable(snapshot: Snapshot): unknown {
     ...snapshot,
     umat: snapshot.umat.map((item) => ({
       ...item,
-      lampiran: (item.lampiran ?? []).map(({ data: _data, ...metadata }) => metadata as typeof item.lampiran[number]),
+      lampiran: (item.lampiran ?? []).map(({ data: _data, ...metadata }) => ({ ...metadata, sumber: 'metadata-only' as const })),
     })),
     kk: snapshot.kk.map((item) => ({
       ...item,
-      lampiran: (item.lampiran ?? []).map(({ data: _data, ...metadata }) => metadata as typeof item.lampiran[number]),
+      lampiran: (item.lampiran ?? []).map(({ data: _data, ...metadata }) => ({ ...metadata, sumber: 'metadata-only' as const })),
     })),
   };
   return toSerializable(withoutBinary);
