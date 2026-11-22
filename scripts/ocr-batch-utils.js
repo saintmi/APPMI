@@ -40,3 +40,9 @@ export function buildSourceDocumentId(kub, sourcePath) {
 export function classifyOcrQuality(rawText, meanConfidence) {
   return rawText.trim().length > 0 && Number(meanConfidence) >= 60 ? 'OCR_DONE' : 'LOW_QUALITY';
 }
+
+export function normalizeOcrConfidence(rawText, meanConfidence) {
+  if (typeof rawText !== 'string' || rawText.trim().length === 0) return 0;
+  const value = Number(meanConfidence);
+  return Number.isFinite(value) && value >= 0 && value <= 100 ? value : 0;
+}
