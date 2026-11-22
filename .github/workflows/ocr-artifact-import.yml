@@ -20,7 +20,8 @@ jobs:
     environment: appmi-development-storage
     timeout-minutes: 30
     env:
-      DATABASE_URL: ${{ secrets.APPMI_DEV_DATABASE_URL }}
+      DATABASE_URL: ${{ secrets.APPMI_DEV_DATABASE_URL || secrets.DATABASE_URL }}
+      MIGRATION_TARGET: development
       EXPECTED_NEON_BRANCH_ID: br-billowing-cherry-a11u5dsk
     steps:
       - name: Checkout development branch
