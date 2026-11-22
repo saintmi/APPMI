@@ -1815,3 +1815,13 @@ CI GitHub Actions run `44995626534` — **success**:
 - Actual source upload still requires the three missing Development-only GitHub Actions secrets. The failed workflow stopped before transfer; 0 objects and 0 VERIFIED rows remain.
 - The one KUB 1 Communion source identity mismatch requires manual evidence review.
 - Browser UAT/live login, real object preview/download, latest-Development PITR, and final P0–P6 sign-off remain open.
+
+## Addendum 1.17.12 — 22 November 2026 — Dependency remediation and final regression refresh
+
+- Compatible lockfile-only remediation committed by GitHub Actions as `6ebaa8d76efd54a5619993e27d6597a036a37952` (`security: apply compatible dependency audit fixes`). No application source code changed in this remediation.
+- Before remediation: 14 advisories (1 low, 13 moderate, 0 high, 0 critical). After remediation: **4 moderate, 0 low, 0 high, 0 critical**. npm audit fix could not remove the remaining 4 moderate advisories without a semver-major upgrade to `vite-plugin-pwa`; this major upgrade was intentionally not forced.
+- Quality gate run `45002481395` on pre-lockfile commit `fb9136e2137278a0dbf748bd6cbe6ff4d51661aa`: SUCCESS. TypeScript/build, ESLint, high/critical dependency gate, generated workbook smoke, manifest artifact, and **32 test files / 199 tests** all passed.
+- Security remediation workflow run `45002481422`: SUCCESS. Lockfile commit pushed to `develop/production-readiness`. The final post-remediation HEAD still needs its own complete quality run; the previous green CI predates the lockfile-only commit.
+- Private storage workflow remains blocked by absent GitHub Actions Development-only DB and S3 secrets. No object upload has occurred: bucket object count 0 and `storage_objects` count 0. Signed URL generation works, but no real source object has yet been PUT/HEAD/GET tested.
+- A daily snapshot schedule could not be enabled: Neon returned `backup schedule creation is not enabled for this project`. The manual isolated clone comparison remains the recovery evidence; automatic scheduled backup is not available on this project configuration.
+- Full P0–P6 acceptance remains blocked by real storage transfer/preview, the one source path/hash mismatch, latest-state PITR, live browser UAT/E2E, and remaining 4 moderate dependency advisories.
