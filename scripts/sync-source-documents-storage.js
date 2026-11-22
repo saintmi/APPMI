@@ -72,7 +72,7 @@ async function worker() {
         if (Number(head.ContentLength) !== size || remoteChecksum !== checksum) {
           mismatched++;
           await sql`UPDATE storage_objects SET sync_status='MISMATCH', verified_at=NULL
-            WHERE owner_type='dokumen_sumber' AND owner_id=${doc.id}`;
+            WHERE owner_type='dokumen_sumber' AND owner_id=${doc.id} AND sync_status <> 'MISMATCH'`;
           throw new Error('Verifikasi objek gagal: ukuran atau SHA-256 tidak cocok');
         }
         await sql`INSERT INTO storage_objects

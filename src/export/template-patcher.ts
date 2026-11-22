@@ -452,6 +452,13 @@ export async function patchTemplate(
     'KEMATIAN': ['KEMATIAN'],
     'SEMINARI BIARA': ['SEMINARI BIARA'],
   };
+  const supportedEventTypes = new Set(Object.values(eventSheetTypes).flat());
+  const unsupportedEventTypes = [...new Set(peristiwa.map((event) => event.jenis)
+    .filter((eventType) => !supportedEventTypes.has(eventType)))];
+  if (unsupportedEventTypes.length) {
+    throw new Error('Ekspor dibatalkan: template 17-sheet belum memiliki sheet untuk jenis peristiwa: ' +
+      unsupportedEventTypes.join(', ') + '. Tidak ada data yang ditulis.');
+  }
   const normalizeHeader = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleUpperCase('id-ID').replace(/[^A-Z0-9]+/g, ' ').trim();
   const aliases: Record<string, keyof Peristiwa | 'idUmatPasangan' | 'namaPasangan' | 'kub'> = {
     'ID': 'id', 'ID PERISTIWA': 'id', 'ID UMAT': 'idUmat', 'ID PASANGAN': 'idUmatPasangan',

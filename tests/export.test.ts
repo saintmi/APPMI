@@ -148,6 +148,15 @@ describe('Fase2 ekspor template', () => {
     expect(values).toContain('Paroki Test');
   }, 180_000);
 
+  it('fails closed when an event type has no destination sheet in the official template', async () => {
+    const unsupported: Peristiwa[] = [
+      { ...PERISTIWA[0], id: 'EV-KRISMA-1', jenis: 'KRISMA' },
+      { ...PERISTIWA[0], id: 'EV-ADDRESS-1', jenis: 'PINDAH ALAMAT' },
+    ];
+    await expect(patchTemplate(tplBuffer(), UMAT, KK, SET, unsupported))
+      .rejects.toThrow(/KRISMA, PINDAH ALAMAT.*Tidak ada data yang ditulis/);
+  }, 180_000);
+
   it('round-trips the complete 17-sheet workbook and changes only intended data sheets', async () => {
     const original = tplBuffer();
     const output = await patchTemplate(original, UMAT, KK, SET, PERISTIWA);

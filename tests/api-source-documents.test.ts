@@ -111,7 +111,8 @@ describe('source document access', () => {
     expect(state.signedUrl).toHaveBeenCalledTimes(1);
     expect(state.sql).toHaveBeenCalledTimes(2);
     const auditQuery = state.sql.mock.calls[1];
-    expect(auditQuery[0].join('')).toContain('source_document_access_audit');\n    expect(auditQuery[0].join('')).toContain('APPROVED_EVENT');
+    expect(auditQuery[0].join('')).toContain('source_document_access_audit');
+    expect(auditQuery[0].join('')).toContain('APPROVED_EVENT');
   });
 
   it('returns only source scans linked to approved Umat and event reviews', async () => {
