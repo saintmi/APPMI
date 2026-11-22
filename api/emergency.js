@@ -41,11 +41,11 @@ export default async function handler(req, res) {
       ...snapshot,
       umat: (snapshot.umat ?? []).map((item) => ({
         ...item,
-        lampiran: (item.lampiran ?? []).map(({ data: _data, ...metadata }) => metadata),
+        lampiran: (item.lampiran ?? []).map(({ data: _data, ...metadata }) => ({ ...metadata, sumber: 'metadata-only' })),
       })),
       kk: (snapshot.kk ?? []).map((item) => ({
         ...item,
-        lampiran: (item.lampiran ?? []).map(({ data: _data, ...metadata }) => metadata),
+        lampiran: (item.lampiran ?? []).map(({ data: _data, ...metadata }) => ({ ...metadata, sumber: 'metadata-only' })),
       })),
     };
     const ukuran = Buffer.byteLength(JSON.stringify(tanpaBinary), 'utf8');
