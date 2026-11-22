@@ -1514,3 +1514,55 @@ Audit source pada `api/state.js` menemukan bahwa jalur snapshot masih menghapus 
 - P0/P1/P3: **masih berjalan**; tidak ada klaim acceptance.
 - Neon Development tetap 22 MB-an pada pemeriksaan terakhir; tidak ada binary scan baru yang diunggah.
 - Production, main, dan deployment tidak disentuh.
+
+
+## Addendum 1.17.6 — 22 November 2026 — Mitigasi persistensi lampiran, audit akses scan, workbook round-trip, dan CAS runtime
+
+### CI dan baseline
+
+- CI run 44976247127, SHA 02ad55fdb5e7e119a5a4ab95c051327842e788ed: **success** untuk seluruh quality gates (TypeScript/build, ESLint, dependency gate, workbook manifest, dan unit/regression).
+- Setelah baseline tersebut, ditambahkan test round-trip 17 sheet, audit akses dokumen sumber, dan jalur metadata-only lampiran. CI untuk rangkaian perubahan terbaru masih berjalan; status lulus belum boleh diklaim sampai run pada SHA terbaru selesai.
+
+### Lampiran — mitigasi binary Neon
+
+- toRemoteSerializable() sekarang mengirim metadata lampiran tanpa ArrayBuffer; serializer lokal tetap lossless.
+- Autosave menulis snapshot lengkap ke Dexie terlebih dahulu, baru menyinkronkan snapshot metadata-only ke Neon.
+- Saat pemuatan, binary lokal hanya dipasangkan kembali ke metadata remote dengan ID lampiran dan pemilik yang sama. Tidak ada penggabungan record atau resurrect metadata lokal yang telah dihapus di server.
+- API state menulis data_base64 = NULL untuk lampiran Umat dan KK dan menandai sumber remote sebagai metadata-only. API emergency juga menghilangkan binary sebelum menyimpan JSONB.
+- Validasi snapshot menerima metadata-only tanpa payload; sumber lokal tetap wajib memiliki payload lengkap dan ukuran yang cocok.
+- UI menonaktifkan tombol unduh bila binary tidak tersedia pada perangkat dan memberi tahu operator. File yang belum diunggah ke object storage tidak diklaim tersedia lintas perangkat.
+- Verifikasi runtime Development pada saat audit: tabel lampiran 0 baris, binary lampiran 0, storage_objects VERIFIED 0. Tidak ada file lama yang dihapus atau dipindahkan.
+- **Batasan tersisa:** integrasi unggah/unduh lampiran ke private object storage belum selesai karena credential dan konfigurasi runtime belum tersedia/teruji. Lampiran baru saat ini tetap lokal pada perangkat pengunggah; metadata dapat tersinkron, tetapi file tidak tersedia di perangkat lain. Ini masih blocker acceptance P0/P2.
+
+### Audit akses dokumen sumber
+
+- Ditemukan jalur fileId langsung tanpa konteks Umat/peristiwa yang dapat melewati pemeriksaan relasi review. Jalur itu dihapus; permintaan membuka scan wajib membawa umatId dan eventId, lalu lolos relasi APPROVED untuk Umat dan peristiwa serta objek storage VERIFIED.
+- Ditambahkan migration 0013_source_document_access_audit, tabel append-only source_document_access_audit, dan indeks actor/document berdasarkan waktu.
+- Migration 0013 diterapkan pada Neon Development br-billowing-cherry-a11u5dsk; ledger diverifikasi dengan checksum SHA-256 7ca3788e75a3874871531992a9aaa802b26b63297efe8108620263259bb66c0e.
+- API mencatat actor, document ID, Umat ID, event ID, dan waktu sebelum mengirim redirect signed URL 120 detik. Jika audit insert gagal, URL tidak dilepas.
+- Regression test mencakup akses tanpa konteks, role, skema, objek belum tersinkron, daftar hasil review approved, dan audit sebelum redirect.
+- Tabel audit kosong saat verifikasi runtime karena belum ada akses scan yang dilakukan melalui jalur baru.
+
+### Rekonsiliasi konflik — concurrency runtime
+
+- Pada Neon Development dibuat tabel probe sementara khusus pengujian dengan revision awal 0.
+- Dua operasi CAS PostgreSQL dijalankan serentak menggunakan pola SELECT ... FOR UPDATE dan update bersyarat revision 0.
+- Hasil: satu writer berhasil mengubah revision menjadi 1; writer kedua menerima SQLSTATE 22012 (division by zero), sesuai pemetaan API menjadi HTTP 409.
+- Revision akhir diverifikasi 1 dan tabel probe sementara dihapus setelah pengujian.
+- Ini membuktikan perilaku row-lock/CAS PostgreSQL pada pola yang digunakan, bukan pengganti UAT browser multi-tab atau tes end-to-end dua request melalui deployment runtime.
+
+### Workbook 17 sheet
+
+- Ditambahkan regression round-trip yang membandingkan manifest sebelum/sesudah ekspor.
+- Test memeriksa jumlah/nama/visibilitas 17 sheet, tabel/chart/drawing, jumlah formula setiap sheet, serta memastikan XML sheet di luar daftar sheet data yang memang diubah tetap identik.
+- Fixture authoritative yang digunakan adalah public/template/Form_Statistik_Umat.xlsx; hasil test menunggu CI terbaru.
+
+### Status acceptance
+
+- CI baseline sebelum perubahan terbaru: **lulus**; CI rangkaian terbaru: **menunggu**.
+- CAS PostgreSQL primitive: **lulus uji serentak Development**; UAT multi-tab/browser masih terbuka.
+- Source document access: **akses langsung tanpa konteks ditutup; audit table dan migration aktif di Development**.
+- Binary lampiran di Neon: **jalur sinkronisasi baru metadata-only; binary tidak lagi ditulis oleh API state/emergency**. Object storage upload/download belum terintegrasi; cross-device file availability belum terpenuhi.
+- Workbook round-trip 17 sheet: **test ditambahkan; menunggu CI**.
+- P0–P6: **belum final acceptance**.
+- Branch pengembangan tetap develop/production-readiness; main, Production, dan deployment tidak disentuh.
