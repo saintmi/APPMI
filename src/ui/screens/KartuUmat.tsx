@@ -393,6 +393,7 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
                       <span className="muted">{p.keterangan || '—'}</span>
                     </div>
                     {kategori.length > 0 && (
+                      <>
                       <div className="cluster" style={{ gap: 6, flexWrap: 'wrap' }}>
                         <span className="muted">Bukti scan terkait:</span>
                         {bukti.length ? bukti.map((l) => (
@@ -405,6 +406,7 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
                         <span className="muted">Dokumen sumber terverifikasi:</span>
                         <SourceDocumentEvidence idUmat={id} idPeristiwa={p.id} />
                       </div>
+                      </>
                     )}
                   </div>
                 </li>
