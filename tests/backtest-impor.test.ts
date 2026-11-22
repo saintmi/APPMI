@@ -12,7 +12,22 @@ import type { Umat } from '../src/engine/types.ts';
 
 const FILE_OUTPUT = path.resolve('docs/output_statistik_2026_final.xlsx');
 const FILE_MASTER = path.resolve('docs/_Sensus_Umat_Katolik-layout-v3REVISI MASTER.xlsx');
-const HAS_PRIVATE_FIXTURES = fs.existsSync(FILE_OUTPUT) && fs.existsSync(FILE_MASTER);
+// Real congregation workbooks contain private personal data and are not a
+// deterministic default-CI fixture. Keep their exhaustive import backtest
+// available for a controlled local runner, but require explicit opt-in.
+// Run with: APPMI_RUN_PRIVATE_IMPORT_BACKTEST=1 npx vitest run tests/backtest-impor.test.ts
+const RUN_PRIVATE_IMPORT_BACKTEST =
+  process.env.APPMI_RUN_PRIVATE_IMPORT_BACKTEST === '1';
+const HAS_PRIVATE_FIXTURES =
+  RUN_PRIVATE_IMPORT_BACKTEST &&
+  fs.existsSync(FILE_OUTPUT) &&
+  fs.existsSync(FILE_MASTER);
+
+if (RUN_PRIVATE_IMPORT_BACKTEST && !HAS_PRIVATE_FIXTURES) {
+  throw new Error(
+    'APPMI_RUN_PRIVATE_IMPORT_BACKTEST=1 requires both private workbook fixtures in docs/.',
+  );
+}
 
 const SETTINGS = {
   namaLingkungan: 'Kasri',
@@ -161,7 +176,7 @@ function hitungUmatValid(det: DeteksiHasil, baris: { nomor: number; sel: Record<
   return { valid: umat.length, peringatan, umat };
 }
 
-describe('Backtest — workbook fixture (private when available, otherwise synthetic)', () => {
+describe('Backtest — workbook fixture (private only by explicit opt-in; otherwise synthetic)', () => {
   it('fixture output exposes expected data and event sheets', () => {
     expect(sheetsOutput.length).toBeGreaterThan(0);
     const namaSheet = sheetsOutput.map((s) => s.nama);
