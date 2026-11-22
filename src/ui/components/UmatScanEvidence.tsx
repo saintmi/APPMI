@@ -22,7 +22,6 @@ export default function UmatScanEvidence({ idUmat }: { idUmat: string }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    setState({ key: idUmat, status: 'loading', items: [] });
     fetch(`/api/source-documents?umatId=${encodeURIComponent(idUmat)}`, {
       credentials: 'same-origin',
       signal: controller.signal,
@@ -43,7 +42,7 @@ export default function UmatScanEvidence({ idUmat }: { idUmat: string }) {
     return () => controller.abort();
   }, [idUmat]);
 
-  const current = state.key === idUmat ? state : null;
+  const current = state.key === idUmat ? state : { key: idUmat, status: 'loading' as const, items: [] };
   return (
     <section id="dokumen-scan-umat" className="detail-section" aria-label="Dokumen scan terverifikasi">
       <div className="detail-section__header">
@@ -53,7 +52,7 @@ export default function UmatScanEvidence({ idUmat }: { idUmat: string }) {
         </div>
       </div>
       <div className="detail-section__body">
-        {!current || current.status === 'loading' ? <p className="muted">Memuat scan terverifikasi…</p> :
+        {current.status === 'loading' ? <p className="muted">Memuat scan terverifikasi…</p> :
           current.status === 'error' ? <p className="msg-error" role="status">Scan tidak dapat dimuat. Periksa koneksi atau hak akses petugas.</p> :
           current.items.length === 0 ? <p className="muted">Belum ada scan terverifikasi yang dikaitkan ke Umat ini. Dokumen yang masih menunggu pencocokan tetap diperiksa melalui antrean OCR — Needs Review.</p> :
           <div className="stack" style={{ gap: 16 }}>
