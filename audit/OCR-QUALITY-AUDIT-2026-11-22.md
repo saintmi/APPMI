@@ -179,3 +179,24 @@ Ditemukan **1 dokumen KUB 1 kategori Komuni Pertama** dengan perbedaan antara ch
 - Status registry: `NEEDS_REVIEW` / `PENDING`
 
 Checksum dan ukuran terdaftar tidak ditimpa. Dokumen tetap berada di antrean pemeriksaan manual. OCR untuk sumber ini tidak boleh dipakai untuk memperbarui data kanonik sebelum asal/perubahan file dikonfirmasi. Gap ini terpisah dari 336 antrean kualitas OCR.
+
+
+## 9. Update staging registry — 22 November 2026, 22:xx WITA
+
+Registry dokumen sumber sekarang telah direkonsiliasi langsung terhadap Git tree branch `develop/production-readiness` (tree tidak terpotong):
+
+| KUB | Registry sebelum | Tambahan | Registry sekarang |
+|---|---:|---:|---:|
+| KUB 1 | 178 | 0 | 178 |
+| KUB 2 | 272 | 0 | 272 |
+| KUB 3 | 0 | 122 | 122 |
+| KUB 4 | 0 | 212 | 212 |
+| **Total** | **450** | **334** | **784** |
+
+- Semua 784 path unik, SHA Git blob, MIME type, dan ukuran file diambil dari Git tree yang sama dengan branch kerja.
+- Satu dokumen KUB 1 memiliki ketidaksesuaian SHA/ukuran terhadap registry lama. Baris lama tidak ditimpa; statusnya ditandai `NEEDS_REVIEW` dan catatan integritas ditambahkan.
+- Seluruh 334 dokumen baru dibuat sebagai `DISCOVERED` dengan `review_status=PENDING`.
+- Migrasi database 0021 membuat `dokumen_ocr_runs` append-only dan mengubah relasi sumber menjadi ON DELETE RESTRICT. Trigger 0019 dan 0021 diverifikasi aktif.
+- Snapshot setelah registrasi: `dokumen_sumber=784`, `dokumen_ocr_runs=0`, `storage_objects=0`.
+
+**Batas status saat ini:** inventaris/registry seluruh sumber sudah lengkap, tetapi teks OCR mentah belum berhasil diimpor ke Neon. Workflow impor memerlukan GitHub Actions secret `APPMI_DEV_DATABASE_URL` atau `DATABASE_URL`; pada run terakhir nilai tersebut kosong. Dokumen sumber juga belum tersimpan/terverifikasi di bucket private (`storage_objects=0`). Oleh karena itu review OCR, persetujuan field, dan pengaitan Umat tetap dikunci. Data kanonik umat/peristiwa tidak diubah.
