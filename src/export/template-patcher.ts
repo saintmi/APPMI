@@ -9,10 +9,11 @@
 // ============================================================================
 
 import JSZip from 'jszip';
-import type { Umat, Kk, Settings, Peristiwa } from '../engine/types.ts';
+import type { Umat, Kk, Settings, Peristiwa, RiwayatPindahAlamat } from '../engine/types.ts';
 import { dateToExcelSerial, parseTanggalIndonesia } from './excel-serial.ts';
-import { hitungUmur } from '../engine/status.ts';
+import { hitungUmur, terapkanStatus } from '../engine/status.ts';
 import { isStatusAktif } from '../engine/types.ts';
+import { EVENT_SHEET_TYPES, SUMMARY_ONLY_EVENT_TYPES, WORKBOOK_SHEET_NAMES, WORKBOOK_TABLE_HEADERS } from './workbook-schema.ts';
 
 export interface CellWrite { ref: string; s: number; t: 's' | 'n'; v: string; }
 export interface PatchPlan {
@@ -278,282 +279,716 @@ export function expandSheetToColumn(xml: string, newCol: 'AA' | 'L'): string {
   }
   return xml;
 }
-export async function patchTemplate(
-  templateBuffer: ArrayBuffer, umat: Umat[], kkList: Kk[], settings: Settings, peristiwa: Peristiwa[] = [],
-): Promise<Uint8Array> {
-  const zip = await JSZip.loadAsync(templateBuffer);
-  const wbXml = await zip.file('xl/workbook.xml')!.async('text');
-  const wbRels = await zip.file('xl/_rels/workbook.xml.rels')!.async('text');
-  const relMap: Record<string, string> = {};
-  let rmm: RegExpExecArray | null;
-  const relRe = /<Relationship Id="([^"]+)"[^>]*Target="([^"]+)"/g;
-  while ((rmm = relRe.exec(wbRels)) !== null) relMap[rmm[1]] = rmm[2];
-  const fileByName: Record<string, string> = {};
-  let smm: RegExpExecArray | null;
-  const shRe = /<sheet [^>]*name="([^"]+)"[^>]*r:id="([^"]+)"[^>]*\/?>/g;
-  while ((smm = shRe.exec(wbXml)) !== null) {
-    const t = relMap[smm[2]] || smm[2];
-    fileByName[smm[1]] = t.startsWith('xl/') ? t : 'xl/' + t;
+
+
+interface WorkbookTableInfo {
+  part: string;
+  ref: string;
+  startRow: number;
+  endRow: number;
+  startColumn: number;
+  headerRowCount: number;
+  totalsRowCount: number;
+  columns: string[];
+}
+
+function xmlAttributes(tag: string): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const match of tag.matchAll(/([\w:.-]+)\s*=\s*"([^"]*)"/g)) result[match[1]] = xmlUnescape(match[2]);
+  return result;
+}
+
+function resolveZipPart(base: string, target: string): string {
+  const parts = target.startsWith('/') ? [] : base.split('/');
+  for (const part of target.replace(/^\/+/, '').split('/')) {
+    if (!part || part === '.') continue;
+    if (part === '..') parts.pop();
+    else parts.push(part);
   }
-  let ssXml = await zip.file('xl/sharedStrings.xml')!.async('text');
-  // Parse shared strings once. Re-parsing the full XML for every new value made
-  // export cost grow quadratically as the workbook accumulated more records.
-  const sharedStringValues = parseSharedStrings(ssXml);
-  const cache = new Map<string, number>();
-  sharedStringValues.forEach((value, index) => {
-    if (!cache.has(value)) cache.set(value, index);
-  });
-  let nextSharedStringIndex = sharedStringValues.length;
-  const sharedStringAdditions: string[] = [];
-  const intern = (t: string): number => {
-    const hit = cache.get(t);
-    if (hit !== undefined) return hit;
-    const idx = nextSharedStringIndex++;
-    cache.set(t, idx);
-    sharedStringAdditions.push(`<si><t>${xmlEscape(t)}</t></si>`);
-    return idx;
+  return parts.join('/');
+}
+
+function indexToColumnLetter(index: number): string {
+  let value = index;
+  let result = '';
+  while (value > 0) {
+    const remainder = (value - 1) % 26;
+    result = String.fromCharCode(65 + remainder) + result;
+    value = Math.floor((value - 1) / 26);
+  }
+  return result;
+}
+
+async function tableInfoForSheet(zip: JSZip, sheetPart: string): Promise<WorkbookTableInfo | null> {
+  const slash = sheetPart.lastIndexOf('/');
+  const directory = sheetPart.slice(0, slash);
+  const basename = sheetPart.slice(slash + 1);
+  const relPart = directory + '/_rels/' + basename + '.rels';
+  const relXml = await zip.file(relPart)?.async('text') ?? '';
+  let tablePart: string | null = null;
+  for (const match of relXml.matchAll(/<Relationship\b[^>]*\/?>/g)) {
+    const attrs = xmlAttributes(match[0]);
+    if ((attrs.Type ?? '').endsWith('/table') && attrs.Target) {
+      tablePart = resolveZipPart(directory, attrs.Target);
+      break;
+    }
+  }
+  if (!tablePart) return null;
+  const tableXml = await zip.file(tablePart)?.async('text');
+  if (!tableXml) throw new Error('Definisi tabel tidak ditemukan: ' + tablePart);
+  const root = tableXml.match(/<table\b[^>]*>/)?.[0] ?? '';
+  const attrs = xmlAttributes(root);
+  const ref = attrs.ref ?? '';
+  const range = ref.match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/);
+  if (!range) throw new Error('Rentang tabel tidak valid pada ' + tablePart + ': ' + ref);
+  const columns = [...tableXml.matchAll(/<tableColumn\b[^>]*>/g)]
+    .map((match) => xmlAttributes(match[0]).name ?? '');
+  if (!columns.length) throw new Error('Kolom tabel kosong pada ' + tablePart);
+  return {
+    part: tablePart,
+    ref,
+    startColumn: columnLetterToIndex(range[1]),
+    startRow: Number(range[2]),
+    endRow: Number(range[4]),
+    headerRowCount: Number(attrs.headerRowCount ?? 1),
+    totalsRowCount: Number(attrs.totalsRowCount ?? 0),
+    columns,
   };
-  const idxKUB = intern('KUB');
-  const idxLing = intern(settings.namaLingkungan);
+}
+
+function assertTableSchema(sheetName: string, info: WorkbookTableInfo): void {
+  const expected = WORKBOOK_TABLE_HEADERS[sheetName];
+  if (!expected) return;
+  if (expected.length !== info.columns.length || expected.some((header, index) => header !== info.columns[index])) {
+    throw new Error(
+      'Struktur kolom workbook berubah pada sheet ' + sheetName +
+      '. Ekspor dibatalkan agar tidak salah menulis. Header aktual: ' + info.columns.join(' | ')
+    );
+  }
+}
+
+function ensureRowsExist(xml: string, firstRow: number, lastRow: number): string {
+  if (lastRow < firstRow) return xml;
+  const match = xml.match(/<sheetData>([\s\S]*?)<\/sheetData>/);
+  if (!match) throw new Error('Elemen sheetData tidak ditemukan.');
+  const rows = new Map<number, string>();
+  for (const rowMatch of match[1].matchAll(/<row\b[^>]*(?:\/>|>[\s\S]*?<\/row>)/g)) {
+    const tag = rowMatch[0].match(/^<row\b[^>]*\/?>/)?.[0] ?? '';
+    const number = Number(xmlAttributes(tag).r);
+    if (Number.isInteger(number)) rows.set(number, rowMatch[0]);
+  }
+  for (let row = firstRow; row <= lastRow; row++) {
+    if (!rows.has(row)) rows.set(row, '<row r="' + row + '"></row>');
+  }
+  const body = [...rows.entries()].sort((a, b) => a[0] - b[0]).map((entry) => entry[1]).join('');
+  return xml.replace(match[0], '<sheetData>' + body + '</sheetData>');
+}
+
+function clearRowsPreservingFormulas(xml: string, firstRow: number, lastRow: number): string {
+  return xml.replace(/<row\b[^>]*>[\s\S]*?<\/row>/g, (rowXml) => {
+    const tag = rowXml.match(/^<row\b[^>]*>/)?.[0] ?? '';
+    const rowNumber = Number(xmlAttributes(tag).r);
+    if (!Number.isInteger(rowNumber) || rowNumber < firstRow || rowNumber > lastRow) return rowXml;
+    return rowXml.replace(/<c\b[^>]*(?:\/>|>[\s\S]*?<\/c>)/g, (cellXml) => {
+      const cellTag = cellXml.match(/^<c\b[^>]*\/?>/)?.[0] ?? '';
+      const attrs = xmlAttributes(cellTag);
+      if (cellXml.includes('<f')) {
+        return cellXml.replace(/<v>[\s\S]*?<\/v>/, '<v></v>');
+      }
+      return '<c r="' + attrs.r + '"' + (attrs.s ? ' s="' + attrs.s + '"' : '') + '/>';
+    });
+  });
+}
+
+function styleForCell(xml: string, ref: string): number {
+  const row = parseRef(ref).row;
+  const rowXml = getRowXml(xml, row) ?? '';
+  const cell = extractCells(rowXml).find((item) => item.ref === ref);
+  return cell?.s ?? 0;
+}
+
+function writeTypedCell(
+  xml: string,
+  ref: string,
+  style: number,
+  value: unknown,
+  intern: (value: string) => number,
+  isDate = false,
+): string {
+  if (value === null || value === undefined || value === '') return xml;
+  if (isDate) {
+    const parsed = parseTanggalIndonesia(String(value));
+    if (!parsed) throw new Error('Tanggal tidak valid untuk sel ' + ref + ': ' + String(value));
+    return writeCellIntoSheetXml(xml, buildNumberCell(ref, style, String(dateToExcelSerial(parsed))), ref);
+  }
+  return writeCellIntoSheetXml(xml, buildSharedCell(ref, style, intern(String(value))), ref);
+}
+
+function updateTableReference(xml: string, oldRef: string, newRef: string): string {
+  return xml.replaceAll('ref="' + oldRef + '"', 'ref="' + newRef + '"');
+}
+
+function addTableColumn(xml: string, id: number, name: string): string {
+  if (xml.includes('name="' + name + '"')) return xml;
+  xml = xml.replace(/(<tableColumns count=")(\d+)(")/, (_match, prefix, count, suffix) =>
+    prefix + (Number(count) + 1) + suffix
+  );
+  return xml.replace('</tableColumns>', '<tableColumn id="' + id + '" name="' + name + '"/></tableColumns>');
+}
+
+function updateCalcProperties(xml: string): string {
+  const tag = xml.match(/<calcPr\b[^>]*\/?>/)?.[0];
+  const set = (attrs: string, name: string, value: string) => {
+    const pattern = new RegExp('(?:^|\\s)' + name + '="[^"]*"');
+    return pattern.test(attrs) ? attrs.replace(pattern, ' ' + name + '="' + value + '"') : attrs + ' ' + name + '="' + value + '"';
+  };
+  if (tag) {
+    let attrs = tag.replace(/^<calcPr\b/, '').replace(/\/?>$/, '');
+    attrs = set(attrs, 'calcMode', 'auto');
+    attrs = set(attrs, 'fullCalcOnLoad', '1');
+    attrs = set(attrs, 'forceFullCalc', '1');
+    return xml.replace(tag, '<calcPr' + attrs + '/>');
+  }
+  return xml.replace('</workbook>', '<calcPr calcMode="auto" fullCalcOnLoad="1" forceFullCalc="1"/></workbook>');
+}
+
+function normalizeWorkbookGender(value: string): string {
+  const normalized = value.trim().toLocaleLowerCase('id-ID');
+  if (['l', 'laki', 'laki-laki', 'pria', 'pria/laki-laki'].includes(normalized)) return 'Pria/Laki-laki';
+  if (['p', 'perempuan', 'wanita', 'wanita/perempuan'].includes(normalized)) return 'Wanita/Perempuan';
+  return value;
+}
+
+const WORKBOOK_DATE_HEADERS: Record<string, Set<string>> = {
+  'DATA KK': new Set(['Tanggal Input']),
+  'DATA UMAT': new Set(['Tanggal Lahir', 'Tanggal Baptis', 'Tanggal Komuni I', 'Tanggal Krisma']),
+  BAPTIS: new Set(['Tanggal Lahir', 'Tanggal Baptis']),
+  'DITERIMA MASUK': new Set(['Tanggal Masuk']),
+  MUTASI: new Set(['Tanggal Mutasi']),
+  'PINDAH AGAMA': new Set(['Tanggal Pindah Agama']),
+  'KOMUNI PERTAMA': new Set(['Tanggal Komuni I']),
+  'PERKAWINAN GEREJANI': new Set(['Tanggal Perkawinan']),
+  PEMBUBARAN: new Set(['Tanggal Pembubaran']),
+  'PERMINYAKAN SUCI': new Set(['Tanggal Sakramen']),
+  KEMATIAN: new Set(['Tanggal Lahir', 'Tanggal Meninggal']),
+  'SEMINARI BIARA': new Set(['Tanggal Mulai/Status']),
+};
+
+function coupleReligionCategory(primary: Umat, partner: Umat, supplied?: string): string {
+  const allowed = ['Keduanya Katolik', 'Katolik dan Katekumen', 'Katolik dan Kristen Lain', 'Katolik dan Non-Kristen'];
+  if (supplied && allowed.includes(supplied)) return supplied;
+  const a = primary.agama.trim().toLocaleLowerCase('id-ID');
+  const b = partner.agama.trim().toLocaleLowerCase('id-ID');
+  if (a === 'katolik' && b === 'katolik') return 'Keduanya Katolik';
+  if (a === 'katekumen' || b === 'katekumen') return 'Katolik dan Katekumen';
+  if ((a === 'katolik' && b === 'kristen lain') || (b === 'katolik' && a === 'kristen lain')) return 'Katolik dan Kristen Lain';
+  if (a === 'katolik' || b === 'katolik') return 'Katolik dan Non-Kristen';
+  return '';
+}
+
+function validateExportInput(
+  umat: Umat[],
+  kkList: Kk[],
+  peristiwa: Peristiwa[],
+  riwayat: RiwayatPindahAlamat[],
+): void {
+  const umatIds = new Set<string>();
+  const kkIds = new Set<string>();
+  for (const kk of kkList) {
+    if (!kk.id || kkIds.has(kk.id)) throw new Error('ID KK kosong atau duplikat: ' + (kk.id || '(kosong)'));
+    kkIds.add(kk.id);
+  }
   for (const u of umat) {
-    intern(u.id); intern(u.nama); intern(u.jenisKelamin); intern(u.agama); intern(u.status);
-    intern(u.idKK);
-    if (u.KUB) intern(u.KUB); else intern('');
+    if (!u.id || umatIds.has(u.id)) throw new Error('ID Umat kosong atau duplikat: ' + (u.id || '(kosong)'));
+    umatIds.add(u.id);
+    if (u.idKK && !kkIds.has(u.idKK)) throw new Error('Relasi DATA UMAT!ID KK tidak ditemukan: ' + u.id + ' → ' + u.idKK);
+    if (u.tanggalLahir && !parseTanggalIndonesia(u.tanggalLahir)) throw new Error('Tanggal lahir tidak valid untuk ' + u.id + ': ' + u.tanggalLahir);
   }
-  for (const k of kkList) {
-    intern(k.namaKepalaKeluarga); intern(k.alamat);
-    if (k.KUB) intern(k.KUB);
+  const umatRows = petakanBaris(umat, MAKS_BARIS_UMAT);
+  for (const [number, u] of umatRows) {
+    if (u.id !== idUmatUntukBaris(number + 1)) throw new Error('ID Umat ' + u.id + ' tidak sesuai ID baris workbook yang diharapkan (' + idUmatUntukBaris(number + 1) + ').');
   }
+  const kkRows = petakanBaris(kkList, MAKS_BARIS_KK);
+  for (const [number, kk] of kkRows) {
+    if (kk.id !== idKkUntukBaris(number + 1)) throw new Error('ID KK ' + kk.id + ' tidak sesuai ID baris workbook yang diharapkan (' + idKkUntukBaris(number + 1) + ').');
+  }
+  if (umat.length > MAKS_BARIS_UMAT) throw new Error('Kapasitas DATA UMAT terlampaui: ' + umat.length + '/' + MAKS_BARIS_UMAT);
+  if (kkList.length > MAKS_BARIS_KK) throw new Error('Kapasitas DATA KK terlampaui: ' + kkList.length + '/' + MAKS_BARIS_KK);
+
+  const eventIds = new Set<string>();
+  const summaryTypes = new Set(['BAPTIS', 'KOMUNI PERTAMA', 'KRISMA']);
+  const summarySeen = new Set<string>();
+  const allowedTypes = new Set([
+    ...Object.values(EVENT_SHEET_TYPES).flat(),
+    ...SUMMARY_ONLY_EVENT_TYPES,
+  ]);
+  for (const event of peristiwa) {
+    if (!event.id || eventIds.has(event.id)) throw new Error('ID peristiwa kosong atau duplikat: ' + (event.id || '(kosong)'));
+    eventIds.add(event.id);
+    if (!allowedTypes.has(event.jenis)) throw new Error('Jenis peristiwa belum mempunyai pemetaan workbook: ' + event.jenis);
+    if (!umatIds.has(event.idUmat)) throw new Error('Foreign key peristiwa yatim: ' + event.id + ' → ' + event.idUmat);
+    if (event.idUmatPasangan && !umatIds.has(event.idUmatPasangan)) throw new Error('Foreign key pasangan yatim: ' + event.id + ' → ' + event.idUmatPasangan);
+    if (event.tanggal && !parseTanggalIndonesia(event.tanggal)) throw new Error('Tanggal peristiwa tidak valid: ' + event.id + ' → ' + event.tanggal);
+    if (['PERKAWINAN GEREJANI', 'PEMBUBARAN'].includes(event.jenis)) {
+      if (!event.idUmatPasangan) throw new Error('Peristiwa ' + event.jenis + ' ' + event.id + ' wajib memiliki ID Umat pasangan.');
+      if (!umat.find((person) => person.id === event.idUmat)?.idKK) throw new Error('Peristiwa ' + event.jenis + ' ' + event.id + ' tidak memiliki ID KK pada Umat utama.');
+    }
+    if (summaryTypes.has(event.jenis)) {
+      const key = event.jenis + ':' + event.idUmat;
+      if (summarySeen.has(key)) throw new Error('Lebih dari satu peristiwa ' + event.jenis + ' untuk ' + event.idUmat + '; kolom ringkasan DATA UMAT hanya menampung satu catatan.');
+      summarySeen.add(key);
+    }
+  }
+  for (const item of riwayat) {
+    if (!umatIds.has(item.idUmat)) throw new Error('Foreign key riwayat alamat yatim: ' + item.id + ' → ' + item.idUmat);
+    if (!parseTanggalIndonesia(item.tanggal)) throw new Error('Tanggal riwayat alamat tidak valid: ' + item.id);
+  }
+}
+
+function buildAddressEventRecords(
+  peristiwa: Peristiwa[],
+  riwayat: RiwayatPindahAlamat[],
+  umatById: Map<string, Umat>,
+  settings: Settings,
+): Array<{ event: Peristiwa; addressHistory?: RiwayatPindahAlamat }> {
+  const records: Array<{ event: Peristiwa; addressHistory?: RiwayatPindahAlamat }> = [];
+  const matchedHistory = new Set<string>();
+  for (const event of peristiwa) {
+    if (event.jenis !== 'PINDAH ALAMAT') {
+      records.push({ event });
+      continue;
+    }
+    const history = riwayat.find((item) => item.idUmat === event.idUmat && item.tanggal === event.tanggal && !matchedHistory.has(item.id));
+    if (history) matchedHistory.add(history.id);
+    records.push({ event, addressHistory: history });
+  }
+  for (const history of riwayat) {
+    if (matchedHistory.has(history.id)) continue;
+    const person = umatById.get(history.idUmat);
+    if (!person) continue;
+    records.push({
+      event: {
+        id: 'ADDR-' + history.id,
+        jenis: 'PINDAH ALAMAT',
+        idUmat: history.idUmat,
+        nama: person.nama,
+        lingkungan: settings.namaLingkungan,
+        jenisKelamin: person.jenisKelamin,
+        tanggalLahir: person.tanggalLahir,
+        tanggal: history.tanggal,
+        keterangan: 'Riwayat perubahan alamat',
+      },
+      addressHistory: history,
+    });
+  }
+  return records;
+}
+
+function eventCellValue(
+  sheetName: string,
+  header: string,
+  event: Peristiwa,
+  person: Umat,
+  partner: Umat | undefined,
+  addressHistory: RiwayatPindahAlamat | undefined,
+  settings: Settings,
+): unknown {
+  const common: Record<string, unknown> = {
+    'ID Umat': person.id,
+    'Nama': person.nama,
+    'Lingkungan': settings.namaLingkungan,
+    'Jenis Kelamin': normalizeWorkbookGender(person.jenisKelamin),
+    'Tanggal Lahir': person.tanggalLahir,
+    'Keterangan': event.keterangan,
+  };
+  if (sheetName === 'BAPTIS') return ({
+    ...common,
+    'Tanggal Baptis': event.tanggal,
+  } as Record<string, unknown>)[header];
+  if (sheetName === 'DITERIMA MASUK') return ({
+    ...common,
+    'Tanggal Masuk': event.tanggal,
+    'Asal Gereja Kristen': event.asalGerejaKristen,
+    'Tanpa Baptis': event.tanpaBaptis === undefined ? '' : event.tanpaBaptis ? 'Ya' : 'Tidak',
+  } as Record<string, unknown>)[header];
+  if (sheetName === 'MUTASI') {
+    const jenisMutasi = event.jenis === 'MUTASI_KELUAR' ? 'Keluar'
+      : event.jenis === 'MUTASI_MASUK' ? 'Masuk'
+      : event.jenis === 'PINDAH ALAMAT' ? 'Pindah Alamat'
+      : event.jenisMutasi ?? '';
+    const asalTujuan = addressHistory
+      ? addressHistory.alamatLama + ' → ' + addressHistory.alamatBaru
+      : event.asalTujuan ?? '';
+    const note = addressHistory
+      ? [event.keterangan, 'KUB lama: ' + (addressHistory.KUBLama || '—'), 'KUB baru: ' + (addressHistory.KUBBaru || '—')].filter(Boolean).join(' | ')
+      : event.keterangan;
+    return ({
+      ...common,
+      'Jenis Mutasi': jenisMutasi,
+      'Tanggal Mutasi': event.tanggal,
+      'Rute': event.ruteMutasi,
+      'Asal/Tujuan': asalTujuan,
+      'Paroki/Keuskupan': event.parokiKeuskupan,
+      'Keterangan': note,
+    } as Record<string, unknown>)[header];
+  }
+  if (sheetName === 'PINDAH AGAMA') return ({
+    ...common,
+    'Tanggal Pindah Agama': event.tanggal,
+    'Agama Baru': event.agamaBaru,
+  } as Record<string, unknown>)[header];
+  if (sheetName === 'KOMUNI PERTAMA') return ({
+    ...common,
+    'Tanggal Komuni I': event.tanggal,
+    'Paroki/Gereja': event.paroki ?? event.keterangan,
+  } as Record<string, unknown>)[header];
+  if (sheetName === 'PERKAWINAN GEREJANI') {
+    const note = [event.keterangan, 'ID Umat: ' + person.id, 'ID Pasangan: ' + (partner?.id ?? '')].filter(Boolean).join(' | ');
+    return ({
+      'ID KK': person.idKK,
+      'Nama Pasangan': partner?.nama ?? '',
+      'Lingkungan': settings.namaLingkungan,
+      'Tanggal Perkawinan': event.tanggal,
+      'Agama Pasangan': partner ? coupleReligionCategory(person, partner, event.agamaPasangan) : '',
+      'Keterangan': note,
+    } as Record<string, unknown>)[header];
+  }
+  if (sheetName === 'PEMBUBARAN') {
+    const note = [event.keterangan, 'ID Umat: ' + person.id, 'ID Pasangan: ' + (partner?.id ?? '')].filter(Boolean).join(' | ');
+    return ({
+      'ID KK': person.idKK,
+      'Nama Pasangan': partner?.nama ?? '',
+      'Lingkungan': settings.namaLingkungan,
+      'Tanggal Pembubaran': event.tanggal,
+      'Pelaksanaan Lewat': event.pelaksanaanLewat,
+      'Keterangan': note,
+    } as Record<string, unknown>)[header];
+  }
+  if (sheetName === 'PERMINYAKAN SUCI') return ({
+    ...common,
+    'Tanggal Sakramen': event.tanggal,
+  } as Record<string, unknown>)[header];
+  if (sheetName === 'KEMATIAN') return ({
+    ...common,
+    'Tanggal Meninggal': event.tanggal,
+  } as Record<string, unknown>)[header];
+  if (sheetName === 'SEMINARI BIARA') return ({
+    ...common,
+    'Jalur Seminari/Biara': event.jalurSeminariBiara,
+    'Status': event.statusSeminari,
+    'Tanggal Mulai/Status': event.tanggalMulaiStatus ?? event.tanggal,
+  } as Record<string, unknown>)[header];
+  return undefined;
+}
+
+export interface ExportSummary {
+  umat: number;
+  kk: number;
+  sheets: Array<{ name: string; records: number }>;
+  warnings: string[];
+}
+
+export function summarizeExport(
+  umat: Umat[],
+  kkList: Kk[],
+  peristiwa: Peristiwa[],
+  riwayat: RiwayatPindahAlamat[] = [],
+): ExportSummary {
+  const counts: Record<string, number> = {};
+  for (const [sheet, types] of Object.entries(EVENT_SHEET_TYPES)) {
+    counts[sheet] = peristiwa.filter((event) => types.includes(event.jenis)).length;
+  }
+  counts.MUTASI = (counts.MUTASI ?? 0) + riwayat.filter((item) =>
+    !peristiwa.some((event) => event.jenis === 'PINDAH ALAMAT' && event.idUmat === item.idUmat && event.tanggal === item.tanggal)
+  ).length;
+  const warnings: string[] = [];
+  const unmappedUmat = ['tempatLahir', 'statusPerkawinan', 'tanggalPerkawinan', 'statusHubunganKeluarga', 'kewarganegaraan', 'namaAyah', 'namaIbu'];
+  const populatedUmat = unmappedUmat.filter((field) => umat.some((person) => Boolean((person as unknown as Record<string, unknown>)[field])));
+  if (populatedUmat.length) warnings.push('DATA UMAT tidak memiliki kolom untuk: ' + populatedUmat.join(', ') + '.');
+  const unmappedKk = ['rtRw', 'kodePos', 'kecamatan', 'kabupatenKota', 'provinsi', 'tanggalDikeluarkan'];
+  const populatedKk = unmappedKk.filter((field) => kkList.some((household) => Boolean((household as unknown as Record<string, unknown>)[field])));
+  if (populatedKk.length) warnings.push('DATA KK tidak memiliki kolom untuk: ' + populatedKk.join(', ') + '.');
+  if (peristiwa.some((event) => event.jenis === 'MUTASI' && !event.jenisMutasi)) warnings.push('Sebagian peristiwa MUTASI belum memiliki arah Masuk/Keluar; tetap diekspor tanpa ikut dihitung sebagai mutasi masuk/keluar.');
+  if (peristiwa.some((event) => event.jenis === 'PINDAH AGAMA' && !event.agamaBaru)) warnings.push('Agama Baru belum terisi pada sebagian peristiwa PINDAH AGAMA.');
+  if (peristiwa.some((event) => event.jenis === 'DITERIMA MASUK' && (!event.asalGerejaKristen || event.tanpaBaptis === undefined))) warnings.push('Asal Gereja Kristen/Tanpa Baptis belum lengkap pada sebagian peristiwa DITERIMA MASUK.');
+  return {
+    umat: umat.length,
+    kk: kkList.length,
+    sheets: [
+      { name: 'DATA UMAT', records: umat.length },
+      { name: 'DATA KK', records: kkList.length },
+      ...Object.entries(counts).map(([name, records]) => ({ name, records })),
+      { name: 'KRISMA → DATA UMAT!Q:R', records: peristiwa.filter((event) => event.jenis === 'KRISMA').length },
+    ],
+    warnings,
+  };
+}
+
+export async function patchTemplate(
+  templateBuffer: ArrayBuffer,
+  umatInput: Umat[],
+  kkList: Kk[],
+  settings: Settings,
+  peristiwa: Peristiwa[] = [],
+  riwayat: RiwayatPindahAlamat[] = [],
+): Promise<Uint8Array> {
+  const umat = terapkanStatus(umatInput, peristiwa, settings.tanggalAcuan || '31/12/' + settings.tahunStatistik);
+  validateExportInput(umat, kkList, peristiwa, riwayat);
+
+  const zip = await JSZip.loadAsync(templateBuffer);
+  const workbookXml = await zip.file('xl/workbook.xml')!.async('text');
+  const workbookRels = await zip.file('xl/_rels/workbook.xml.rels')!.async('text');
+  const relMap: Record<string, string> = {};
+  for (const match of workbookRels.matchAll(/<Relationship Id="([^"]+)"[^>]*Target="([^"]+)"/g)) relMap[match[1]] = match[2];
+  const fileByName: Record<string, string> = {};
+  for (const match of workbookXml.matchAll(/<sheet [^>]*name="([^"]+)"[^>]*r:id="([^"]+)"[^>]*\/?>/g)) {
+    const target = relMap[match[2]];
+    if (target) fileByName[match[1]] = target.startsWith('xl/') ? target : 'xl/' + target;
+  }
+  const actualSheetNames = [...workbookXml.matchAll(/<sheet\b[^>]*name="([^"]+)"/g)].map((match) => xmlUnescape(match[1]));
+  if (actualSheetNames.length !== WORKBOOK_SHEET_NAMES.length || actualSheetNames.some((name, index) => name !== WORKBOOK_SHEET_NAMES[index])) {
+    throw new Error('Struktur workbook bukan template APPMI 17-sheet yang sudah diaudit.');
+  }
+
+  const tableInfos = new Map<string, WorkbookTableInfo>();
+  for (const [sheetName, expected] of Object.entries(WORKBOOK_TABLE_HEADERS)) {
+    const part = fileByName[sheetName];
+    if (!part) throw new Error('Worksheet wajib tidak ditemukan: ' + sheetName);
+    const info = await tableInfoForSheet(zip, part);
+    if (!info) throw new Error('Excel Table tidak ditemukan pada sheet ' + sheetName);
+    assertTableSchema(sheetName, info);
+    tableInfos.set(sheetName, info);
+  }
+
+  let sharedStringsXml = await zip.file('xl/sharedStrings.xml')!.async('text');
+  const sharedValues = parseSharedStrings(sharedStringsXml);
+  const sharedIndex = new Map<string, number>();
+  sharedValues.forEach((value, index) => { if (!sharedIndex.has(value)) sharedIndex.set(value, index); });
+  let nextSharedIndex = sharedValues.length;
+  const sharedAdditions: string[] = [];
+  const intern = (value: string): number => {
+    const found = sharedIndex.get(value);
+    if (found !== undefined) return found;
+    const index = nextSharedIndex++;
+    sharedIndex.set(value, index);
+    const preserve = /^\s|\s$/.test(value) ? ' xml:space="preserve"' : '';
+    sharedAdditions.push('<si><t' + preserve + '>' + xmlEscape(value) + '</t></si>');
+    return index;
+  };
+
+  const kkById = new Map(kkList.map((item) => [item.id, item]));
+  const umatById = new Map(umat.map((item) => [item.id, item]));
+  const eventRecords = buildAddressEventRecords(peristiwa, riwayat, umatById, settings);
+  const sacramentByUmat = new Map<string, Map<string, Peristiwa>>();
+  for (const event of peristiwa) {
+    if (!['BAPTIS', 'KOMUNI PERTAMA', 'KRISMA'].includes(event.jenis)) continue;
+    const byType = sacramentByUmat.get(event.idUmat) ?? new Map<string, Peristiwa>();
+    byType.set(event.jenis, event);
+    sacramentByUmat.set(event.idUmat, byType);
+  }
+
+  const umatTable = tableInfos.get('DATA UMAT')!;
+  const kkTable = tableInfos.get('DATA KK')!;
   const umatFile = fileByName['DATA UMAT'];
   const kkFile = fileByName['DATA KK'];
-  const rekapFile = fileByName['REKAP LINGKUNGAN'];
-  let umatXml = umatFile ? await zip.file(umatFile)!.async('text') : '';
-  let kkXml = kkFile ? await zip.file(kkFile)!.async('text') : '';
-  const rekapXml0 = rekapFile ? await zip.file(rekapFile)!.async('text') : '';
-  const st: TemplateStyles = { ...DEFAULT_STYLES };
-  const grab = (x: string, r: string, key: keyof TemplateStyles): void => {
-    const v = readStyleAt(x, r);
-    if (v !== null) st[key] = v;
-  };
-  grab(umatXml, 'Z1', 'umatHeader'); grab(umatXml, 'C2', 'umatText');
-  grab(umatXml, 'D2', 'umatTextCenter'); grab(umatXml, 'E2', 'umatDate');
-  grab(umatXml, 'K2', 'umatStatus'); grab(kkXml, 'B2', 'kkText');
-  grab(rekapXml0, 'A5', 'rekapNama'); grab(rekapXml0, 'B5', 'rekapAngka');
-  void rekapFile;
-  void rekapXml0;
-  let rekapXml = rekapXml0;
-  if (umatFile) {
-    umatXml = writeCellIntoSheetXml(umatXml, buildSharedCell('AA1', st.umatHeader, idxKUB), 'AA1');
-    const barisUmat = petakanBaris(umat, MAKS_BARIS_UMAT);
-    const tanggalAcuan = settings.tanggalAcuan || `31/12/${settings.tahunStatistik}`;
-    for (const [nomor, u] of barisUmat) {
-      const row = 1 + nomor;
-      const put = (col: string, s: number, idx: number): void => {
-        umatXml = writeCellIntoSheetXml(umatXml, buildSharedCell(col + row, s, idx), col + row);
-      };
-      // A: tulis ID sesuai rumus baris ("UMxxxxx"). Bila sel template adalah
-      // rumus (baris >=3), JANGAN timpa — perbarui cache-nya saja.
-      const idText = idUmatUntukBaris(row);
-      const rxA = getRowXml(umatXml, row);
-      const cellA = rxA ? extractCells(rxA).find((x) => x.ref === 'A' + row) : undefined;
-      if (cellA && cellA.hasFormula) umatXml = setFormulaCacheValue(umatXml, 'A' + row, idText);
-      else umatXml = writeCellIntoSheetXml(umatXml,
-        buildSharedCell('A' + row, st.umatTextCenter, intern(idText)), 'A' + row);
-      put('B', st.umatText, intern(u.idKK));
-      put('C', st.umatText, intern(u.nama));
-      put('D', st.umatTextCenter, intern(u.jenisKelamin));
-      if (u.tanggalLahir) {
-        const d = parseTanggalIndonesia(u.tanggalLahir);
-        if (d) umatXml = writeCellIntoSheetXml(umatXml,
-          buildNumberCell('E' + row, st.umatDate, String(dateToExcelSerial(d))), 'E' + row);
-        const umur = hitungUmur(u.tanggalLahir, tanggalAcuan);
-        if (umur !== null) umatXml = setFormulaCacheValue(umatXml, 'F' + row, String(umur));
-        else umatXml = setFormulaCacheValue(umatXml, 'F' + row, '');
-      } else {
-        umatXml = setFormulaCacheValue(umatXml, 'F' + row, '');
+  const umatStart = umatTable.startRow + umatTable.headerRowCount;
+  const kkStart = kkTable.startRow + kkTable.headerRowCount;
+  let umatXml = await zip.file(umatFile)!.async('text');
+  let kkXml = await zip.file(kkFile)!.async('text');
+  umatXml = clearRowsPreservingFormulas(umatXml, umatStart, umatTable.endRow - umatTable.totalsRowCount);
+  kkXml = clearRowsPreservingFormulas(kkXml, kkStart, kkTable.endRow - kkTable.totalsRowCount);
+
+  const umatRows = petakanBaris(umat, MAKS_BARIS_UMAT);
+  for (const [number, person] of umatRows) {
+    const row = umatStart + number - 1;
+    const household = kkById.get(person.idKK);
+    const summary = sacramentByUmat.get(person.id) ?? new Map<string, Peristiwa>();
+    const values: Record<string, unknown> = {
+      'ID Umat': idUmatUntukBaris(row),
+      'ID KK': person.idKK,
+      'Nama Lengkap': person.nama,
+      'Jenis Kelamin': normalizeWorkbookGender(person.jenisKelamin),
+      'Tanggal Lahir': person.tanggalLahir,
+      'Agama': person.agama,
+      'Lingkungan': settings.namaLingkungan,
+      'Basis/Stasi': person.basisStasi ?? household?.basisStasi ?? '',
+      'Daerah/Desa': person.daerahDesa ?? person.alamat,
+      'Status Umat': person.status,
+      'Tanggal Baptis': summary.get('BAPTIS')?.tanggal ?? person.tanggalBaptis ?? '',
+      'Paroki/Gereja Baptis': summary.get('BAPTIS')?.paroki ?? summary.get('BAPTIS')?.keterangan ?? person.parokiBaptis ?? '',
+      'No Buku Baptis': summary.get('BAPTIS')?.nomorRegister ?? person.noBukuBaptis ?? '',
+      'Tanggal Komuni I': summary.get('KOMUNI PERTAMA')?.tanggal ?? person.tanggalKomuniI ?? '',
+      'Paroki/Gereja Komuni I': summary.get('KOMUNI PERTAMA')?.paroki ?? summary.get('KOMUNI PERTAMA')?.keterangan ?? person.parokiKomuniI ?? '',
+      'Tanggal Krisma': summary.get('KRISMA')?.tanggal ?? person.tanggalKrisma ?? '',
+      'Paroki/Gereja Krisma': summary.get('KRISMA')?.paroki ?? summary.get('KRISMA')?.keterangan ?? person.parokiKrisma ?? '',
+      'Pendidikan Terakhir': person.pendidikan ?? '',
+      'Profesi': person.pekerjaan ?? '',
+      'Golongan Darah': person.golonganDarah ?? '',
+      'NIK (opsional)': person.nik ?? '',
+      'No KK (opsional)': household?.nomorKK ?? '',
+      'Telp/HP': person.telp ?? '',
+      'Email': person.email ?? '',
+      'Keterangan': person.keterangan ?? '',
+    };
+    for (let index = 0; index < umatTable.columns.length; index++) {
+      const header = umatTable.columns[index];
+      const col = indexToColumnLetter(umatTable.startColumn + index);
+      const ref = col + row;
+      const rowXml = getRowXml(umatXml, row) ?? '';
+      const cell = extractCells(rowXml).find((item) => item.ref === ref);
+      if (cell?.hasFormula) {
+        if (header === 'ID Umat') umatXml = setFormulaCacheValue(umatXml, ref, String(values[header] ?? ''));
+        if (header === 'Umur 31/12/2026') {
+          const age = hitungUmur(person.tanggalLahir, settings.tanggalAcuan || '31/12/' + settings.tahunStatistik);
+          umatXml = setFormulaCacheValue(umatXml, ref, age === null ? '' : String(age));
+        }
+        continue;
       }
-      put('G', st.umatTextCenter, intern(u.agama));
-      umatXml = writeCellIntoSheetXml(umatXml, buildSharedCell('H' + row, st.umatTextCenter, idxLing), 'H' + row);
-      put('K', st.umatStatus, intern(u.status));
-      umatXml = writeCellIntoSheetXml(umatXml, buildSharedCell('AA' + row, st.umatHeader, intern(u.KUB || '')), 'AA' + row);
+      const raw = values[header];
+      const style = cell?.s ?? styleForCell(umatXml, col + umatStart);
+      umatXml = writeTypedCell(umatXml, ref, style, raw, intern, WORKBOOK_DATE_HEADERS['DATA UMAT'].has(header));
     }
-    const present = (umatXml.match(/<row [^>]*r="/g) || []).length;
-    const barisTertinggi = barisUmat.size > 0 ? Math.max(...barisUmat.keys()) : 1;
-    const lastClear = Math.min(Math.max(present, 1 + barisTertinggi), MAKS_BARIS_UMAT + 1);
-    for (let row = 2; row <= lastClear; row++) {
-      if (barisUmat.has(row - 1)) continue;
-      const rx = getRowXml(umatXml, row);
-      if (!rx || !rx.includes('<c ')) continue;
-      umatXml = clearRowKeepFormulas(umatXml, row);
-    }
-    umatXml = expandSheetToColumn(umatXml, 'AA');
-    zip.file(umatFile, umatXml);
-    if (zip.file('xl/tables/table2.xml')) {
-      let tx = await zip.file('xl/tables/table2.xml')!.async('text');
-      tx = tx.replace(/ref="[^"]*"/, 'ref="A1:AA2001"');
-      tx = tx.replace(/(<tableColumns count=")(\d+)(")/, (_a, a, c, b) => a + (parseInt(c, 10) + 1) + b);
-      if (!tx.includes('name="KUB"')) tx = tx.replace(/<\/tableColumns>/, '<tableColumn id="27" name="KUB"/></tableColumns>');
-      zip.file('xl/tables/table2.xml', tx);
-    }
+    const kubCol = indexToColumnLetter(umatTable.startColumn + umatTable.columns.length);
+    const kubRef = kubCol + row;
+    const kubStyle = styleForCell(umatXml, kubCol + umatStart) || styleForCell(umatXml, 'Z' + umatStart);
+    umatXml = writeTypedCell(umatXml, kubRef, kubStyle, person.KUB || '', intern);
   }
-  if (kkFile) {
-    kkXml = writeCellIntoSheetXml(kkXml, buildSharedCell('L1', st.umatHeader, idxKUB), 'L1');
-    const barisKk = petakanBaris(kkList, MAKS_BARIS_KK);
-    for (const [nomor, k] of barisKk) {
-      const row = 1 + nomor;
-      // A = sel rumus template (JANGAN ditimpa): perbarui cache "KKxxxx" saja.
-      kkXml = setFormulaCacheValue(kkXml, 'A' + row, idKkUntukBaris(row));
-      kkXml = writeCellIntoSheetXml(kkXml, buildSharedCell('B' + row, st.kkText, intern(k.namaKepalaKeluarga)), 'B' + row);
-      kkXml = writeCellIntoSheetXml(kkXml, buildSharedCell('C' + row, st.kkText, intern(k.alamat)), 'C' + row);
-      kkXml = writeCellIntoSheetXml(kkXml, buildSharedCell('E' + row, st.kkText, idxLing), 'E' + row);
-      kkXml = writeCellIntoSheetXml(kkXml, buildSharedCell('L' + row, st.umatHeader, intern(k.KUB || '')), 'L' + row);
+
+  const kkRows = petakanBaris(kkList, MAKS_BARIS_KK);
+  for (const [number, household] of kkRows) {
+    const row = kkStart + number - 1;
+    const values: Record<string, unknown> = {
+      'ID KK': idKkUntukBaris(row),
+      'Nama KK': household.namaKepalaKeluarga,
+      'Alamat': household.alamat,
+      'Kelurahan': household.desaKelurahan ?? '',
+      'Lingkungan': settings.namaLingkungan,
+      'Basis/Stasi': household.basisStasi ?? '',
+      'Telp/HP': household.telp ?? '',
+      'Email': household.email ?? '',
+      'Status Perkawinan': household.statusPerkawinan ?? '',
+      'Tanggal Input': household.tanggalInput ?? '',
+      'Keterangan': household.keterangan ?? '',
+    };
+    for (let index = 0; index < kkTable.columns.length; index++) {
+      const header = kkTable.columns[index];
+      const col = indexToColumnLetter(kkTable.startColumn + index);
+      const ref = col + row;
+      const rowXml = getRowXml(kkXml, row) ?? '';
+      const cell = extractCells(rowXml).find((item) => item.ref === ref);
+      if (cell?.hasFormula) {
+        if (header === 'ID KK') kkXml = setFormulaCacheValue(kkXml, ref, String(values[header] ?? ''));
+        continue;
+      }
+      const style = cell?.s ?? styleForCell(kkXml, col + kkStart);
+      kkXml = writeTypedCell(kkXml, ref, style, values[header], intern, WORKBOOK_DATE_HEADERS['DATA KK'].has(header));
     }
-    const present = (kkXml.match(/<row [^>]*r="/g) || []).length;
-    const barisTertinggi = barisKk.size > 0 ? Math.max(...barisKk.keys()) : 1;
-    const lastClear = Math.min(Math.max(present, 1 + barisTertinggi), MAKS_BARIS_KK + 1);
-    for (let row = 2; row <= lastClear; row++) {
-      if (barisKk.has(row - 1)) continue;
-      const rx = getRowXml(kkXml, row);
-      if (!rx || !rx.includes('<c ')) continue;
-      kkXml = clearRowKeepFormulas(kkXml, row);
-    }
-    kkXml = expandSheetToColumn(kkXml, 'L');
-    zip.file(kkFile, kkXml);
-    if (zip.file('xl/tables/table1.xml')) {
-      let tx = await zip.file('xl/tables/table1.xml')!.async('text');
-      tx = tx.replace(/ref="[^"]*"/, 'ref="A1:L501"');
-      tx = tx.replace(/(<tableColumns count=")(\d+)(")/, (_a, a, c, b) => a + (parseInt(c, 10) + 1) + b);
-      if (!tx.includes('name="KUB"')) tx = tx.replace(/<\/tableColumns>/, '<tableColumn id="12" name="KUB"/></tableColumns>');
-      zip.file('xl/tables/table1.xml', tx);
-    }
+    const kubCol = indexToColumnLetter(kkTable.startColumn + kkTable.columns.length);
+    const kubRef = kubCol + row;
+    const kubStyle = styleForCell(kkXml, kubCol + kkStart) || styleForCell(kkXml, 'K' + kkStart);
+    kkXml = writeTypedCell(kkXml, kubRef, kubStyle, household.KUB || '', intern);
   }
-  if (rekapFile) {
-    rekapXml = writeCellIntoSheetXml(rekapXml, buildSharedCell('A5', st.rekapNama, idxLing), 'A5');
-    const newC5 = `<c r="C5" s="${st.rekapAngka}" t="str"><f>${xmlEscape(RUMUS_JIWA_AKTIF)}</f><v></v></c>`;
-    rekapXml = writeCellIntoSheetXml(rekapXml, newC5, 'C5', { allowFormulaOverwrite: true });
-    zip.file(rekapFile, rekapXml);
-    // Cache pratinjau dari mesin: KK = jumlah KK tertulis, Jiwa = Status Aktif.
-    const jiwaAktif = umat.filter((u) => isStatusAktif(u.status)).length;
-    let rx2 = await zip.file(rekapFile)!.async('text');
-    rx2 = setFormulaCacheValue(rx2, 'B5', String(Math.min(kkList.length, 500)));
-    rx2 = setFormulaCacheValue(rx2, 'C5', String(jiwaAktif));
-    zip.file(rekapFile, rx2);
-  }
-  // Populate event sheets from their actual row-1 headers. Formula cells are never overwritten.
-  const eventSheetTypes: Record<string, string[]> = {
-    'BAPTIS': ['BAPTIS'],
-    'DITERIMA MASUK': ['DITERIMA MASUK'],
-    'MUTASI': ['MUTASI', 'MUTASI_KELUAR', 'MUTASI_MASUK', 'Mutasi'],
-    'PINDAH AGAMA': ['PINDAH AGAMA'],
-    'KOMUNI PERTAMA': ['KOMUNI PERTAMA'],
-    'PERKAWINAN GEREJANI': ['PERKAWINAN GEREJANI'],
-    'PEMBUBARAN': ['PEMBUBARAN'],
-    'PERMINYAKAN SUCI': ['PERMINYAKAN SUCI'],
-    'KEMATIAN': ['KEMATIAN'],
-    'SEMINARI BIARA': ['SEMINARI BIARA'],
-  };
-  const supportedEventTypes = new Set(Object.values(eventSheetTypes).flat());
-  const unsupportedEventTypes = [...new Set(peristiwa.map((event) => event.jenis)
-    .filter((eventType) => !supportedEventTypes.has(eventType)))];
-  if (unsupportedEventTypes.length) {
-    throw new Error('Ekspor dibatalkan: template 17-sheet belum memiliki sheet untuk jenis peristiwa: ' +
-      unsupportedEventTypes.join(', ') + '. Tidak ada data yang ditulis.');
-  }
-  const normalizeHeader = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleUpperCase('id-ID').replace(/[^A-Z0-9]+/g, ' ').trim();
-  const aliases: Record<string, keyof Peristiwa | 'idUmatPasangan' | 'namaPasangan' | 'kub'> = {
-    'ID': 'id', 'ID PERISTIWA': 'id', 'ID UMAT': 'idUmat', 'ID PASANGAN': 'idUmatPasangan',
-    'ID UMAT PASANGAN': 'idUmatPasangan', 'NAMA': 'nama', 'NAMA UMAT': 'nama', 'NAMA LENGKAP': 'nama', 'NAMA BAPTIS': 'nama', 'NAMA YANG DIBAPTIS': 'nama',
-    'NAMA PASANGAN': 'namaPasangan', 'JENIS KELAMIN': 'jenisKelamin',
-    'TANGGAL LAHIR': 'tanggalLahir', 'TANGGAL': 'tanggal', 'TANGGAL PERISTIWA': 'tanggal',
-    'TANGGAL BAPTIS': 'tanggal', 'TGL BAPTIS': 'tanggal', 'TANGGAL KOMUNI': 'tanggal', 'TANGGAL KOMUNI PERTAMA': 'tanggal',
-    'TANGGAL KRISMA': 'tanggal', 'TANGGAL PERKAWINAN': 'tanggal', 'TANGGAL KEMATIAN': 'tanggal',
-    'TANGGAL DITERIMA': 'tanggal', 'TANGGAL MUTASI': 'tanggal',
-    'LINGKUNGAN': 'lingkungan', 'KUB': 'kub', 'KETERANGAN': 'keterangan',
-    'TEMPAT BAPTIS': 'keterangan', 'PAROKI BAPTIS': 'keterangan', 'GEREJA BAPTIS': 'keterangan', 'TEMPAT KOMUNI': 'keterangan', 'TEMPAT KRISMA': 'keterangan',
-    'TEMPAT PERKAWINAN': 'keterangan', 'TEMPAT KEMATIAN': 'keterangan', 'NAMA GEREJA': 'keterangan',
-    'NAMA PAROKI': 'keterangan', 'NAMA PASTOR': 'keterangan', 'PEMBERI SAKRAMEN': 'keterangan',
-    'LOKASI': 'keterangan', 'TEMPAT': 'keterangan', 'JENIS PERISTIWA': 'jenis'
-  };
-  for (const [sheetName, allowedTypes] of Object.entries(eventSheetTypes)) {
+
+  const umatHeaderCol = indexToColumnLetter(umatTable.startColumn + umatTable.columns.length);
+  const kkHeaderCol = indexToColumnLetter(kkTable.startColumn + kkTable.columns.length);
+  umatXml = writeTypedCell(umatXml, umatHeaderCol + umatTable.startRow, styleForCell(umatXml, 'Z1'), 'KUB', intern);
+  kkXml = writeTypedCell(kkXml, kkHeaderCol + kkTable.startRow, styleForCell(kkXml, 'K1'), 'KUB', intern);
+  umatXml = expandSheetToColumn(umatXml, 'AA');
+  kkXml = expandSheetToColumn(kkXml, 'L');
+  zip.file(umatFile, umatXml);
+  zip.file(kkFile, kkXml);
+
+  const umatTableXml = await zip.file(umatTable.part)!.async('text');
+  const kkTableXml = await zip.file(kkTable.part)!.async('text');
+  zip.file(umatTable.part, addTableColumn(updateTableReference(umatTableXml, umatTable.ref, 'A1:AA2001'), 27, 'KUB'));
+  zip.file(kkTable.part, addTableColumn(updateTableReference(kkTableXml, kkTable.ref, 'A1:L501'), 12, 'KUB'));
+
+  // KRISMA has a canonical summary slot in DATA UMAT Q:R, but no standalone sheet.
+  // All event worksheets are cleared before writing so the sample template values cannot leak.
+  for (const sheetName of Object.keys(EVENT_SHEET_TYPES)) {
     const part = fileByName[sheetName];
-    if (!part || !peristiwa.length) continue;
-    const records = peristiwa.filter((event) => allowedTypes.includes(event.jenis));
-    if (!records.length) continue;
+    const info = tableInfos.get(sheetName);
+    if (!part || !info) continue;
     let xml = await zip.file(part)!.async('text');
-    let headerRowNumber = 0;
-    let columns: Array<{ col: string; field: keyof Peristiwa | 'idUmatPasangan' | 'namaPasangan' | 'kub' }> = [];
-    // Form workbook memakai judul/merged cells di atas header tabel pada sejumlah sheet.
-    // Cari baris header aktual, bukan mengasumsikan semua sheet memakai row 1.
-    for (let candidate = 1; candidate <= 20; candidate++) {
-      const candidateXml = getRowXml(xml, candidate);
-      if (!candidateXml) continue;
-      const mapped = extractCells(candidateXml).map((cell) => {
-        const label = cell.t === 's' && cell.value !== undefined ? sharedStringValues[Number(cell.value)] : cell.value ?? '';
-        return { col: cell.ref.match(/^([A-Z]+)/)?.[1] ?? '', field: aliases[normalizeHeader(label)] };
-      }).filter((entry): entry is { col: string; field: keyof Peristiwa | 'idUmatPasangan' | 'namaPasangan' | 'kub' } => Boolean(entry.col && entry.field));
-      if (mapped.length >= 2) { headerRowNumber = candidate; columns = mapped; break; }
-    }
-    if (!headerRowNumber) {
-      // Diagnostic is intentionally explicit: never guess column positions when the
-      // template's actual labels cannot be resolved.
-      const diagnosticRows = Array.from({ length: 20 }, (_, index) => {
-        const rowNumber = index + 1;
-        const rowXml = getRowXml(xml, rowNumber);
-        if (!rowXml) return null;
-        return { row: rowNumber, cells: extractCells(rowXml).map((cell) => {
-          const raw = cell.t === 's' && cell.value !== undefined
-            ? sharedStringValues[Number(cell.value)] ?? '[shared-string-index-out-of-range]'
-            : cell.value ?? '';
-          return { ref: cell.ref, type: cell.t ?? 'n', value: raw, normalized: normalizeHeader(raw), mappedField: aliases[normalizeHeader(raw)] ?? null };
-        }).filter((cell) => cell.value !== '') };
-      }).filter((row) => row && row.cells.length > 0);
-      throw new Error('Header bisnis sheet ' + sheetName + ' tidak ditemukan. Header diagnostic: ' + JSON.stringify(diagnosticRows));
-    }
-    const dim = xml.match(/<dimension[^>]*ref="[^:]+:([A-Z]+)(\\d+)"/);
-    const capacity = dim ? Math.max(0, Number(dim[2]) - headerRowNumber) : 0;
-    if (capacity && records.length > capacity) throw new Error('Kapasitas sheet ' + sheetName + ' terlampaui: ' + records.length + '/' + capacity + '.');
-    const rowStyles = new Map<string, number>();
-    for (const col of columns) {
-      const sample = extractCells(getRowXml(xml, 2) || '').find((cell) => cell.ref === col.col + '2');
-      if (sample?.s !== undefined) rowStyles.set(col.col, sample.s);
-    }
+    const firstData = info.startRow + info.headerRowCount;
+    const lastData = info.endRow - info.totalsRowCount;
+    xml = clearRowsPreservingFormulas(xml, firstData, lastData);
+    const records = eventRecords.filter((record) => EVENT_SHEET_TYPES[sheetName].includes(record.event.jenis));
+    const capacity = Math.max(0, lastData - firstData + 1);
+    if (records.length > capacity) throw new Error('Kapasitas sheet ' + sheetName + ' terlampaui: ' + records.length + '/' + capacity);
+    if (records.length) xml = ensureRowsExist(xml, firstData, firstData + records.length - 1);
     for (let index = 0; index < records.length; index++) {
-      const event = records[index];
-      const row = headerRowNumber + index + 1;
-      for (const col of columns) {
-        const cell = extractCells(getRowXml(xml, row) || '').find((item) => item.ref === col.col + row);
+      const record = records[index];
+      const event = record.event;
+      const person = umatById.get(event.idUmat)!;
+      const partner = event.idUmatPasangan ? umatById.get(event.idUmatPasangan) : undefined;
+      const row = firstData + index;
+      for (let columnIndex = 0; columnIndex < info.columns.length; columnIndex++) {
+        const header = info.columns[columnIndex];
+        const col = indexToColumnLetter(info.startColumn + columnIndex);
+        const ref = col + row;
+        const rowXml = getRowXml(xml, row) ?? '';
+        const cell = extractCells(rowXml).find((item) => item.ref === ref);
         if (cell?.hasFormula) continue;
-        const raw = col.field === 'idUmatPasangan' ? (event.idUmatPasangan || '') :
-          col.field === 'namaPasangan' ? (umat.find((person) => person.id === event.idUmatPasangan)?.nama || '') :
-          col.field === 'kub' ? (umat.find((person) => person.id === event.idUmat)?.KUB || '') :
-          (event[col.field as keyof Peristiwa] ?? '');
-        if (raw === null || raw === undefined || raw === '') continue;
-        const style = rowStyles.get(col.col) ?? cell?.s ?? 0;
-        xml = writeCellIntoSheetXml(xml, buildSharedCell(col.col + row, style, intern(String(raw))), col.col + row);
+        const value = eventCellValue(sheetName, header, event, person, partner, record.addressHistory, settings);
+        const style = cell?.s ?? styleForCell(xml, col + firstData);
+        xml = writeTypedCell(xml, ref, style, value, intern, WORKBOOK_DATE_HEADERS[sheetName]?.has(header) ?? false);
       }
     }
     zip.file(part, xml);
   }
-  let newWb = wbXml;
-  if (/<calcPr[^>]*\/>/.test(newWb)) newWb = newWb.replace(/<calcPr[^>]*\/>/, '<calcPr fullCalcOnLoad="1"/>');
-  else if (/<calcPr[^>]*>/.test(newWb)) newWb = newWb.replace(/<calcPr[^>]*>/, '<calcPr fullCalcOnLoad="1">');
-  else newWb = newWb.replace(/<\/workbook>/, '<calcPr fullCalcOnLoad="1"/></workbook>');
-  // Perluas definedName filter WPS: $Z->$AA dan $K->$L (hanya akhir range).
-  newWb = newWb.split("'DATA UMAT'!$A$1:$Z$2001").join("'DATA UMAT'!$A$1:$AA$2001");
-  newWb = newWb.split("'DATA KK'!$A$1:$K$501").join("'DATA KK'!$A$1:$L$501");
-  zip.file('xl/workbook.xml', newWb);
-  if (sharedStringAdditions.length > 0) {
-    const additionsXml = sharedStringAdditions.join('');
-    if (/<\/sst\s*>/.test(ssXml)) ssXml = ssXml.replace(/<\/sst\s*>/, additionsXml + '</sst>');
-    else ssXml += additionsXml;
-    const addedCount = sharedStringAdditions.length;
-    ssXml = ssXml.replace(/count="(\d+)"/, (_a, count) => `count="${parseInt(count, 10) + addedCount}"`);
-    ssXml = ssXml.replace(/uniqueCount="(\d+)"/, (_a, count) => `uniqueCount="${parseInt(count, 10) + addedCount}"`);
+
+  // Extend the dropdowns to cover the full canonical table ranges and correct the
+  // workbook's Status Perkawinan validation (it previously pointed to Agama).
+  const umatValidationPart = fileByName['DATA UMAT'];
+  const kkValidationPart = fileByName['DATA KK'];
+  const mutasiPart = fileByName.MUTASI;
+  let umatValidationXml = await zip.file(umatValidationPart)!.async('text');
+  umatValidationXml = umatValidationXml.replace('sqref="B2"', 'sqref="B2:B2001"').replace('sqref="H2"', 'sqref="H2:H2001"');
+  zip.file(umatValidationPart, umatValidationXml);
+  let kkValidationXml = await zip.file(kkValidationPart)!.async('text');
+  kkValidationXml = kkValidationXml.replace('LIST!$B$2:$B$8', 'LIST!$F$2:$F$5');
+  zip.file(kkValidationPart, kkValidationXml);
+  let mutasiXml = await zip.file(mutasiPart)!.async('text');
+  mutasiXml = mutasiXml.replace('LIST!$D$2:$D$3', 'LIST!$D$2:$D$4');
+  zip.file(mutasiPart, mutasiXml);
+  const listPart = fileByName.LIST;
+  let listXml = await zip.file(listPart)!.async('text');
+  const listStyle = styleForCell(listXml, 'D3');
+  listXml = writeTypedCell(listXml, 'D4', listStyle, 'Pindah Alamat', intern);
+  zip.file(listPart, listXml);
+
+  const rekapPart = fileByName['REKAP LINGKUNGAN'];
+  if (rekapPart) {
+    let rekapXml = await zip.file(rekapPart)!.async('text');
+    rekapXml = writeTypedCell(rekapXml, 'A5', styleForCell(rekapXml, 'A5'), settings.namaLingkungan, intern);
+    const formula = '<c r="C5" s="' + styleForCell(rekapXml, 'C5') + '" t="str"><f>' + xmlEscape(RUMUS_JIWA_AKTIF) + '</f><v></v></c>';
+    rekapXml = writeCellIntoSheetXml(rekapXml, formula, 'C5', { allowFormulaOverwrite: true });
+    const activeCount = umat.filter((person) => isStatusAktif(person.status)).length;
+    rekapXml = setFormulaCacheValue(rekapXml, 'B5', String(Math.min(kkList.length, MAKS_BARIS_KK)));
+    rekapXml = setFormulaCacheValue(rekapXml, 'C5', String(activeCount));
+    zip.file(rekapPart, rekapXml);
   }
-  zip.file('xl/sharedStrings.xml', ssXml);
+
+  let workbookOut = updateCalcProperties(workbookXml);
+  workbookOut = workbookOut.split("'DATA UMAT'!$A$1:$Z$2001").join("'DATA UMAT'!$A$1:$AA$2001");
+  workbookOut = workbookOut.split("'DATA KK'!$A$1:$K$501").join("'DATA KK'!$A$1:$L$501");
+  zip.file('xl/workbook.xml', workbookOut);
+
+  if (sharedAdditions.length) {
+    const additionsXml = sharedAdditions.join('');
+    sharedStringsXml = sharedStringsXml.replace('</sst>', additionsXml + '</sst>');
+  }
+  let sharedReferenceCount = 0;
+  for (const name of Object.keys(zip.files)) {
+    if (!/^xl\/worksheets\/sheet\d+\.xml$/.test(name)) continue;
+    const xml = await zip.file(name)!.async('text');
+    sharedReferenceCount += [...xml.matchAll(/<c\b[^>]*\bt="s"/g)].length;
+  }
+  const uniqueCount = nextSharedIndex;
+  sharedStringsXml = sharedStringsXml.replace(/count="\d+"/, 'count="' + sharedReferenceCount + '"');
+  sharedStringsXml = sharedStringsXml.replace(/uniqueCount="\d+"/, 'uniqueCount="' + uniqueCount + '"');
+  zip.file('xl/sharedStrings.xml', sharedStringsXml);
   return await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
 }
-
-
-
 
