@@ -30,7 +30,18 @@ const s3 = new S3Client({
 const docs = await sql`SELECT id, source_path, source_file_sha, mime_type, file_size_bytes
   FROM dokumen_sumber WHERE source_path LIKE ${prefix + '%'} ORDER BY id`;
 let done = 0, missing = 0, failed = 0, mismatched = 0;
-async function gitBlobSha1(filePath, size) {\n  const hash = createHash('sha1');\n  hash.update(Buffer.from('blob ' + size + '\\0'));\n  await new Promise((resolveHash, rejectHash) => {\n    const stream = createReadStream(filePath);\n    stream.on('data', chunk => hash.update(chunk));\n    stream.on('error', rejectHash);\n    stream.on('end', resolveHash);\n  });\n  return hash.digest('hex');\n}\nasync function sha256File(filePath) {
+async function gitBlobSha1(filePath, size) {
+  const hash = createHash('sha1');
+  hash.update(Buffer.from('blob ' + size + '\0'));
+  await new Promise((resolveHash, rejectHash) => {
+    const stream = createReadStream(filePath);
+    stream.on('data', chunk => hash.update(chunk));
+    stream.on('error', rejectHash);
+    stream.on('end', resolveHash);
+  });
+  return hash.digest('hex');
+}
+async function sha256File(filePath) {
   const hash = createHash('sha256');
   await new Promise((resolveHash, rejectHash) => {
     const stream = createReadStream(filePath);
@@ -90,7 +101,7 @@ async function worker() {
       failed++;
       if (!dryRun) {
         try {
-          await sql`UPDATE storage_objects SET sync_status='FAILED', verified_at=NULL WHERE owner_type='dokumen_sumber' AND owner_id=${doc.id}`;
+          await sql`UPDATE storage_objects SET sync_status='FAILED', verified_at=NULL WHERE owner_type='dokumen_sumber' AND owner_id=${doc.id} AND sync_status <> 'MISMATCH'`;
         } catch (statusError) {
           process.stdout.write(`STATUS_UPDATE_ERROR|${doc.id}|${statusError instanceof Error ? statusError.message : String(statusError)}\\n`);
         }
