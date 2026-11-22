@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buatLampiranDariFile } from '../src/utils/attachment-compression.ts';
 
 describe('attachment compression and source provenance', () => {
