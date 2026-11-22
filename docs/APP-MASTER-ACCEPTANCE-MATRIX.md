@@ -1,7 +1,7 @@
 # APPMI — P0–P6 Acceptance Matrix
 
 **Branch:** `develop/production-readiness`  
-**Latest evidence HEAD:** `4d3be667028019b6eacfed92648834045369e927` (application CI)  
+**Latest source HEAD:** `6ebaa8d76efd54a5619993e27d6597a036a37952` (lockfile remediation); latest full CI evidence: `45002481395` on parent `fb9136e2137278a0dbf748bd6cbe6ff4d51661aa`  
 **Deployment:** explicitly excluded; Vercel deployment quota remains protected.  
 **Protected scope:** do not merge to `main`; do not mutate Neon Production.
 
@@ -28,9 +28,9 @@
 | P4 | Navigation | Route round-trip, malformed URI safety, menu registry | **PASS IN AUTOMATED TESTS** |
 | P4 | Full UI acceptance | All pages/forms/dialogs, offline/online, accessibility and role flows | **OPEN** — browser UAT not performed; current app authorization model remains admin-focused |
 | P5 | Authentication | Revocable server sessions, persistent rate limiting, cookie/CORS controls | **PASS IN AUTOMATED TESTS; LIVE UAT OPEN** |
-| P5 | Dependency security | No high/critical npm audit findings; low/moderate triage | **PARTIAL** — high/critical gate passes; 14 low/moderate advisories remain for triage |
+| P5 | Dependency security | No high/critical npm audit findings; low/moderate triage | **PARTIAL** — remediation reduced 14 advisories (1 low, 13 moderate) to 4 moderate, 0 low/high/critical; remaining 4 moderate require planned major upgrade or accepted risk review |
 | P5 | Privacy | No new raw personal fixtures; hashed IP in auth metadata; private object bucket | **PARTIAL** — private bucket verified; upload/preview access logs not yet exercised |
-| P6 | Full regression | TypeScript/build, ESLint, dependency gate, workbook manifest, Vitest on same SHA | **PASS** — CI run 45000646066, 30 files, 197/197 tests |
+| P6 | Full regression | TypeScript/build, ESLint, dependency gate, workbook manifest, Vitest on same SHA | **PASS ON PRE-REMEDIATION PARENT** — CI run 45002481395, 32 files, 199/199 tests; TypeScript/build, ESLint, high/critical gate, workbook smoke and manifest pass. Must rerun on latest lockfile HEAD |
 | P6 | Full E2E | Browser workflows across auth, data entry, document review, export and recovery | **OPEN** — no browser E2E against an executable Development runtime |
 | P6 | Final sign-off | Independent audit, operational UAT and go/no-go | **BLOCKED** — P0 PITR, P2 storage/preview, P3 visual check, P4 UAT and P5 live security evidence remain open |
 
@@ -47,3 +47,8 @@ A priority closes only when every required evidence item is satisfied. “Implem
 5. Complete latest-Development PITR, Excel/LibreOffice visual smoke test, browser UAT, E2E and low/moderate dependency triage.
 
 No deployment or merge to `main` is part of this acceptance phase. Neon Production remains untouched.
+
+### Latest follow-up
+- Lockfile remediation commit: `6ebaa8d76efd54a5619993e27d6597a036a37952`; remediation workflow `45002481422` succeeded.
+- Full quality run `45002481395` passed on its parent commit, with 32 test files / 199 tests. A new run on the final post-remediation/documentation HEAD is required.
+- Neon snapshot scheduling is unavailable for this project (`backup schedule creation is not enabled for this project`); no daily schedule was configured.
