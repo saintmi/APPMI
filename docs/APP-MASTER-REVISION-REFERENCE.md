@@ -1789,3 +1789,29 @@ CI GitHub Actions run `44995626534` — **success**:
 - P4: import/navigation unit acceptance lulus; UAT seluruh layar dan role belum dilakukan.
 - P5: auth/session/security gates pada CI lulus untuk high/critical; live login/role UAT dan triage low/moderate masih terbuka.
 - P6: CI full regression pada HEAD ini lulus; final acceptance keseluruhan tetap BLOCKED oleh upload/preview dokumen, mismatch sumber, PITR penuh, visual workbook, dan UAT/E2E browser.
+
+## Addendum 1.17.11 — 22 November 2026 — LibreOffice workbook smoke and source mismatch root-cause refinement
+
+### Generated workbook visual / round-trip evidence
+- CI run `45001942865` generated synthetic workbook artifact `appmi-workbook-manifest` (artifact ID `14745864159`) from the current 17-sheet patcher using synthetic-only records: 1 KK, 1 Umat, 1 BAPTIS event. No parish personal data was used in this smoke fixture.
+- LibreOffice 25.2.3.2 opened the generated XLSX and converted it to PDF without repair/error output.
+- The generated workbook contains exactly **17 worksheets**, **13 Excel Tables**, and **8,414 formulas**; DATA UMAT has 27 headers and DATA KK 12 headers. The synthetic Umat and KUB values survived.
+- LibreOffice round-trip save to XLSX was reopened with openpyxl: **17 sheets, 13 tables**, Umat/KUB values preserved, and REKAP LINGKUNGAN formula preserved.
+- PDF pagination is **81 pages**, identical to the official source template's 81 pages. Blank print pages and the dense/overlapping REKAP DETAIL heading layout are also present in the unmodified template; they are inherited template print-layout issues, not introduced by the exporter. This confirms file readability and structural round-trip, not a redesign of the official print layout.
+- Visual smoke therefore closes the basic P3 open/read/round-trip gate for a synthetic workbook. Actual data-volume workbook and Excel desktop cross-check remain useful follow-up evidence.
+
+### Source SHA mismatch root cause
+- The single source mismatch is in KUB 1 / KOMUNI_PERTAMA. Two registry records with different source paths share the same stored Git blob SHA-1 and expected size; that SHA-1 actually resolves to the second-communion scan, while the first-communion path currently resolves to a different Git blob and size.
+- This is a source identity/path association conflict, not a missing file. The matching record is eligible for upload; the mismatched path is excluded. No automatic source_path or source_file_sha rewrite was made because doing so would alter document provenance without human inspection.
+- Inventory remains 449/450 exact path+Git SHA+size matches, 0 missing paths, 1 mismatch. Twenty-one SHA groups contain duplicate registry hashes; duplicates are not automatically treated as errors because identical scan copies may be intentional.
+
+### Additional storage and audit evidence
+- Neon generated short-lived signed PUT and GET URLs for a synthetic object key in the private Development bucket; this proves URL signing is available but **does not** prove an upload or a successful GET of a real object.
+- The private bucket remains empty; `storage_objects` remains 0. No source-document preview/download has been exercised against a real VERIFIED object.
+- Source document access audit table has enabled no-UPDATE/DELETE and no-TRUNCATE triggers; audit rows remain 0 because no real object preview was possible.
+- GitHub `main` was restored to its exact pre-test head `2b4218c55a1dbbd2f0766e8070e987d1b17d8755`; the temporary smoke-test commit is not present on main. All retained source changes remain on `develop/production-readiness`.
+
+### Remaining blockers unchanged
+- Actual source upload still requires the three missing Development-only GitHub Actions secrets. The failed workflow stopped before transfer; 0 objects and 0 VERIFIED rows remain.
+- The one KUB 1 Communion source identity mismatch requires manual evidence review.
+- Browser UAT/live login, real object preview/download, latest-Development PITR, and final P0–P6 sign-off remain open.
