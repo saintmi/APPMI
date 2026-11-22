@@ -509,12 +509,20 @@ function validateExportInput(
 ): void {
   const umatIds = new Set<string>();
   const kkIds = new Set<string>();
+  const kkSuffixes = new Set<number>();
   for (const kk of kkList) {
     if (!kk.id || kkIds.has(kk.id)) throw new Error('ID KK kosong atau duplikat: ' + (kk.id || '(kosong)'));
+    const suffix = nomorBarisDariId(kk.id);
+    if (suffix !== null && kkSuffixes.has(suffix)) throw new Error('Dua ID KK menunjuk nomor baris workbook yang sama: ' + suffix);
+    if (suffix !== null) kkSuffixes.add(suffix);
     kkIds.add(kk.id);
   }
+  const umatSuffixes = new Set<number>();
   for (const u of umat) {
     if (!u.id || umatIds.has(u.id)) throw new Error('ID Umat kosong atau duplikat: ' + (u.id || '(kosong)'));
+    const suffix = nomorBarisDariId(u.id);
+    if (suffix !== null && umatSuffixes.has(suffix)) throw new Error('Dua ID Umat menunjuk nomor baris workbook yang sama: ' + suffix);
+    if (suffix !== null) umatSuffixes.add(suffix);
     umatIds.add(u.id);
     if (u.idKK && !kkIds.has(u.idKK)) throw new Error('Relasi DATA UMAT!ID KK tidak ditemukan: ' + u.id + ' → ' + u.idKK);
     if (u.tanggalLahir && !parseTanggalIndonesia(u.tanggalLahir)) throw new Error('Tanggal lahir tidak valid untuk ' + u.id + ': ' + u.tanggalLahir);
@@ -543,6 +551,7 @@ function validateExportInput(
     if (!allowedTypes.has(event.jenis)) throw new Error('Jenis peristiwa belum mempunyai pemetaan workbook: ' + event.jenis);
     if (!umatIds.has(event.idUmat)) throw new Error('Foreign key peristiwa yatim: ' + event.id + ' → ' + event.idUmat);
     if (event.idUmatPasangan && !umatIds.has(event.idUmatPasangan)) throw new Error('Foreign key pasangan yatim: ' + event.id + ' → ' + event.idUmatPasangan);
+    if (event.idUmatPasangan && event.idUmatPasangan === event.idUmat) throw new Error('Umat tidak dapat menjadi pasangan bagi dirinya sendiri: ' + event.id);
     if (event.tanggal && !parseTanggalIndonesia(event.tanggal)) throw new Error('Tanggal peristiwa tidak valid: ' + event.id + ' → ' + event.tanggal);
     if (['PERKAWINAN GEREJANI', 'PEMBUBARAN'].includes(event.jenis)) {
       if (!event.idUmatPasangan) throw new Error('Peristiwa ' + event.jenis + ' ' + event.id + ' wajib memiliki ID Umat pasangan.');
@@ -554,7 +563,10 @@ function validateExportInput(
       summarySeen.add(key);
     }
   }
+  const historyIds = new Set<string>();
   for (const item of riwayat) {
+    if (!item.id || historyIds.has(item.id)) throw new Error('ID riwayat alamat kosong atau duplikat: ' + (item.id || '(kosong)'));
+    historyIds.add(item.id);
     if (!umatIds.has(item.idUmat)) throw new Error('Foreign key riwayat alamat yatim: ' + item.id + ' → ' + item.idUmat);
     if (!parseTanggalIndonesia(item.tanggal)) throw new Error('Tanggal riwayat alamat tidak valid: ' + item.id);
   }
@@ -726,6 +738,11 @@ export function summarizeExport(
   if (peristiwa.some((event) => event.jenis === 'MUTASI' && !event.jenisMutasi)) warnings.push('Sebagian peristiwa MUTASI belum memiliki arah Masuk/Keluar; tetap diekspor tanpa ikut dihitung sebagai mutasi masuk/keluar.');
   if (peristiwa.some((event) => event.jenis === 'PINDAH AGAMA' && !event.agamaBaru)) warnings.push('Agama Baru belum terisi pada sebagian peristiwa PINDAH AGAMA.');
   if (peristiwa.some((event) => event.jenis === 'DITERIMA MASUK' && (!event.asalGerejaKristen || event.tanpaBaptis === undefined))) warnings.push('Asal Gereja Kristen/Tanpa Baptis belum lengkap pada sebagian peristiwa DITERIMA MASUK.');
+  if (peristiwa.some((event) => event.jenis === 'BAPTIS' && !event.nomorRegister)) warnings.push('Nomor Buku Baptis belum tersedia pada sebagian peristiwa BAPTIS.');
+  if (peristiwa.some((event) => ['BAPTIS', 'KOMUNI PERTAMA', 'KRISMA'].includes(event.jenis) && !event.paroki && !event.keterangan)) warnings.push('Paroki/Gereja penerima sakramen belum tersedia pada sebagian data Baptis, Komuni, atau Krisma.');
+  if (peristiwa.some((event) => event.jenis === 'PEMBUBARAN' && !event.pelaksanaanLewat)) warnings.push('Pelaksanaan Lewat belum diisi pada sebagian peristiwa PEMBUBARAN.');
+  if (peristiwa.some((event) => event.jenis === 'SEMINARI BIARA' && (!event.jalurSeminariBiara || !event.statusSeminari))) warnings.push('Jalur atau status belum lengkap pada sebagian peristiwa SEMINARI BIARA.');
+  if (peristiwa.some((event) => ['MUTASI', 'MUTASI_KELUAR', 'MUTASI_MASUK'].includes(event.jenis) && !event.ruteMutasi)) warnings.push('Rute mutasi belum lengkap pada sebagian peristiwa MUTASI.');
   return {
     umat: umat.length,
     kk: kkList.length,
