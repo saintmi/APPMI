@@ -1,9 +1,4 @@
 {
-  "functions": {
-    "api/source-documents.js": {
-      "includeFiles": "docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB/**/*"
-    }
-  },
   "rewrites": [
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
