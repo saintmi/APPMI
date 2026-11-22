@@ -33,7 +33,7 @@ export async function assertSchemaReady() {
         ('user_sessions', 'expires_at'), ('user_sessions', 'revoked_at'),
         ('auth_login_attempts', 'key_hash'), ('auth_login_attempts', 'attempts'),
         ('auth_login_attempts', 'window_started_at'), ('auth_login_attempts', 'blocked_until'),
-        ('lampiran', 'kategori_dokumen'), ('lampiran', 'status_verifikasi'), ('lampiran', 'confidence_ocr'),
+        ('lampiran', 'kategori_dokumen'), ('lampiran', 'status_verifikasi'), ('lampiran', 'confidence_ocr'), ('lampiran', 'nama_asli'), ('lampiran', 'tipe_asli'), ('lampiran', 'ukuran_asli'), ('lampiran', 'sha256_asli'), ('lampiran', 'profil_kompresi'), ('lampiran', 'dikompresi_pada'),
         ('lampiran', 'sumber_data'), ('lampiran', 'sha256'), ('lampiran', 'catatan_verifikasi'),
         ('lampiran', 'diverifikasi_oleh'), ('lampiran', 'diverifikasi_pada'),
         ('peristiwa', 'id_umat_pasangan'),

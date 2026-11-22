@@ -55,8 +55,8 @@ export default function KkScanEntry({ idKK, onSelesai }: KkScanEntryProps) {
     const ekstensi = f.name.toLowerCase().split('.').pop() ?? '';
     const tipeDiizinkan = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
     const ekstensiDiizinkan = new Set(['pdf', 'jpg', 'jpeg', 'png', 'webp']);
-    if (f.size <= 0 || f.size > 2 * 1024 * 1024) {
-      setPesan('Ukuran file harus lebih dari 0 dan maksimal 2 MB.');
+    if (f.size <= 0 || f.size > 100 * 1024 * 1024 || ((f.type === 'application/pdf' || ekstensi === 'pdf') && f.size > 2 * 1024 * 1024)) {
+      setPesan('Gambar sumber maksimal 100 MB; PDF maksimal 2 MB karena PDF tidak dikompresi otomatis.');
       return;
     }
     if (tipe ? !tipeDiizinkan.has(tipe) : !ekstensiDiizinkan.has(ekstensi)) {

@@ -30,6 +30,12 @@ export interface Lampiran {
   confidenceOcr?: number;
   sumberData?: SumberDataDokumen;
   sha256?: string;
+  namaAsli?: string;
+  tipeAsli?: string;
+  ukuranAsli?: number;
+  sha256Asli?: string;
+  profilKompresi?: string;
+  dikompresiPada?: string;
   catatanVerifikasi?: string;
   diverifikasiOleh?: string;
   diverifikasiPada?: string;

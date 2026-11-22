@@ -11,6 +11,7 @@ import { gotoRute } from '../router.ts';
 import type { Umat } from '../../engine/types.ts';
 import PersonLink from '../components/PersonLink.tsx';
 import Field from '../components/Field.tsx';
+import { buatLampiranDariFile } from '../../utils/attachment-compression.ts';
 
 export default function Umat({ idUmat }: { idUmat?: string } = {}) {
   const st = useAplikasi();
@@ -26,11 +27,16 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
     golonganDarah: '', nik: '', telp: '', email: '', keterangan: '',
   });
   const [pesan, setPesan] = useState('');
+  const [scanBaru, setScanBaru] = useState<File | null>(null);
+  const [scanPreview, setScanPreview] = useState<string | null>(null);
+  const [kategoriScan, setKategoriScan] = useState<'KTP' | 'KK' | 'KARTU_BAPTIS' | 'KOMUNI_PERTAMA' | 'KRISMA' | 'PERKAWINAN' | 'LAINNYA'>('KTP');
+  useEffect(() => () => { if (scanPreview) URL.revokeObjectURL(scanPreview); }, [scanPreview]);
 
   const daftarKUB = st.settings?.daftarKUB ?? [];
   const kkList = st.kk;
 
   const bukaForm = () => {
+    setScanBaru(null); setScanPreview(null); setKategoriScan('KTP');
     setForm({
       show: true, nama: '', jenisKelamin: 'Laki-laki', tanggalLahir: '', agama: 'Katolik',
       alamat: '', KUB: '', idKK: '', basisStasi: '', pendidikan: '', pekerjaan: '',
@@ -47,21 +53,30 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
   const tambahUmat = async () => {
     if (!form.nama.trim()) { setPesan('Nama wajib diisi.'); return; }
     if (!form.KUB) { setPesan('KUB wajib dipilih.'); return; }
-    const u: Umat = {
-      id: '', idKK: form.idKK, nama: form.nama.trim(), jenisKelamin: form.jenisKelamin as 'Laki-laki' | 'Perempuan',
-      tanggalLahir: form.tanggalLahir, agama: form.agama, status: 'Aktif', KUB: form.KUB, alamat: form.alamat, basisStasi: form.basisStasi,
-      pendidikan: form.pendidikan, pekerjaan: form.pekerjaan, golonganDarah: form.golonganDarah,
-      nik: form.nik, telp: form.telp, email: form.email, keterangan: form.keterangan, lampiran: [],
-    };
-    st.tambahUmat(u);
-    await persistensiAktif().simpan(snapshotDari(st));
-    setForm({
-      show: false, nama: '', jenisKelamin: 'Laki-laki', tanggalLahir: '', agama: 'Katolik',
-      alamat: '', KUB: '', idKK: '', basisStasi: '', pendidikan: '', pekerjaan: '',
-      golonganDarah: '', nik: '', telp: '', email: '', keterangan: '',
-    });
-    setPesan(`Umat ${form.nama} ditambahkan.`);
-    setTimeout(() => setPesan(''), 1500);
+    try {
+      const lampiran = scanBaru ? await buatLampiranDariFile(scanBaru, {
+        kategoriDokumen: kategoriScan, sumberData: 'UNGGAH',
+        catatanVerifikasi: 'Dokumen umat baru menunggu pemeriksaan petugas.',
+      }) : null;
+      const u: Umat = {
+        id: '', idKK: form.idKK, nama: form.nama.trim(), jenisKelamin: form.jenisKelamin as 'Laki-laki' | 'Perempuan',
+        tanggalLahir: form.tanggalLahir, agama: form.agama, status: 'Aktif', KUB: form.KUB, alamat: form.alamat, basisStasi: form.basisStasi,
+        pendidikan: form.pendidikan, pekerjaan: form.pekerjaan, golonganDarah: form.golonganDarah,
+        nik: form.nik, telp: form.telp, email: form.email, keterangan: form.keterangan, lampiran: lampiran ? [lampiran] : [],
+      };
+      st.tambahUmat(u);
+      await persistensiAktif().simpan(snapshotDari(useAplikasi.getState()));
+      setForm({
+        show: false, nama: '', jenisKelamin: 'Laki-laki', tanggalLahir: '', agama: 'Katolik',
+        alamat: '', KUB: '', idKK: '', basisStasi: '', pendidikan: '', pekerjaan: '',
+        golonganDarah: '', nik: '', telp: '', email: '', keterangan: '',
+      });
+      setScanBaru(null); setScanPreview(null);
+      setPesan(lampiran ? 'Umat baru dan scan tersimpan. Dokumen menunggu verifikasi.' : 'Umat ' + form.nama + ' ditambahkan.');
+      setTimeout(() => setPesan(''), 2500);
+    } catch (err) {
+      setPesan('Gagal menyimpan umat/scan: ' + (err instanceof Error ? err.message : String(err)));
+    }
   };
 
   const hapus = (id: string) => {
@@ -160,6 +175,23 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
               </Field>
               <Field label="Keterangan">
                 <input className="field__control" value={form.keterangan} onChange={(e) => setForm({ ...form, keterangan: e.target.value })} />
+              </Field>
+              <Field label="Scan dokumen umat baru (opsional)" className="field--full">
+                <select className="field__control" value={kategoriScan} onChange={e => setKategoriScan(e.target.value as typeof kategoriScan)}>
+                  <option value="KTP">KTP</option><option value="KK">Kartu Keluarga</option>
+                  <option value="KARTU_BAPTIS">Kartu Baptis</option><option value="KOMUNI_PERTAMA">Komuni Pertama</option>
+                  <option value="KRISMA">Krisma</option><option value="PERKAWINAN">Perkawinan</option><option value="LAINNYA">Lainnya</option>
+                </select>
+                <input className="field__control" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"
+                  onChange={e => {
+                    const file=e.target.files?.[0] ?? null;
+                    setScanBaru(file);
+                    setScanPreview(file && file.type.startsWith('image/') ? URL.createObjectURL(file) : null);
+                    setPesan('');
+                  }} />
+                <small className="muted">Gambar sumber hingga 100 MB dikompresi otomatis menjadi lampiran maksimal 2 MB. PDF tidak dikompresi dan dibatasi 2 MB. OCR tidak wajib; hasil tetap menunggu verifikasi petugas.</small>
+                {scanPreview && <img src={scanPreview} alt="Pratinjau scan umat baru" style={{ maxWidth:'100%', maxHeight:220, objectFit:'contain' }} />}
+                {scanBaru && <small className="muted">{scanBaru.name} · {(scanBaru.size/1024/1024).toFixed(2)} MB</small>}
               </Field>
               <Field label="Alamat" className="field--full">
                 <input

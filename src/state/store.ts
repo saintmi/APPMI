@@ -12,6 +12,7 @@ import { buatEntriAudit, seedAuditCounter } from '../engine/audit.ts';
 import { terapkanStatus, terapkanStatusUntuk } from '../engine/status.ts';
 import { IdAllocator, ID_UMAT, ID_KK, ID_PERISTIWA } from '../engine/idAllocator.ts';
 import { STATUS_AKTIF } from '../engine/types.ts';
+import { buatLampiranDariFile } from '../utils/attachment-compression.ts';
 
 export interface Snapshot {
   settings: Settings | null;
@@ -307,17 +308,7 @@ export const useAplikasi = create<AplikasiState>((set, get) => ({
     file: File,
     metadata: { kategoriDokumen?: KategoriDokumen; sumberData?: SumberDataDokumen; confidenceOcr?: number; catatanVerifikasi?: string } = {},
   ): Promise<void> {
-    const batasUkuran = 2 * 1024 * 1024;
-    const ekstensi = file.name.toLowerCase().split('.').pop() ?? '';
-    const tipeDiizinkan = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
-    const ekstensiDiizinkan = new Set(['pdf', 'jpg', 'jpeg', 'png', 'webp']);
-    if (!file.size || file.size > batasUkuran) throw new Error('Ukuran file harus lebih dari 0 dan tidak boleh melebihi 2 MB.');
-    if (file.type ? !tipeDiizinkan.has(file.type) : !ekstensiDiizinkan.has(ekstensi)) {
-      throw new Error('Format lampiran harus PDF, JPG, PNG, atau WebP.');
-    }
-    if (metadata.confidenceOcr != null && (!Number.isFinite(metadata.confidenceOcr) || metadata.confidenceOcr < 0 || metadata.confidenceOcr > 100)) {
-      throw new Error('Confidence OCR harus berada pada rentang 0 sampai 100.');
-    }
+    const lampiran = await buatLampiranDariFile(file, metadata);
     const state = get();
     const pemilikAda = entitas === 'umat'
       ? state.umat.some((item) => item.id === idEntitas)
@@ -326,30 +317,9 @@ export const useAplikasi = create<AplikasiState>((set, get) => ({
     const totalLampiran = [...state.umat, ...state.kk]
       .flatMap((item) => item.lampiran ?? [])
       .reduce((total, item) => total + (Number(item.ukuran) || 0), 0);
-    if (totalLampiran + file.size > 2.5 * 1024 * 1024) {
-      throw new Error('Total lampiran lokal dibatasi 2,5 MB agar snapshot tetap aman dikirim ke server.');
+    if (totalLampiran + lampiran.ukuran > 2.5 * 1024 * 1024) {
+      throw new Error('Total lampiran lokal dibatasi 2,5 MB. Hapus atau pindahkan lampiran lama sebelum menambah scan.');
     }
-
-    const data = await file.arrayBuffer();
-    if (!globalThis.crypto?.subtle) throw new Error('Perangkat tidak mendukung pembuatan hash SHA-256 untuk lampiran.');
-    const digest = await globalThis.crypto.subtle.digest('SHA-256', data);
-    const sha256 = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
-    const lampiran: Lampiran = {
-      id: 'L' + (globalThis.crypto.randomUUID?.() ?? (Date.now() + '-' + Math.random().toString(36).slice(2))),
-      nama: file.name,
-      tipe: file.type || ({ pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[ekstensi] ?? 'application/octet-stream'),
-      ukuran: file.size,
-      sumber: 'lokal',
-      idDrive: undefined,
-      diunggahPada: new Date().toISOString(),
-      data,
-      kategoriDokumen: metadata.kategoriDokumen ?? 'LAINNYA',
-      statusVerifikasi: 'MENUNGGU',
-      confidenceOcr: metadata.confidenceOcr,
-      sumberData: metadata.sumberData ?? 'UNGGAH',
-      sha256,
-      catatanVerifikasi: metadata.catatanVerifikasi,
-    };
     set((st) => {
       const pemilikMasihAda = entitas === 'umat'
         ? st.umat.some((item) => item.id === idEntitas)
@@ -363,7 +333,6 @@ export const useAplikasi = create<AplikasiState>((set, get) => ({
       return tambahEntriKeState(next, entri);
     });
   },
-
   perbaruiLampiran(
     entitas: 'umat' | 'kk',
     idEntitas: string,
