@@ -69,4 +69,35 @@ describe('API OCR review authorization and queue validation', () => {
     expect(res.status).toHaveBeenCalledWith(400);
     expect(state.sql).not.toHaveBeenCalled();
   });
+  it('requires an idempotency key before a review mutation', async () => {
+    const res = response();
+    await handler({ method: 'PATCH', headers: {}, body: { type: 'FIELD', id: 'F-1', action: 'REJECT' } }, res);
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(state.sql).not.toHaveBeenCalled();
+  });
+
+  it('executes review through exactly one atomic database function call', async () => {
+    state.sql.mockResolvedValue([{ result: { item: { id: 'F-1', review_status: 'APPROVED' }, canonicalChanged: true } }]);
+    const res = response();
+    await handler({
+      method: 'PATCH',
+      headers: { 'x-request-id': 'test-request-0001' },
+      body: { type: 'FIELD', id: 'F-1', action: 'APPROVE' },
+    }, res);
+    expect(state.sql).toHaveBeenCalledTimes(1);
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ canonicalChanged: true }));
+  });
+
+  it('maps final-state and idempotency conflicts to HTTP 409', async () => {
+    state.sql.mockRejectedValue(Object.assign(new Error('final'), { code: '55000' }));
+    const res = response();
+    await handler({
+      method: 'PATCH',
+      headers: { 'x-request-id': 'test-request-0002' },
+      body: { type: 'FIELD', id: 'F-1', action: 'APPROVE' },
+    }, res);
+    expect(res.status).toHaveBeenCalledWith(409);
+  });
+
 });
