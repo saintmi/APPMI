@@ -27,10 +27,10 @@ const s3 = new S3Client({
   forcePathStyle: true,
   credentials: { accessKeyId: process.env.AWS_ACCESS_KEY_ID, secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY },
 });
-const docs = await sql`SELECT id, source_path, mime_type, file_size_bytes
+const docs = await sql`SELECT id, source_path, source_file_sha, mime_type, file_size_bytes
   FROM dokumen_sumber WHERE source_path LIKE ${prefix + '%'} ORDER BY id`;
 let done = 0, missing = 0, failed = 0, mismatched = 0;
-async function sha256File(filePath) {
+async function gitBlobSha1(filePath, size) {\n  const hash = createHash('sha1');\n  hash.update(Buffer.from('blob ' + size + '\\0'));\n  await new Promise((resolveHash, rejectHash) => {\n    const stream = createReadStream(filePath);\n    stream.on('data', chunk => hash.update(chunk));\n    stream.on('error', rejectHash);\n    stream.on('end', resolveHash);\n  });\n  return hash.digest('hex');\n}\nasync function sha256File(filePath) {
   const hash = createHash('sha256');
   await new Promise((resolveHash, rejectHash) => {
     const stream = createReadStream(filePath);
