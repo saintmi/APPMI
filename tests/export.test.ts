@@ -314,6 +314,32 @@ describe('Fase2 ekspor template', () => {
     }
   }, 180_000);
 
+  it('fails closed for unknown KUB, duplicate row identities, orphan events and missing spouses', async () => {
+    await expect(patchTemplate(tplBuffer(), [{ ...UMAT[0], KUB: 'KUB-TIDAK-TERDAFTAR' }], KK, SET))
+      .rejects.toThrow(/KUB pada DATA UMAT\/DATA KK tidak ada dalam Settings\.daftarKUB/);
+    await expect(patchTemplate(tplBuffer(), [UMAT[0], { ...UMAT[1], id: 'UM1' }], KK, SET))
+      .rejects.toThrow(/Dua ID Umat menunjuk nomor baris workbook yang sama/);
+    await expect(patchTemplate(tplBuffer(), UMAT, KK, SET, [
+      { ...PERISTIWA[0], id: 'EV-ORPHAN', idUmat: 'UM99999' },
+    ])).rejects.toThrow(/Foreign key peristiwa yatim/);
+    await expect(patchTemplate(tplBuffer(), UMAT, KK, SET, [
+      { ...PERISTIWA[0], id: 'EV-MARRIAGE-NO-PARTNER', jenis: 'PERKAWINAN GEREJANI' },
+    ])).rejects.toThrow(/wajib memiliki ID Umat pasangan/);
+  });
+
+  it('rejects duplicate sacrament summaries and event-sheet overflow instead of truncating', async () => {
+    await expect(patchTemplate(tplBuffer(), UMAT, KK, SET, [
+      { ...PERISTIWA[0], id: 'EV-BAPTIS-1', jenis: 'BAPTIS' },
+      { ...PERISTIWA[0], id: 'EV-BAPTIS-2', jenis: 'BAPTIS' },
+    ])).rejects.toThrow(/Lebih dari satu peristiwa BAPTIS/);
+    const overflow: Peristiwa[] = Array.from({ length: 1001 }, (_, index) => ({
+      ...PERISTIWA[0], id: 'EV-MUTASI-' + (index + 1), jenis: 'MUTASI_KELUAR',
+      tanggal: '01/01/2026',
+    }));
+    await expect(patchTemplate(tplBuffer(), UMAT, KK, SET, overflow))
+      .rejects.toThrow(/Kapasitas sheet MUTASI terlampaui: 1001\/1000/);
+  }, 180_000);
+
   it('round-trips the complete 17-sheet workbook and changes only intended data sheets', async () => {
     const original = tplBuffer();
     const output = await patchTemplate(original, UMAT, KK, SET, PERISTIWA);
