@@ -2,7 +2,7 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.16.9**
+- Versi dokumen: **1.17.4**
 - Tanggal: **21 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
@@ -1432,3 +1432,47 @@ Implementasi branch:
 - API pratinjau hanya menyajikan objek yang berstatus VERIFIED; objek yang belum diverifikasi tidak boleh dianggap tersedia.
 - Perintah pemeriksaan kapasitas read-only tersedia melalui npm run db:storage-budget. Perintah ini dibatasi untuk konfigurasi Development dan melaporkan ukuran database, persentase dari anggaran 350 MiB, status ambang, serta 20 relasi terbesar.
 - Migration 0012 belum diterapkan pada Neon Development karena koneksi Neon dari sesi eksekusi ini ditolak autentikasi (HTTP 401). CI dan pemeriksaan runtime wajib selesai sebelum penerapan dan acceptance; Production tetap tidak disentuh.
+
+
+## Addendum 1.17.4 — 22 November 2026 — Rekonsiliasi Neon Development, object storage, dan CI
+
+### Bukti runtime Neon Development
+
+Target pemeriksaan: project `tiny-band-97639755`, branch `br-billowing-cherry-a11u5dsk`, database `neondb`. Pemeriksaan hanya dilakukan pada branch Development tersebut.
+
+- Branch berstatus `ready`; branch induk adalah `br-quiet-tooth-a1qh85gb`, tetapi tidak ada query tulis ke branch induk/Production.
+- Ukuran database saat pemeriksaan: **23.101.440 byte / 22,03 MiB**, sekitar 6,29% dari batas internal 350 MiB; status NORMAL.
+- Registry `dokumen_sumber`: 450 baris, 450 memiliki `source_path`.
+- Sebelum penyiapan bucket: `storage_objects` memiliki 0 baris.
+- Neon Object Storage tersedia pada branch Development. Bucket `appmi-source-documents` telah dibuat dengan akses **private**.
+- Setelah verifikasi: kolom `checksum_sha256`, `verified_at`, `sync_status` tersedia; kedua constraint dan indeks owner/status terpasang.
+- Migration ledger mencatat `0012_external_storage_integrity` dengan checksum SHA-256 `20021872396dbf026c490088b61903b102d1387febbdd5efcb7e2b5a129d8d93`.
+- Belum ada objek yang diunggah dan belum ada row `storage_objects` berstatus VERIFIED. Sinkronisasi massal **belum dijalankan**.
+
+### CI dan regression
+
+- GitHub Actions run `44973073696`, commit `c3b93abcc7659ca385d38ca4ab17e9bf18b2201f`: **success**.
+- TypeScript/production build, ESLint, dependency gate, workbook manifest artifact, unit/regression: lulus.
+- Vitest: **30 test files, 168 tests passed, 0 failed**.
+- Audit dependency pada run tersebut: **14 temuan (1 low, 13 moderate, 0 high, 0 critical)**. Gate saat ini hanya memblokir high/critical; temuan low/moderate tetap merupakan pekerjaan mitigasi, bukan dianggap hilang.
+- Warning CI: beberapa GitHub Actions yang digunakan masih menargetkan Node.js 20 dan dipaksa ke Node.js 24 oleh runner. Perlu pembaruan versi action terpisah setelah kompatibilitas diuji.
+
+### Blocker integrasi dan mitigasi berikutnya
+
+1. Bucket private sudah ada, tetapi credential S3-compatible dan konfigurasi runtime belum dipasang/diuji. Jangan mengunggah scan sebelum jalur credential, endpoint, bucket, dan akses baca/tulis diuji pada Development.
+2. API `source-documents` masih bergantung pada environment S3 dan belum memiliki bukti integration test terhadap bucket Neon baru. Pastikan API, script sync, dan presigned URL menggunakan konfigurasi/credential yang sama.
+3. Lakukan dry-run inventory: jumlah registry, file lokal tersedia/hilang, ukuran aktual vs `file_size_bytes`, SHA-256, dan deteksi path traversal. Perbaiki mismatch sebelum upload.
+4. Tambahkan rekonsiliasi objek dua arah (registry tanpa objek dan objek tanpa metadata), uji missing/mismatch/failure, dan jangan menghapus objek otomatis.
+5. Tambahkan audit event saat scan dibuka, dengan actor, document ID, waktu, dan konteks relasi; jangan mencatat signed URL atau credential.
+6. P0–P6 tetap belum final: request-time DDL/isolasi Preview, conflict resolution dan persistensi atomik, workflow dokumen manual, acceptance ekspor 17 sheet, UAT seluruh role, security/dependency review, backup/restore, E2E dan final acceptance masih perlu bukti terpisah.
+7. Dependency triage dilakukan secara terisolasi: perbarui paket yang memiliki fix non-major, lalu backtest; untuk perubahan major `vite-plugin-pwa` jangan dilakukan tanpa audit kompatibilitas PWA/workbox dan regression khusus.
+
+### Keputusan status
+
+- Migration 0012: **diterapkan dan diverifikasi pada Neon Development**.
+- Batas database 350 MiB: **terpenuhi pada pemeriksaan saat ini (22,03 MiB)**.
+- Bucket private: **dibuat**, tetapi belum ada sinkronisasi objek.
+- CI pada SHA `c3b93ab`: **lulus**; dependency low/moderate dan warning action masih terbuka.
+- P0–P6: **BERJALAN / belum final acceptance**.
+- OCR massal: tetap tindak lanjut non-blocking.
+- `main`, deployment, dan Neon Production: **tidak diubah**.
