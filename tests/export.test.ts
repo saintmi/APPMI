@@ -77,8 +77,10 @@ describe('Fase2 ekspor template', () => {
     expect(t2.includes('ref="A1:AA2001"') && t2.includes('name="KUB"')).toBe(true);
     expect(t1.includes('ref="A1:L501"') && t1.includes('name="KUB"')).toBe(true);
     expect(ux.includes('$A$1:$AA$2001')).toBe(true);
-    // The authoritative workbook manifest has zero defined names.
-    expect(wb.match(/<definedName\b/g) ?? []).toHaveLength(0);
+    // The base template has 13 LibreOffice FilterData names; export expands both data-table ranges.
+    expect(wb.match(/<definedName\b/g) ?? []).toHaveLength(13);
+    expect(wb.includes("'DATA UMAT'!$A$1:$AA$2001")).toBe(true);
+    expect(wb.includes("'DATA KK'!$A$1:$L$501")).toBe(true);
     expect(wb.includes('fullCalcOnLoad="1"')).toBe(true);
   }, 180_000);
   it('maps legacy MUTASI records to the MUTASI sheet', async () => {

@@ -86,6 +86,7 @@ export interface Umat {
 export type JenisPeristiwa =
   | 'KEMATIAN'
   | 'PINDAH AGAMA'
+  | 'MUTASI'
   | 'MUTASI_KELUAR'
   | 'MUTASI_MASUK'
   | 'DITERIMA MASUK'

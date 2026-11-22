@@ -15,7 +15,7 @@ const JENIS_PERISTIWA: JenisPeristiwa[] = [
   'PERKAWINAN GEREJANI', 'PEMBUBARAN', 'PINDAH ALAMAT',
 ];
 
-const MUTASI_JENIS: JenisPeristiwa[] = ['MUTASI_KELUAR', 'MUTASI_MASUK', 'DITERIMA MASUK', 'PINDAH ALAMAT'];
+const MUTASI_JENIS: JenisPeristiwa[] = ['MUTASI_KELUAR', 'MUTASI_MASUK', 'DITERIMA MASUK', 'PINDAH ALAMAT', 'MUTASI'];
 const SAKRAMEN_JENIS: JenisPeristiwa[] = ['BAPTIS', 'KRISMA', 'KOMUNI PERTAMA'];
 
 function jenisDefaultUntuk(jenis?: string): JenisPeristiwa {
