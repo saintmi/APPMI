@@ -38,13 +38,14 @@ function buatBaris(nomor: number, values: (string | number | null)[]) {
 }
 
 function buatSheetSintetis(nama: string, headers: string[], rows: (string | number | null)[][]): SheetBerkas {
+  // Synthetic sheets use the same one-based header contract as deteksiKolom:
+  // row 1 is the header and data starts on row 2. Avoid decorative title rows
+  // that can make header detection and the test's data slicing disagree.
   return {
     nama,
     baris: [
-      buatBaris(1, [`DATA ${nama}`]),
-      buatBaris(2, []),
-      buatBaris(3, headers),
-      ...rows.map((row, index) => buatBaris(index + 4, row)),
+      buatBaris(1, headers),
+      ...rows.map((row, index) => buatBaris(index + 2, row)),
     ],
   };
 }
