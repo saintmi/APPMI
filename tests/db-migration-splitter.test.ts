@@ -52,6 +52,14 @@ FOR EACH ROW EXECUTE FUNCTION audit_guard();`;
     expect(statements[0]).toContain('id_umat_pasangan IS NOT DISTINCT FROM v_partner');
   });
 
+  it('parses the concurrent idempotency migration as one function statement', () => {
+    const source = readFileSync('db/migrations/0011_ocr_review_concurrent_idempotency.sql', 'utf8');
+    const statements = splitSqlStatements(source);
+    expect(statements).toHaveLength(1);
+    expect(statements[0]).toContain('Recheck after acquiring the per-entity lock');
+    expect(statements[0]).toContain("OCR_REVIEW_IDEMPOTENCY_KEY_REUSED");
+  });
+
   it('rejects unterminated quoted migration bodies', () => {
     expect(() => splitSqlStatements('CREATE FUNCTION x() RETURNS void AS $$ BEGIN;')).toThrow(/tidak tertutup/);
   });
