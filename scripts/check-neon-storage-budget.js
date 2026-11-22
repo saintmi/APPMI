@@ -9,6 +9,10 @@ if (process.env.MIGRATION_TARGET !== 'development' || process.env.EXPECTED_NEON_
 if (process.env.VERCEL) throw new Error('Pemeriksaan kapasitas tidak boleh dijalankan saat deployment.');
 
 const sql = neon(process.env.DATABASE_URL);
+const [identity] = await sql`SELECT current_setting('neon.branch_id', true) AS branch_id, current_database() AS database_name`;
+if (identity?.branch_id !== expectedBranch || identity.database_name !== 'neondb') {
+  throw new Error(`Target database mismatch: expected ${expectedBranch}/neondb, received ${identity?.branch_id || 'unknown'}/${identity?.database_name || 'unknown'}.`);
+}
 const [db] = await sql`
   SELECT current_database() AS database_name,
          pg_database_size(current_database())::bigint AS database_bytes,
