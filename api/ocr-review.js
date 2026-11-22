@@ -51,6 +51,8 @@ export default async function handler(req, res) {
       const rows = await sql`SELECT d.id AS dokumen_id, d.source_path, d.mime_type, d.file_size_bytes, d.kub, d.kategori_folder,
           d.kategori_terbaca, d.status_pipeline, d.review_status AS document_status,
           d.notes, d.created_at, d.updated_at,
+          EXISTS(SELECT 1 FROM storage_objects so
+            WHERE so.owner_type='dokumen_sumber' AND so.owner_id=d.id AND so.sync_status='VERIFIED') AS storage_verified,
           COALESCE((SELECT json_agg(f ORDER BY f.created_at) FROM dokumen_ocr_field f WHERE f.dokumen_id=d.id), '[]'::json) AS fields,
           COALESCE((SELECT json_agg(m ORDER BY m.created_at) FROM dokumen_umat_match m WHERE m.dokumen_id=d.id), '[]'::json) AS matches,
           COALESCE((SELECT json_agg(p ORDER BY p.created_at) FROM dokumen_peristiwa_proposal p WHERE p.dokumen_id=d.id), '[]'::json) AS proposals,
