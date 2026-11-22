@@ -50,6 +50,8 @@ export async function assertSchemaReady() {
           AND c.table_name = required.table_name
           AND c.column_name = required.column_name
       )`,
+    sql`SELECT 'apply_dokumen_review' AS name
+      WHERE to_regprocedure('public.apply_dokumen_review(text,text,text,text,text,text,text,text,text)') IS NULL`,
   ]);
   if (tables.length || columns.length) {
     const missing = [
