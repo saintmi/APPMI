@@ -131,12 +131,12 @@ export function writeCellIntoSheetXml(
   const p = parseRef(ref);
   const rowXml = getRowXml(sheetXml, p.row);
   if (!rowXml) {
-    const sheetData = sheetXml.match(/<sheetData>([\\s\\S]*?)<\\/sheetData>/);
+    const sheetData = sheetXml.match(/<sheetData>([\s\S]*?)<\/sheetData>/);
     if (!sheetData) return sheetXml;
     const newRow = '<row r="' + p.row + '">' + cellXml + '</row>';
-    const rows = [...sheetData[1].matchAll(/<row\\b[^>]*(?:\\/>|>[\\s\\S]*?<\\/row>)/g)];
+    const rows = [...sheetData[1].matchAll(/<row\b[^>]*(?:\/>|>[\s\S]*?<\/row>)/g)];
     const nextRow = rows.find((match) => {
-      const tag = match[0].match(/^<row\\b[^>]*\\/? >?/)?.[0] ?? match[0].match(/^<row\\b[^>]*>/)?.[0] ?? '';
+      const tag = match[0].match(/^<row\b[^>]*>/)?.[0] ?? '';
       return Number(xmlAttributes(tag).r) > p.row;
     });
     const body = nextRow
