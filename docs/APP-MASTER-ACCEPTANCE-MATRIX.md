@@ -3,7 +3,7 @@
 **Tanggal verifikasi:** 23 November 2026  
 **Branch kerja:** `develop/production-readiness`  
 **HEAD saat dokumentasi ini diperbarui:** `7a06f0762607bca109674533127daf457a9ed0b2`  
-**HEAD implementasi terakhir yang diuji penuh:** `016d696ed0e1584e78035ad7ec97faa2aa74887d` — [CI 45132325949](https://github.com/saintmi/APPMI/actions/runs/45132325949), SUCCESS, 43 test files / 256 tests.  
+**HEAD implementasi terakhir yang diuji penuh:** `9ea7ba5d93ad8f64f4d9f501ad8d322a52fea409` — [CI 45133225055](https://github.com/saintmi/APPMI/actions/runs/45133225055), SUCCESS, 43 test files / 260 tests.  
 **CI dokumentasi terbaru sebelum pembaruan metadata ini:** [45131035293](https://github.com/saintmi/APPMI/actions/runs/45131035293), SUCCESS. Preview Vercel untuk branch dan HEAD ini berstatus READY; tidak dipromosikan ke Production.  
 **Batas lingkup:** tidak ada merge ke `main` dan tidak ada deployment aplikasi Production. Database Neon Production sudah dikonsolidasikan sesuai instruksi pemilik.
 
@@ -72,3 +72,10 @@ A gate closes only when the evidence listed for that gate exists. “Implemented
 - Added two tests: valid Production branch+endpoint accepted for prepare; Production database paired with Development endpoint rejected. Both pass in CI.
 - CI [45132325949](https://github.com/saintmi/APPMI/actions/runs/45132325949) on `016d696ed0e1584e78035ad7ec97faa2aa74887d`: 43 test files / 256 tests passed; build, lint, dependency audit, workbook 17-sheet smoke/manifest all SUCCESS. npm audit summary 0 across all severities.
 - This is code-path readiness only. Production application deployment and authenticated runtime UAT remain excluded/open.
+
+
+### Runtime Neon branch identity guard — 23 November 2026
+- `api/_lib/db.js` now exports a shared branch identity assertion. On Vercel, missing `EXPECTED_NEON_BRANCH_ID` fails closed; when configured, every guarded request verifies `neon.branch_id` and database `neondb` against the expected branch.
+- `api/_lib/auth.js` invokes the guard before database-backed login throttling, session creation, session verification and session revocation. Data endpoints continue to use the schema readiness gate, which also checks branch identity and public grants.
+- Vercel Preview branch `develop/production-readiness` has `EXPECTED_NEON_BRANCH_ID=br-billowing-cherry-a11u5dsk`; Vercel Production now has `EXPECTED_NEON_BRANCH_ID=br-quiet-tooth-a1qh85gb`. These are plain branch IDs, not credentials. No Production deployment was triggered.
+- Added regression tests for exact branch match, mismatch, and missing Vercel branch configuration. CI [45133225055](https://github.com/saintmi/APPMI/actions/runs/45133225055) on SHA `9ea7ba5d93ad8f64f4d9f501ad8d322a52fea409`: 43 test files / 260 tests passed; npm audit 0 across all severities.
