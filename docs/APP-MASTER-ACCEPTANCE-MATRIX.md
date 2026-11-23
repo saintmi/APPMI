@@ -1,7 +1,7 @@
 # APPMI — P0–P6 Acceptance Matrix
 
 **Branch:** `develop/production-readiness`  
-**Latest source HEAD (audit 23 Nov 2026):** `3342caa03105ccbe05069bc94a04080b11351ac6`; latest full CI evidence: `45054845106` on this exact SHA  
+**Latest source HEAD (audit 23 Nov 2026):** `f7ad57d540a9ace48df649241a3ae848acb87c7d`; latest full CI evidence: `45088038578` on this exact SHA  
 **Deployment:** explicitly excluded; Vercel deployment quota remains protected.  
 **Protected scope:** do not merge to `main`; do not mutate Neon Production.
 
@@ -31,7 +31,7 @@
 | P5 | Authentication | Revocable server sessions, persistent rate limiting, cookie/CORS controls | **PASS IN AUTOMATED TESTS; LIVE UAT OPEN** |
 | P5 | Dependency security | No high/critical npm audit findings; low/moderate triage | **PARTIAL** — remediation reduced 14 advisories (1 low, 13 moderate) to 4 moderate, 0 low/high/critical; remaining 4 moderate require planned major upgrade or accepted risk review |
 | P5 | Privacy | No new raw personal fixtures; hashed IP in auth metadata; private object bucket | **PARTIAL** — private bucket verified; upload/preview access logs not yet exercised |
-| P6 | Full regression | TypeScript/build, ESLint, dependency gate, workbook manifest, Vitest on same SHA | **PASS ON CURRENT HEAD** — CI run 45054845106 on `3342caa03105ccbe05069bc94a04080b11351ac6`; build, ESLint, high/critical dependency gate, 17-sheet workbook smoke/manifest and Vitest all pass; 38 files, 229/229 tests |
+| P6 | Full regression | TypeScript/build, ESLint, dependency gate, workbook manifest, Vitest on same SHA | **PASS ON CURRENT HEAD** — CI run 45054845106 on `3342caa03105ccbe05069bc94a04080b11351ac6`; build, ESLint, high/critical dependency gate, 17-sheet workbook smoke/manifest and Vitest all pass; 38 files, 231/231 tests |
 | P6 | Full E2E | Browser workflows across auth, data entry, document review, export and recovery | **OPEN** — no browser E2E against an executable Development runtime |
 | P6 | Final sign-off | Independent audit, operational UAT and go/no-go | **BLOCKED** — P0 PITR, P2 storage/preview, P3 visual check, P4 UAT and P5 live security evidence remain open |
 
@@ -50,7 +50,7 @@ A priority closes only when every required evidence item is satisfied. “Implem
 No deployment or merge to `main` is part of this acceptance phase. Neon Production remains untouched.
 
 ### Latest follow-up
-- Lockfile remediation was followed by subsequent P2 fixes and tests; latest verified full quality run is `45054845106` on exact source HEAD `3342caa03105ccbe05069bc94a04080b11351ac6`.
+- Lockfile remediation was followed by subsequent P2 fixes and tests; latest verified full quality run is `45088038578` on exact source HEAD `f7ad57d540a9ace48df649241a3ae848acb87c7d`; 38 test files / 231 tests passed.
 - Neon snapshot scheduling is unavailable for this project (`backup schedule creation is not enabled for this project`); no daily schedule was configured.
 ### Additional acceptance gates — new-member scans and compression
 
@@ -94,3 +94,10 @@ This addendum supersedes older HEAD/test/count statements above where they confl
 7. P6: final independent audit, operational guide, recovery runbook and release-candidate acceptance on one SHA.
 
 No deployment, merge to `main`, or mutation of Neon Production is authorized or performed.
+
+
+### P1 follow-up — 23 November 2026: administrative status propagated into rekap
+- Commit `ae672e95fce83286cf7cd86694b3428f53526220` exposes the administrative status overlay to authenticated sessions, preserves limited non-admin reads, and applies effective status in the Umat list and workbook export. Its CI was cancelled because a subsequent commit superseded it; cancelled is not a test result.
+- Commit `f7ad57d540a9ace48df649241a3ae848acb87c7d` applies effective administrative status to dashboard and Rekap totals and KUB summaries, and adds a regression asserting administratively Nonaktif Umat are excluded from active totals.
+- Full CI run `45088038578` on `f7ad57d540a9ace48df649241a3ae848acb87c7d`: success; build, lint, dependency gate, workbook smoke/manifest and **38 files / 231 tests passed**.
+- This closes the source/test portion of administrative status propagation; live role/UAT and Development API runtime verification remain open.
