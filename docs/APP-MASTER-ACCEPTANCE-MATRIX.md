@@ -146,6 +146,16 @@ Tidak ada waiver pemilik yang dapat diasumsikan dari percakapan. Gate yang belum
 | P4/P6 authenticated browser UAT/E2E | **OPEN** | Deployment Preview branch terbaru berstatus READY, tetapi login/role/multi-tab/offline-online/upload-preview-download belum diverifikasi melalui sesi browser terautentikasi. |
 | P5 dependency | **PARTIAL** | CI policy gate lulus dengan 0 high/critical; 4 moderate tetap ada dan belum seluruhnya diperbaiki. |
 
+
+### Bukti rehearsal konsolidasi Neon Production — 23 November 2026
+
+- Dibuat clone backup read-only/no-compute dari Production saat ini: `br-red-sea-a1p4l5cf`, parent Production `br-quiet-tooth-a1qh85gb`, parent LSN `0/3E789140`, timestamp `2026-11-23T01:54:05Z`. Clone ini adalah branch copy saat ini, bukan PITR provider-level.
+- Rehearsal migrasi dilakukan pada child branch sementara `br-sweet-lab-a1f7vd1w`, bukan Production. Migrasi `0001`–`0023` diterapkan berurutan dan seluruhnya berhasil; ledger berisi 23 checksum. Schema compare dengan Development menunjukkan hanya perbedaan formatting pada body tiga fungsi, tanpa perbedaan semantik yang teridentifikasi.
+- Struktur pascamigrasi: 29 tabel, 59 index, 275 constraints, 7 trigger public, 8 function. Core data tetap 314 Umat, 95 KK, 2.001 Peristiwa; duplicate ID = 0, orphan Umat→KK = 0, orphan Peristiwa→Umat = 0.
+- Data merge rehearsal ke child branch: 334 dokumen sumber baru, 1.052 OCR runs, 1.321 OCR fields, 52 identity matches, dan 16 event proposals berhasil ditambahkan tanpa konflik unique. Jumlah akhir menjadi sama dengan Development: 784 dokumen sumber, 1.052 OCR runs, 1.505 OCR fields, 85 matches, 46 proposals.
+- Untuk 450 dokumen sumber yang sudah ada di Production, `status_pipeline`, `ocr_method`, dan flag keberadaan `ocr_completed_at` disejajarkan dengan Development pada rehearsal; catatan Production dipertahankan. Satu perbedaan `notes` tetap dipertahankan sebagai nilai Production. Konten field/match/proposal dengan ID yang sama cocok setelah mengabaikan timestamp audit.
+- Rehearsal tidak mengubah branch Production. Konsolidasi final masih menunggu penyelesaian gate aplikasi lain dan cutover terkontrol sesuai urutan instruksi pemilik. Snapshot provider-level tetap OPEN karena batas snapshot Neon tercapai.
+
 ### Konsolidasi ke Neon Production — instruksi 23 November 2026
 
 Pemilik kini menginstruksikan agar backend/database Development dikonsolidasikan ke Neon Production setelah pekerjaan lain selesai. Pemeriksaan read-only menemukan Production masih memiliki 314 Umat, 95 KK, 2.001 Peristiwa, 450 dokumen sumber, dan 184 field OCR; Development memiliki 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 1.052 OCR runs, dan 1.505 OCR fields. Production belum memiliki tabel `schema_migrations`, sedangkan Development memiliki 23 migrasi terverifikasi.
