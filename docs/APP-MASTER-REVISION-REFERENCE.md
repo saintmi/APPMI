@@ -2067,3 +2067,14 @@ CI GitHub Actions run `44995626534` — **success**:
 - Authenticated browser UAT dan full E2E belum dilakukan karena Vercel Preview dilindungi deployment authentication; tidak dibuat public share/bypass link untuk data umat.
 - Excel desktop visual/pagination acceptance belum dilakukan. CI/LibreOffice structural checks bukan pengganti pemeriksaan Microsoft Excel desktop.
 - Tidak ada merge ke `main` atau deployment aplikasi Production.
+
+
+## Catatan revisi 1.17.25 — 23 November 2026 — PITR Production berhasil dan acceptance matrix direkonsiliasi
+
+- Snapshot Neon Production pascakonsolidasi `snap-damp-block-a1iwu3vb` dibuat dari branch `br-quiet-tooth-a1qh85gb` pada 23 November 2026 04:35:40Z.
+- Snapshot dipulihkan dengan `finalize=false` ke branch `br-cool-mouse-a1do18xa`. Restore status `restored`, branch `ready`; Production tidak di-swap atau ditimpa.
+- Perbandingan Production dan restored branch: 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 1.052 OCR runs, 1.505 OCR fields, 85 matches, 46 proposals, ledger 24 migrasi; invalid constraints/indexes = 0. Development dan Production checksum parity 24/24.
+- Production private bucket `appmi-source-documents` lulus probe sintetis 50-byte presigned PUT→GET, size/SHA-256 cocok, object dihapus. Ini bukan authenticated API UAT; aplikasi-credential HEAD/GET dan alur login/upload/preview tetap OPEN.
+- Dependency audit 0 moderate/high/critical; overrides `glob@14.0.2`, `minimatch@11.0.9`. Exact implementation CI `45110280670` pada SHA `a314b9e2806617e8dc7a9c68b0f077655a19e9a8`: 43 test files / 254 tests lulus. CI dokumentasi pada SHA `6b0407951d92aff648fb2bf81dea8dd85842880c`, run `45113020542`, SUCCESS.
+- Acceptance matrix dibersihkan agar status PITR PASS dan remaining gates yang belum dilakukan tetap OPEN: authenticated browser UAT, app-level storage verification, Microsoft Excel desktop visual/pagination, dan integrated browser E2E.
+- Runbook diperbarui untuk mencerminkan PITR restore evidence; Production tidak di-finalize/swap. Tidak ada merge ke `main` atau deployment aplikasi Production.
