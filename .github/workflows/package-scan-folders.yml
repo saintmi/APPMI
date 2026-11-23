@@ -1,0 +1,62 @@
+name: Package KUB scan folders
+
+on:
+  push:
+    branches:
+      - develop/production-readiness
+    paths:
+      - ".github/workflows/package-scan-folders.yml"
+  workflow_dispatch:
+    inputs:
+      kub_scope:
+        description: "KUB yang akan dikemas"
+        required: true
+        type: choice
+        options:
+          - "KUB1-KUB2"
+          - "ALL-KUB"
+        default: "ALL-KUB"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    env:
+      KUB_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.kub_scope || 'ALL-KUB' }}
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v4
+        with:
+          ref: develop/production-readiness
+
+      - name: Create one ZIP for each KUB folder
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB"
+          mkdir -p dist
+          if [[ "$KUB_SCOPE" == "ALL-KUB" ]]; then
+            KUBS=(1 2 3 4)
+          else
+            KUBS=(1 2)
+          fi
+          for kub in "${KUBS[@]}"; do
+            dirname="BERKAS UMAT KUB $kub"
+            [[ -d "$ROOT/$dirname" ]] || { echo "Missing directory: $ROOT/$dirname"; exit 1; }
+            target="dist/KUB${kub}-scan.zip"
+            (cd "$ROOT" && zip -qr "../../$target" "$dirname")
+            unzip -t "$target"
+            echo "PACKAGED $target"
+          done
+          echo "ZIP_COUNT=$(find dist -maxdepth 1 -type f -name '*.zip' | wc -l)" | tee dist/manifest.txt
+          find dist -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
+
+      - name: Upload ZIP files as downloadable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: APPMI-KUB-scan-${{ env.KUB_SCOPE }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14

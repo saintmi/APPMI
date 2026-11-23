@@ -10,8 +10,9 @@ import Field from '../components/Field.tsx';
 export default function LLM() {
   const app = useAplikasi();
   const llm = useLLM();
+  const muatDariBackend = useLLM((state) => state.muatDariBackend);
   const st = llm.statusLengkap();
-  useEffect(() => { void llm.muatDariBackend(); }, []);
+  useEffect(() => { void muatDariBackend(); }, [muatDariBackend]);
   const [pesan, setPesan] = useState('');
   const [labelBaru, setLabelBaru] = useState('');
   const [nilaiBaru, setNilaiBaru] = useState('');
@@ -29,10 +30,11 @@ export default function LLM() {
 
   const tambah = () => {
     if (!labelBaru.trim() || !nilaiBaru.trim()) { setPesan('Label dan kunci wajib diisi.'); return; }
-    llm.tambahKunci(labelBaru.trim(), nilaiBaru.trim());
-    setLabelBaru('');
-    setNilaiBaru('');
-    app.tampilkanPesan('Kunci ditambahkan.', 'ok');
+    void llm.tambahKunci(labelBaru.trim(), nilaiBaru.trim()).then(() => {
+      setLabelBaru('');
+      setNilaiBaru('');
+      app.tampilkanPesan('Kunci tersimpan terenkripsi di server.', 'ok');
+    }).catch((err) => setPesan(err instanceof Error ? err.message : 'Gagal menyimpan kunci.'));
   };
 
   const konfirmasiHapus = async (index: number) => {
@@ -140,7 +142,7 @@ export default function LLM() {
               {llm.kunci.map((k, i) => (
                 <tr key={i}>
                   <td>{k.label}</td>
-                  <td className="tabular muted" style={{ fontFamily: 'monospace', fontSize: '0.875rem', textAlign: 'right' }}>{'•'.repeat(12)} {k.nilai.slice(-4)}</td>
+                  <td className="tabular muted" style={{ fontFamily: 'monospace', fontSize: '0.875rem', textAlign: 'right' }}>{'•'.repeat(12)} {k.suffix || '••••'}</td>
                   <td>
                     <input
                       type="checkbox"
@@ -159,7 +161,7 @@ export default function LLM() {
           </table>
           {llm.kunci.length === 0 && (
             <p className="muted" style={{ textAlign: 'center', padding: 16 }}>
-              Belum ada kunci. Tambahkan di bawah atau kunci akan dibaca dari environment (.env).
+              Belum ada kunci tersimpan di server.
             </p>
           )}
         </div>

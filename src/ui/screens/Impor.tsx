@@ -17,6 +17,7 @@ import {
   type DeteksiHasil,
 } from '../../import/detector';
 import { sinkronkanPeristiwa } from '../../state/store.ts';
+import { putuskanAksiImpor } from '../../import/import-policy.ts';
 
 type JenisImpor = 'tambah' | 'lengkapi' | 'lewati';
 
@@ -90,57 +91,238 @@ export default function Impor() {
       let totalUmat = 0;
       let totalKk = 0;
       let totalPeristiwa = 0;
+      let diperbaruiUmat = 0;
+      let diperbaruiKk = 0;
+      let dilewati = 0;
       const peringatan: string[] = [];
+      const idUmatSumber = new Map<string, string>();
+      const idKkSumber = new Map<string, string>();
 
       const settings = {
         namaLingkungan: st.settings.namaLingkungan,
         daftarKUB: st.settings.daftarKUB,
         tanggalAcuan: st.settings.tanggalAcuan,
       };
+      const nilaiTarget = (
+        row: { sel: Record<string, string | null> },
+        pemetaan: { index: number; target: string }[],
+        target: string,
+      ) => {
+        const kolom = pemetaan.find((item) => item.target === target);
+        if (!kolom) return '';
+        const keys = Object.keys(row.sel).sort((a, b) => a.localeCompare(b));
+        return (row.sel[keys[kolom.index]] ?? '').trim();
+      };
+      const normal = (value: string) => value.trim().toLocaleLowerCase('id-ID').replace(/\\s+/g, ' ');
+      const naturalUmatKey = (nama: string, tanggalLahir: string) =>
+        nama.trim() && tanggalLahir.trim() ? normal(nama) + '|' + tanggalLahir.trim() : '';
+      const cariKkAda = (id: string, nomor: string) => {
+        const current = useAplikasi.getState().kk;
+        if (id) {
+          const exact = current.find((item) => item.id === id);
+          if (exact) return exact;
+        }
+        if (nomor) {
+          const matches = current.filter((item) => item.nomorKK === nomor);
+          if (matches.length === 1) return matches[0];
+        }
+        return undefined;
+      };
+      const cariUmatAda = (id: string, nama: string, tanggalLahir: string) => {
+        const current = useAplikasi.getState().umat;
+        if (id) {
+          const exact = current.find((item) => item.id === id);
+          if (exact) return exact;
+        }
+        const key = naturalUmatKey(nama, tanggalLahir);
+        if (key) {
+          const matches = current.filter((item) => naturalUmatKey(item.nama, item.tanggalLahir) === key);
+          if (matches.length === 1) return matches[0];
+        }
+        return undefined;
+      };
+      const isiKosong = (lama: string | null | undefined, baru: string | null | undefined) =>
+        (!lama || !lama.trim()) && Boolean(baru && baru.trim()) ? baru : undefined;
 
+      // Process family records first so Umat references can be remapped safely,
+      // regardless of worksheet order in the source workbook.
       for (const sheet of sheets) {
         const d = deteksiMap.get(sheet.nama);
-        if (!d) continue;
-
-        const jenisSheet = d.jenisSheet;
+        if (!d || d.jenisSheet !== 'kk') continue;
         const dataBaris = sheet.baris.slice(d.barisHeader);
-
-        if (jenisSheet === 'umat') {
-          const { umat, peringatan: pr } = konversiBarisKeUmat(
-            dataBaris,
-            d.pemetaan,
-            settings,
-            1,
-          );
-          peringatan.push(...pr);
-          for (const u of umat) st.tambahUmat(u);
-          totalUmat += umat.length;
-        } else if (jenisSheet === 'kk') {
-          const { kk, peringatan: pr } = konversiBarisKeKk(
-            dataBaris,
-            d.pemetaan,
-            settings,
-            1,
-          );
-          peringatan.push(...pr);
-          for (const k of kk) st.tambahKk(k);
-          totalKk += kk.length;
-        } else if (jenisSheet === 'peristiwa') {
-          const jenis = sheetKeJenisPeristiwa(sheet.nama);
-          if (!jenis) continue;
-          const { peristiwa, peringatan: pr } = konversiBarisKePeristiwa(
-            dataBaris,
-            d.pemetaan,
-            jenis,
-            settings,
-            1,
-          );
-          peringatan.push(...pr);
-          for (const p of peristiwa) {
-            const psinkron = sinkronkanPeristiwa(p, st);
-            st.tambahPeristiwa(psinkron);
+        const hasil = konversiBarisKeKk(dataBaris, d.pemetaan, settings, 1);
+        peringatan.push(...hasil.peringatan);
+        let indexHasil = 0;
+        for (const row of dataBaris) {
+          const nama = nilaiTarget(row, d.pemetaan, 'namaKepalaKeluarga');
+          if (!nama) continue;
+          const item = hasil.kk[indexHasil++];
+          if (!item) continue;
+          const sourceId = nilaiTarget(row, d.pemetaan, 'id');
+          const sourceIdKey = sourceId || item.id;
+          const sourceNumber = nilaiTarget(row, d.pemetaan, 'nomorKK') || item.nomorKK;
+          if (sourceNumber && idKkSumber.has(sourceNumber)) {
+            dilewati += 1;
+            peringatan.push(`Nomor KK sumber "${sourceNumber}" muncul lebih dari sekali; baris duplikat dilewati.`);
+            continue;
           }
-          totalPeristiwa += peristiwa.length;
+          if (sourceIdKey && idKkSumber.has(sourceIdKey)) {
+            dilewati += 1;
+            peringatan.push(`ID KK sumber "${sourceIdKey}" muncul lebih dari sekali; baris duplikat dilewati.`);
+            continue;
+          }
+          const existing = modeImpor === 'tambah' ? undefined : cariKkAda(sourceId, sourceNumber);
+
+          const aksiKk = putuskanAksiImpor(modeImpor, Boolean(existing));
+          if (aksiKk === 'LENGKAPI') {
+            const kkTarget = existing;
+            if (!kkTarget) {
+              dilewati += 1;
+              peringatan.push(`KK "${item.namaKepalaKeluarga}" dilewati: tidak ada pasangan KK yang dapat dipastikan.`);
+              continue;
+            }
+            const patch = {
+              nomorKK: isiKosong(kkTarget.nomorKK, item.nomorKK),
+              namaKepalaKeluarga: isiKosong(kkTarget.namaKepalaKeluarga, item.namaKepalaKeluarga),
+              alamat: isiKosong(kkTarget.alamat, item.alamat),
+              KUB: isiKosong(kkTarget.KUB, item.KUB),
+            };
+            const bersih = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined));
+            if (Object.keys(bersih).length) {
+              st.ubahKk(kkTarget.id, bersih);
+              diperbaruiKk += 1;
+            } else dilewati += 1;
+            if (sourceIdKey) idKkSumber.set(sourceIdKey, kkTarget.id);
+            if (item.id) idKkSumber.set(item.id, kkTarget.id);
+            if (sourceNumber) idKkSumber.set(sourceNumber, kkTarget.id);
+            continue;
+          }
+
+          if (aksiKk === 'LEWATI') {
+            dilewati += 1;
+            if (existing) {
+              if (sourceIdKey) idKkSumber.set(sourceIdKey, existing.id);
+              if (item.id) idKkSumber.set(item.id, existing.id);
+              if (sourceNumber) idKkSumber.set(sourceNumber, existing.id);
+            }
+            continue;
+          }
+
+          const before = new Set(useAplikasi.getState().kk.map((record) => record.id));
+          st.tambahKk(item);
+          const added = useAplikasi.getState().kk.find((record) => !before.has(record.id));
+          if (!added) throw new Error('Gagal memperoleh ID KK yang baru dibuat.');
+          totalKk += 1;
+          if (sourceIdKey) idKkSumber.set(sourceIdKey, added.id);
+          if (item.id) idKkSumber.set(item.id, added.id);
+          if (sourceNumber) idKkSumber.set(sourceNumber, added.id);
+        }
+      }
+
+      // Import or enrich Umat after the source KK IDs have been resolved.
+      for (const sheet of sheets) {
+        const d = deteksiMap.get(sheet.nama);
+        if (!d || d.jenisSheet !== 'umat') continue;
+        const dataBaris = sheet.baris.slice(d.barisHeader);
+        const hasil = konversiBarisKeUmat(dataBaris, d.pemetaan, settings, 1);
+        peringatan.push(...hasil.peringatan);
+        let indexHasil = 0;
+        for (const row of dataBaris) {
+          const nama = nilaiTarget(row, d.pemetaan, 'nama');
+          if (!nama) continue;
+          const item = hasil.umat[indexHasil++];
+          if (!item) continue;
+          const sourceId = nilaiTarget(row, d.pemetaan, 'id');
+          if (sourceId && idUmatSumber.has(sourceId)) {
+            dilewati += 1;
+            peringatan.push(`ID Umat sumber "${sourceId}" muncul lebih dari sekali; baris duplikat dilewati.`);
+            continue;
+          }
+          const sourceKk = nilaiTarget(row, d.pemetaan, 'idKK');
+          const resolvedKk = sourceKk ? (idKkSumber.get(sourceKk) ?? sourceKk) : '';
+          if (sourceKk && !useAplikasi.getState().kk.some((record) => record.id === resolvedKk)) {
+            dilewati += 1;
+            peringatan.push(`Umat "${item.nama}" dilewati: referensi KK "${sourceKk}" tidak ditemukan.`);
+            continue;
+          }
+          item.idKK = resolvedKk;
+          const existing = modeImpor === 'tambah' ? undefined : cariUmatAda(sourceId, item.nama, item.tanggalLahir);
+          const aksiUmat = putuskanAksiImpor(modeImpor, Boolean(existing));
+
+          if (aksiUmat === 'LENGKAPI') {
+            if (!existing) {
+              dilewati += 1;
+              peringatan.push(`Umat "${item.nama}" dilewati: tidak ada pasangan ID/nama-tanggal lahir yang unik.`);
+              continue;
+            }
+            const patch = {
+              nama: isiKosong(existing.nama, item.nama),
+              jenisKelamin: isiKosong(existing.jenisKelamin, item.jenisKelamin),
+              tanggalLahir: isiKosong(existing.tanggalLahir, item.tanggalLahir),
+              agama: isiKosong(existing.agama, item.agama),
+              status: isiKosong(existing.status, item.status),
+              KUB: isiKosong(existing.KUB, item.KUB),
+              alamat: isiKosong(existing.alamat, item.alamat),
+              idKK: isiKosong(existing.idKK, item.idKK),
+            };
+            const bersih = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined));
+            if (Object.keys(bersih).length) {
+              st.ubahUmat(existing.id, bersih);
+              diperbaruiUmat += 1;
+            } else dilewati += 1;
+            if (sourceId) idUmatSumber.set(sourceId, existing.id);
+            if (item.id) idUmatSumber.set(item.id, existing.id);
+            continue;
+          }
+
+          if (aksiUmat === 'LEWATI') {
+            dilewati += 1;
+            if (existing) {
+              if (sourceId) idUmatSumber.set(sourceId, existing.id);
+              if (item.id) idUmatSumber.set(item.id, existing.id);
+            }
+            continue;
+          }
+
+          const before = new Set(useAplikasi.getState().umat.map((record) => record.id));
+          st.tambahUmat(item);
+          const added = useAplikasi.getState().umat.find((record) => !before.has(record.id));
+          if (!added) throw new Error('Gagal memperoleh ID Umat yang baru dibuat.');
+          totalUmat += 1;
+          if (sourceId) idUmatSumber.set(sourceId, added.id);
+          if (item.id) idUmatSumber.set(item.id, added.id);
+        }
+      }
+
+      // Events are only imported after their Umat references are resolvable.
+      for (const sheet of sheets) {
+        const d = deteksiMap.get(sheet.nama);
+        if (!d || d.jenisSheet !== 'peristiwa') continue;
+        const jenis = sheetKeJenisPeristiwa(sheet.nama);
+        if (!jenis) continue;
+        const dataBaris = sheet.baris.slice(d.barisHeader);
+        const hasil = konversiBarisKePeristiwa(dataBaris, d.pemetaan, jenis, settings, 1);
+        peringatan.push(...hasil.peringatan);
+        for (const event of hasil.peristiwa) {
+          const resolvedUmat = idUmatSumber.get(event.idUmat) ?? event.idUmat;
+          const person = useAplikasi.getState().umat.find((record) => record.id === resolvedUmat);
+          if (!person) {
+            dilewati += 1;
+            peringatan.push(`Peristiwa ${event.jenis} dilewati: ID Umat sumber "${event.idUmat}" tidak ditemukan.`);
+            continue;
+          }
+          const duplicate = useAplikasi.getState().peristiwa.some((existing) =>
+            existing.idUmat === person.id &&
+            existing.jenis === event.jenis &&
+            existing.tanggal === event.tanggal &&
+            existing.keterangan === event.keterangan
+          );
+          if (modeImpor !== 'tambah' && duplicate) {
+            dilewati += 1;
+            continue;
+          }
+          st.tambahPeristiwa(sinkronkanPeristiwa({ ...event, id: '', idUmat: person.id, nama: person.nama, jenisKelamin: person.jenisKelamin, tanggalLahir: person.tanggalLahir }, useAplikasi.getState()));
+          totalPeristiwa += 1;
         }
       }
 
@@ -149,11 +331,11 @@ export default function Impor() {
         'Impor Multi-Sheet',
         file.name,
         null,
-        { jumlahUmat: totalUmat, jumlahKk: totalKk, jumlahPeristiwa: totalPeristiwa, file: file.name, mode: modeImpor },
+        { jumlahUmat: totalUmat, jumlahKk: totalKk, jumlahPeristiwa: totalPeristiwa, diperbaruiUmat, diperbaruiKk, dilewati, file: file.name, mode: modeImpor },
       );
 
-      let p = `Berhasil mengimpor ${totalUmat} umat, ${totalKk} KK, dan ${totalPeristiwa} peristiwa dari "${file.name}".`;
-      if (peringatan.length > 0) p += ' Peringatan: ' + peringatan.slice(0, 3).join('; ');
+      let p = `Impor selesai: ${totalUmat} Umat baru, ${totalKk} KK baru, ${totalPeristiwa} peristiwa baru, ${diperbaruiUmat} Umat dilengkapi, ${diperbaruiKk} KK dilengkapi, ${dilewati} dilewati.`;
+      if (peringatan.length > 0) p += ' Peringatan: ' + peringatan.slice(0, 5).join('; ');
       setPesan(p);
     } catch (err) {
       setPesan('Gagal mengimpor: ' + (err instanceof Error ? err.message : String(err)));

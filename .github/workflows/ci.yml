@@ -1,0 +1,100 @@
+name: APPMI quality gates
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - develop/production-readiness
+  pull_request:
+    branches:
+      - develop/production-readiness
+
+permissions:
+  contents: read
+
+concurrency:
+  group: appmi-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            api/
+            db/
+            src/
+            tests/
+            public/
+            scripts/
+            docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB/
+            package.json
+            package-lock.json
+            tsconfig.json
+            tsconfig.app.json
+            tsconfig.node.json
+            vite.config.ts
+            eslint.config.js
+            index.html
+            vercel.json
+            ind.traineddata
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      # Source-image compression is audited by the dedicated source-document-compression-audit workflow.
+      - name: TypeScript and production build
+        run: npm run build
+      - name: ESLint
+        run: npm run lint
+      - name: Dependency vulnerability gate (moderate, high and critical block)
+        shell: bash
+        run: |
+          npm audit --json > "$RUNNER_TEMP/npm-audit.json" || true
+          node --input-type=commonjs -e '
+            const fs = require("node:fs");
+            const report = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const metadata = report.metadata?.vulnerabilities ?? {};
+            console.log("Dependency vulnerability summary:", JSON.stringify(metadata));
+            if ((metadata.moderate ?? 0) > 0 || (metadata.high ?? 0) > 0 || (metadata.critical ?? 0) > 0) {
+              console.error("Moderate/High/Critical dependency vulnerabilities must be resolved before acceptance.");
+              process.exitCode = 1;
+            }
+            for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+              const via = (item.via ?? []).map((entry) =>
+                typeof entry === "string" ? entry : entry.title
+              );
+              console.log(JSON.stringify({
+                package: name,
+                severity: item.severity,
+                direct: item.isDirect,
+                range: item.range,
+                fixAvailable: item.fixAvailable,
+                advisories: via
+              }));
+            }
+          ' "$RUNNER_TEMP/npm-audit.json"
+      - name: Generate representative 17-sheet export workbook
+        run: npm run export:smoke
+
+      - name: Generate workbook manifest evidence
+        run: node scripts/audit-template.mjs public/template/Form_Statistik_Umat.xlsx --expected-sheets=17 --out="$RUNNER_TEMP/appmi-workbook-manifest.json"
+      - name: Upload workbook manifest evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: appmi-workbook-manifest
+          path: |
+            ${{ runner.temp }}/appmi-workbook-manifest.json
+            public/template/Form_Statistik_Umat.xlsx
+            dist/APPMI-workbook-smoke.xlsx
+          if-no-files-found: error
+      - name: Unit and regression tests
+        run: npm test -- --reporter=verbose

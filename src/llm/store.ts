@@ -1,199 +1,80 @@
-// ============================================================================
-// Zustand state LLM — Fase 6 (opsional, default mati)
-// Kunci hanya di memori sesi, tidak tertulis ke disk.
-// ============================================================================
-
 import { create } from 'zustand';
-import { buatRouterDariEnv, LLMRouter } from './router.ts';
+import { LLMRouter } from './router.ts';
 import { type LLMKonfigurasi, type LLMKunci, type LLMStatus, KONFIGURASI_DEFAULT } from './types.ts';
 
+interface BackendKey { id: string; label: string; suffix: string; aktif: boolean; istirahatSampai?: number; pemakaianHariIni?: number; galatTerakhir?: string | null; }
+interface BackendResponse { settings?: { diaktifkan?: boolean; modeHanyaStruktur?: boolean; tingkat?: LLMKonfigurasi['tingkat'] } | null; kunci?: BackendKey[]; }
+const cloneDefault = () => JSON.parse(JSON.stringify(KONFIGURASI_DEFAULT)) as LLMKonfigurasi;
+
 function hitungStatus(kunci: LLMKunci[], router: LLMRouter | null, diaktifkan: boolean): LLMStatus {
-  const aktif = kunci.filter((k) => k.aktif).length;
-  const istirahat = kunci.filter((k) => k.istirahatSampai && Date.now() < k.istirahatSampai).length;
   return {
-    diaktifkan,
-    totalKunci: kunci.length,
-    kunciAktif: aktif,
-    kunciIstirahat: istirahat,
+    diaktifkan, totalKunci: kunci.length, kunciAktif: kunci.filter((k) => k.aktif).length,
+    kunciIstirahat: kunci.filter((k) => k.istirahatSampai && Date.now() < k.istirahatSampai).length,
     modelTingkat: (router?.konfigurasi.tingkat ?? []).map((t) => `${t.nama}: ${t.modelId}`),
-    galatTerakhir: null,
-    terakhirUji: null,
+    galatTerakhir: null, terakhirUji: null,
   };
 }
-
-interface LLMState {
-  konfigurasi: LLMKonfigurasi;
-  kunci: LLMKunci[];
-  router: LLMRouter | null;
-  status: LLMStatus;
-  inisialisasiDariEnv(): void;
-  muatDariBackend(): Promise<void>;
-  simpanKeBackend(): Promise<void>;
-  tambahKunci(label: string, nilai: string): void;
-  hapusKunci(index: number): void;
-  ubahAktifKunci(index: number, aktif: boolean): void;
-  ubahKonfigurasi(patch: Partial<LLMKonfigurasi>): void;
-  resetKeDefault(): void;
-  statusLengkap(): LLMStatus;
+function buatKunci(rows: BackendKey[]): LLMKunci[] {
+  return rows.map((k) => ({ id: k.id, label: k.label, nilai: '', suffix: k.suffix, aktif: k.aktif,
+    istirahatSampai: k.istirahatSampai, pemakaianHariIni: k.pemakaianHariIni ?? 0, galatTerakhir: k.galatTerakhir ?? null }));
 }
-
+interface LLMState {
+  konfigurasi: LLMKonfigurasi; kunci: LLMKunci[]; router: LLMRouter | null; status: LLMStatus;
+  inisialisasiDariEnv(): void; muatDariBackend(): Promise<void>; simpanKeBackend(): Promise<void>;
+  tambahKunci(label: string, nilai: string): Promise<void>; hapusKunci(index: number): Promise<void>;
+  ubahAktifKunci(index: number, aktif: boolean): void; ubahKonfigurasi(patch: Partial<LLMKonfigurasi>): void;
+  resetKeDefault(): void; statusLengkap(): LLMStatus;
+}
 export const useLLM = create<LLMState>((set, get) => ({
-  konfigurasi: JSON.parse(JSON.stringify(KONFIGURASI_DEFAULT)),
-  kunci: [],
-  router: null,
-  status: {
-    diaktifkan: false,
-    totalKunci: 0,
-    kunciAktif: 0,
-    kunciIstirahat: 0,
-    modelTingkat: [],
-    galatTerakhir: null,
-    terakhirUji: null,
-  },
-
-  inisialisasiDariEnv() {
-    const kunciDariEnv: Record<string, string> = {};
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const env = (import.meta as any).env ?? {};
-    for (const [key, val] of Object.entries(env)) {
-      if (key.startsWith('VITE_GOOGLE_API_KEY_') || key === 'GOOGLE_API_KEY_') {
-        if (typeof val === 'string' && val.length > 0) {
-          kunciDariEnv[key] = val;
-        }
-      }
-    }
-    // Urutkan menurut angka suffix
-    const entri = Object.entries(kunciDariEnv).sort((a, b) => {
-      const na = a[0].match(/\d+$/)?.[0] ?? '0';
-      const nb = b[0].match(/\d+$/)?.[0] ?? '0';
-      return parseInt(na, 10) - parseInt(nb, 10);
-    });
-    const kunciTerurut: Record<string, string> = {};
-    for (const [k, v] of entri) kunciTerurut[k] = v;
-
-    const kunci: LLMKunci[] = Object.entries(kunciTerurut).map(([label, nilai]) => ({
-      label,
-      nilai,
-      aktif: true,
-      pemakaianHariIni: 0,
-      galatTerakhir: null,
-    }));
-    const router = buatRouterDariEnv(kunciTerurut);
-    set({
-      kunci,
-      router,
-      konfigurasi: JSON.parse(JSON.stringify(KONFIGURASI_DEFAULT)),
-      status: hitungStatus(kunci, router, false),
-    });
-  },
-
+  konfigurasi: cloneDefault(), kunci: [], router: null,
+  status: { diaktifkan: false, totalKunci: 0, kunciAktif: 0, kunciIstirahat: 0, modelTingkat: [], galatTerakhir: null, terakhirUji: null },
+  inisialisasiDariEnv() { void get().muatDariBackend(); },
   async muatDariBackend() {
-    try {
-      const res = await fetch('/api/llm', { credentials: 'include' });
-      if (!res.ok) return;
-      const body = await res.json();
-      if (body.settings) {
-        const cfg = {
-          ...JSON.parse(JSON.stringify(KONFIGURASI_DEFAULT)),
-          diaktifkan: !!body.settings.diaktifkan,
-          modeHanyaStruktur: body.settings.modeHanyaStruktur !== false,
-          tingkat: Array.isArray(body.settings.tingkat) && body.settings.tingkat.length ? body.settings.tingkat : JSON.parse(JSON.stringify(KONFIGURASI_DEFAULT)).tingkat,
-          promptSistem: KONFIGURASI_DEFAULT.promptSistem,
-        };
-        set({ konfigurasi: cfg });
-      }
-      if (Array.isArray(body.kunci)) {
-        const kunci = body.kunci.map((k: any) => ({
-          label: k.label,
-          nilai: k.nilai,
-          aktif: k.aktif !== false,
-          istirahatSampai: k.istirahatSampai,
-          pemakaianHariIni: k.pemakaianHariIni ?? 0,
-          galatTerakhir: k.galatTerakhir ?? null,
-        }));
-        const router = kunci.length ? new LLMRouter(get().konfigurasi, kunci) : null;
-        set({ kunci, router, status: hitungStatus(kunci, router, get().konfigurasi.diaktifkan) });
-      }
-    } catch {
-      // abaikan
-    }
+    const res = await fetch('/api/llm', { credentials: 'include', cache: 'no-store' });
+    if (!res.ok) throw new Error('Gagal memuat pengaturan LLM.');
+    const body = await res.json() as BackendResponse;
+    const konfigurasi = { ...cloneDefault(), ...(body.settings ?? {}), promptSistem: KONFIGURASI_DEFAULT.promptSistem };
+    const kunci = buatKunci(body.kunci ?? []);
+    const router = kunci.length ? new LLMRouter(konfigurasi, kunci) : null;
+    set({ konfigurasi, kunci, router, status: hitungStatus(kunci, router, konfigurasi.diaktifkan) });
   },
-
   async simpanKeBackend() {
-    const st = get();
-    try {
-      await fetch('/api/llm', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ konfigurasi: st.konfigurasi, kunci: st.kunci }),
-      });
-    } catch {
-      // abaikan
-    }
+    const res = await fetch('/api/llm', { method: 'PUT', credentials: 'include',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ konfigurasi: get().konfigurasi }) });
+    if (!res.ok) throw new Error('Gagal menyimpan pengaturan LLM.');
   },
-
-  tambahKunci(label: string, nilai: string) {
-    set((st) => {
-      const kunciBaru = [...st.kunci, { label, nilai, aktif: true, pemakaianHariIni: 0, galatTerakhir: null }];
-      const env: Record<string, string> = {};
-      for (const k of kunciBaru) env[k.label] = k.nilai;
-      const router = buatRouterDariEnv(env);
-      return { kunci: kunciBaru, router, status: hitungStatus(kunciBaru, router, st.konfigurasi.diaktifkan) };
-    });
+  async tambahKunci(label, nilai) {
+    const res = await fetch('/api/llm', { method: 'POST', credentials: 'include',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'save-key', label, nilai }) });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || 'Gagal menyimpan kunci LLM.');
+    await get().muatDariBackend();
   },
-
-  hapusKunci(index: number) {
-    set((st) => {
-      const kunciBaru = st.kunci.filter((_, i) => i !== index);
-      const env: Record<string, string> = {};
-      for (const k of kunciBaru) env[k.label] = k.nilai;
-      const router = kunciBaru.length > 0 ? buatRouterDariEnv(env) : null;
-      return { kunci: kunciBaru, router, status: hitungStatus(kunciBaru, router, st.konfigurasi.diaktifkan) };
-    });
+  async hapusKunci(index) {
+    const key = get().kunci[index];
+    if (!key?.id) return;
+    const res = await fetch(`/api/llm?id=${encodeURIComponent(key.id)}`, { method: 'DELETE', credentials: 'include' });
+    if (!res.ok) throw new Error('Gagal menghapus kunci LLM.');
+    await get().muatDariBackend();
   },
-
-  ubahAktifKunci(index: number, aktif: boolean) {
-    set((st) => {
-      const kunciBaru = [...st.kunci];
-      kunciBaru[index].aktif = aktif;
-      const env: Record<string, string> = {};
-      for (const k of kunciBaru) env[k.label] = k.nilai;
-      const router = buatRouterDariEnv(env);
-      return { kunci: kunciBaru, router, status: hitungStatus(kunciBaru, router, st.konfigurasi.diaktifkan) };
-    });
+  ubahAktifKunci(index, aktif) {
+    const key = get().kunci[index];
+    if (!key?.id) return;
+    void fetch('/api/llm', { method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: key.id, aktif }) }).then((res) => { if (res.ok) void get().muatDariBackend(); });
   },
-
-  ubahKonfigurasi(patch: Partial<LLMKonfigurasi>) {
-    set((st) => {
-      const cfg = { ...st.konfigurasi, ...patch };
-      return {
-        konfigurasi: cfg,
-        status: hitungStatus(st.kunci, st.router, cfg.diaktifkan),
-      };
-    });
+  ubahKonfigurasi(patch) {
+    const konfigurasi = { ...get().konfigurasi, ...patch };
+    const { kunci, router } = get();
+    set({ konfigurasi, status: hitungStatus(kunci, router, konfigurasi.diaktifkan) });
   },
-
   resetKeDefault() {
-    set((st) => {
-      const cfg = JSON.parse(JSON.stringify(KONFIGURASI_DEFAULT));
-      return {
-        konfigurasi: cfg,
-        status: hitungStatus(st.kunci, st.router, false),
-      };
-    });
+    const konfigurasi = cloneDefault();
+    const { kunci, router } = get();
+    set({ konfigurasi, status: hitungStatus(kunci, router, false) });
   },
-
-  statusLengkap(): LLMStatus {
-    return get().status;
-  },
-})); 
-
+  statusLengkap() { return get().status; },
+}));
 useLLM.subscribe((state, prev) => {
-  if (state.kunci !== prev.kunci || state.konfigurasi !== prev.konfigurasi) {
-    void state.simpanKeBackend();
-  }
+  if (state.konfigurasi !== prev.konfigurasi) void state.simpanKeBackend().catch(() => undefined);
 });
-
-
-

@@ -1,0 +1,73 @@
+name: APPMI OCR Artifact Import
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    environment: appmi-development-storage
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.APPMI_DEV_DATABASE_URL || secrets.DATABASE_URL }}
+      MIGRATION_TARGET: development
+      EXPECTED_NEON_BRANCH_ID: br-billowing-cherry-a11u5dsk
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+        with:
+          ref: develop/production-readiness
+          fetch-depth: 1
+
+      - name: Validate development database secret
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Missing APPMI_DEV_DATABASE_URL (or DATABASE_URL) GitHub Actions secret. Add the Neon Development connection string, then rerun this workflow."
+            exit 1
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Download verified OCR artifact from original full batch
+        uses: actions/download-artifact@v4
+        with:
+          name: APPMI-KUB1-KUB4-FULL-OCR
+          run-id: 44848832170
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: previous-ocr-artifact
+
+      - name: Extract original OCR output
+        run: |
+          test -f previous-ocr-artifact/APPMI-KUB1-KUB4-OCR.zip
+          unzip -q previous-ocr-artifact/APPMI-KUB1-KUB4-OCR.zip -d .
+
+      - name: Prepare hash-addressed OCR output names
+        run: node scripts/prepare-legacy-kub-ocr-artifact.js
+
+      - name: Verify OCR artifact against all current source scans
+        run: node scripts/verify-ocr-artifact.js
+
+      - name: Import OCR evidence to Neon Development
+        run: node scripts/import-legacy-kub-ocr-artifact.js
+
+      - name: Upload OCR staging evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: APPMI-KUB-OCR-STAGING-RESULTS
+          path: |
+            ocr-output/manifest.tsv
+            ocr-output/quality-audit.json
+          if-no-files-found: warn
+          retention-days: 30

@@ -1,3 +1,7 @@
+**REFERENSI KERJA TERKINI:** Revisi APPMI hingga final acceptance wajib mengikuti [`docs/APP-MASTER-REVISION-REFERENCE.md`](APP-MASTER-REVISION-REFERENCE.md). Dokumen tersebut adalah satu-satunya referensi kerja kanonis dan mengonsolidasikan keputusan pemilik, kebutuhan, baseline, fase, serta acceptance. File ini dipertahankan sebagai rancangan awal/historis v1.3; jangan gunakan secara terpisah bila bertentangan dengan referensi kanonis.
+
+---
+
 # plan.md — Aplikasi Input & Verifikasi Statistik Umat (1 Lingkungan)
 
 > Versi 1.3 — rancangan UX global (sinkron Git terenkripsi + router LLM Gemini multi-kunci) · Dasar: `Form_Statistik_Umat.xlsx` (17 sheet, tahun statistik 2026)

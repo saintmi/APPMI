@@ -6,12 +6,15 @@
 import { create } from 'zustand';
 import type {
   Settings, Kk, Umat, Peristiwa, RiwayatPindahAlamat,
-  AuditLogEntry, Penanda, KeputusanDuplikat, Lampiran,
+  AuditLogEntry, Penanda, KeputusanDuplikat, Lampiran, KategoriDokumen, SumberDataDokumen,
 } from '../engine/types.ts';
 import { buatEntriAudit, seedAuditCounter } from '../engine/audit.ts';
 import { terapkanStatus, terapkanStatusUntuk } from '../engine/status.ts';
 import { IdAllocator, ID_UMAT, ID_KK, ID_PERISTIWA } from '../engine/idAllocator.ts';
 import { STATUS_AKTIF } from '../engine/types.ts';
+import { buatLampiranDariFile } from '../utils/attachment-compression.ts';
+import { uploadPrivateAttachment, deletePrivateAttachment } from '../utils/private-storage.ts';
+import { isAuthenticated } from '../auth/auth.ts';
 
 export interface Snapshot {
   settings: Settings | null;
@@ -56,6 +59,7 @@ export interface PermintaanKonfirmasi {
 export interface AplikasiState {
   settings: Settings | null;
   umat: Umat[];
+  statusAdministratifById: Record<string, NonNullable<Umat['statusAdministratif']>>;
   kk: Kk[];
   peristiwa: Peristiwa[];
   riwayat: RiwayatPindahAlamat[];
@@ -74,6 +78,8 @@ export interface AplikasiState {
   tandaiStatus(status: StatusSimpan, pesan?: string | null): void;
   persistedPerangkatMuat(persistensi: Persistensi): Promise<void>;
   setSettings(s: Settings): void;
+  setStatusAdministratif(id: string, status: NonNullable<Umat['statusAdministratif']> | null): void;
+  setStatusAdministratifBulk(items: Array<{ id_umat: string; status: 'AKTIF' | 'NONAKTIF'; tanggal_efektif: string }>): void;
   tambahUmat(u: Umat): void;
   ubahUmat(id: string, patch: Partial<Umat>): void;
   hapusUmat(id: string): void;
@@ -97,8 +103,10 @@ export interface AplikasiState {
   tutupPesan(id: number): void;
   mintaKonfirmasi(opts: { judul: string; pesan: string; labelKonfirmasi?: string; tone?: 'biasa' | 'berbahaya' }): Promise<boolean>;
   tutupKonfirmasi(ya: boolean): void;
-  unggahLampiran(entitas: 'umat' | 'kk', idEntitas: string, file: File): Promise<void>;
-  hapusLampiran(entitas: 'umat' | 'kk', idEntitas: string, lampiranId: string): void;
+  unggahLampiran(entitas: 'umat' | 'kk', idEntitas: string, file: File, metadata?: { kategoriDokumen?: KategoriDokumen; sumberData?: SumberDataDokumen; confidenceOcr?: number; catatanVerifikasi?: string }): Promise<void>;
+  perbaruiLampiran(entitas: 'umat' | 'kk', idEntitas: string, lampiranId: string, patch: Pick<Lampiran, 'statusVerifikasi' | 'catatanVerifikasi' | 'diverifikasiOleh' | 'diverifikasiPada'>): void;
+  perbaruiStatusStorageLampiran(entitas: 'umat' | 'kk', idEntitas: string, lampiranId: string, patch: Pick<Lampiran, 'storageKey' | 'storageStatus' | 'storageVerifiedAt' | 'storageError'>): void;
+  hapusLampiran(entitas: 'umat' | 'kk', idEntitas: string, lampiranId: string): Promise<void>;
 }
 
 export function snapshotDari(st: AplikasiState): Snapshot {
@@ -151,6 +159,7 @@ let penghitungPesan = 0;
 export const useAplikasi = create<AplikasiState>((set, get) => ({
   settings: null,
   umat: [],
+  statusAdministratifById: {},
   kk: [],
   peristiwa: [],
   riwayat: [],
@@ -200,6 +209,24 @@ export const useAplikasi = create<AplikasiState>((set, get) => ({
     if (s) get().muatDariSnapshot(s);
   },
 
+  setStatusAdministratif(id, status) {
+    set((st) => {
+      const next = { ...st.statusAdministratifById };
+      if (status) next[id] = status;
+      else delete next[id];
+      return { statusAdministratifById: next };
+    });
+  },
+
+  setStatusAdministratifBulk(items) {
+    const next: Record<string, NonNullable<Umat['statusAdministratif']>> = {};
+    for (const item of items) {
+      if (!item.id_umat || !['AKTIF','NONAKTIF'].includes(item.status)) continue;
+      next[item.id_umat] = { status: item.status, tanggalEfektif: String(item.tanggal_efektif).slice(0,10) };
+    }
+    set({ statusAdministratifById: next });
+  },
+
   setSettings(s: Settings) {
     set((st) => {
       const sebelum = ambilSnapshotLengkap(st);
@@ -211,7 +238,7 @@ export const useAplikasi = create<AplikasiState>((set, get) => ({
 
   tambahUmat(u: Umat) {
     const id = alokasiUmat.alokasi();
-    const baru: Umat = { ...u, id, status: STATUS_AKTIF, lampiran: u.lampiran ?? [] };
+    const baru: Umat = { ...u, id, status: u.status?.trim() ? u.status : STATUS_AKTIF, lampiran: u.lampiran ?? [] };
     set((st) => {
       const sebelum = ambilSnapshotLengkap(st);
       const next = { ...st, umat: [...st.umat, baru] };
@@ -300,60 +327,106 @@ export const useAplikasi = create<AplikasiState>((set, get) => ({
     alokasiKk.bebas(id);
   },
 
-  unggahLampiran(entitas: 'umat' | 'kk', idEntitas: string, file: File): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const pembaca = new FileReader();
-      pembaca.onload = () => {
-        const data = pembaca.result as ArrayBuffer;
-        const lampiran: Lampiran = {
-          id: 'L' + Date.now(),
-          nama: file.name,
-          tipe: file.type,
-          ukuran: file.size,
-          sumber: 'lokal',
-          idDrive: undefined,
-          diunggahPada: new Date().toISOString(),
-          data,
-        };
-        set((st) => {
-          const sebelum = ambilSnapshotLengkap(st);
-          let next: AplikasiState;
-          if (entitas === 'umat') {
-            next = {
-              ...st,
-              umat: st.umat.map((u) =>
-                u.id === idEntitas
-                  ? { ...u, lampiran: [...(u.lampiran ?? []), lampiran] }
-                  : u,
-              ),
-            };
-          } else {
-            next = {
-              ...st,
-              kk: st.kk.map((k) =>
-                k.id === idEntitas
-                  ? { ...k, lampiran: [...(k.lampiran ?? []), lampiran] }
-                  : k,
-              ),
-            };
-          }
-          const entri = buatEntriAudit(
-            'TAMBAH',
-            entitas.toUpperCase(),
-            idEntitas,
-            sebelum,
-            ambilSnapshotLengkap(next),
-          );
-          return tambahEntriKeState(next, entri);
-        });
-        resolve();
-      };
-      pembaca.onerror = () => reject(new Error('Gagal membaca file.'));
-      pembaca.readAsArrayBuffer(file);
+  async unggahLampiran(
+    entitas: 'umat' | 'kk',
+    idEntitas: string,
+    file: File,
+    metadata: { kategoriDokumen?: KategoriDokumen; sumberData?: SumberDataDokumen; confidenceOcr?: number; catatanVerifikasi?: string } = {},
+  ): Promise<void> {
+    let lampiran = await buatLampiranDariFile(file, metadata);
+    if (isAuthenticated()) {
+      try { lampiran = await uploadPrivateAttachment(lampiran); }
+      catch (error) {
+        lampiran = { ...lampiran, storageStatus: 'FAILED', storageError: error instanceof Error ? error.message : 'Upload object storage gagal.' };
+      }
+    } else {
+      lampiran = { ...lampiran, storageStatus: 'PENDING' };
+    }
+    const state = get();
+    const pemilikAda = entitas === 'umat'
+      ? state.umat.some((item) => item.id === idEntitas)
+      : state.kk.some((item) => item.id === idEntitas);
+    if (!pemilikAda) throw new Error('Data pemilik lampiran tidak ditemukan.');
+    const totalLampiran = [...state.umat, ...state.kk]
+      .flatMap((item) => item.lampiran ?? [])
+      .reduce((total, item) => total + (Number(item.ukuran) || 0), 0);
+    if (totalLampiran + lampiran.ukuran > 2.5 * 1024 * 1024) {
+      throw new Error('Total lampiran lokal dibatasi 2,5 MB. Hapus atau pindahkan lampiran lama sebelum menambah scan.');
+    }
+    set((st) => {
+      const pemilikMasihAda = entitas === 'umat'
+        ? st.umat.some((item) => item.id === idEntitas)
+        : st.kk.some((item) => item.id === idEntitas);
+      if (!pemilikMasihAda) throw new Error('Data pemilik lampiran tidak ditemukan saat penyimpanan.');
+      const sebelum = ambilSnapshotLengkap(st);
+      const next: AplikasiState = entitas === 'umat'
+        ? { ...st, umat: st.umat.map((u) => u.id === idEntitas ? { ...u, lampiran: [...(u.lampiran ?? []), lampiran] } : u) }
+        : { ...st, kk: st.kk.map((k) => k.id === idEntitas ? { ...k, lampiran: [...(k.lampiran ?? []), lampiran] } : k) };
+      const entri = buatEntriAudit('TAMBAH', entitas.toUpperCase(), idEntitas, sebelum, ambilSnapshotLengkap(next));
+      return tambahEntriKeState(next, entri);
+    });
+  },
+  perbaruiLampiran(
+    entitas: 'umat' | 'kk',
+    idEntitas: string,
+    lampiranId: string,
+    patch: Pick<Lampiran, 'statusVerifikasi' | 'catatanVerifikasi' | 'diverifikasiOleh' | 'diverifikasiPada'>,
+  ): void {
+    if (patch.statusVerifikasi === 'TERVERIFIKASI' && (!patch.diverifikasiOleh || !patch.diverifikasiPada)) {
+      throw new Error('Verifikasi dokumen harus mencatat pemeriksa dan waktu verifikasi.');
+    }
+    set((st) => {
+      const sebelum = ambilSnapshotLengkap(st);
+      let ditemukan = false;
+      const next: AplikasiState = entitas === 'umat'
+        ? { ...st, umat: st.umat.map((u) => {
+            if (u.id !== idEntitas) return u;
+            const lampiran = (u.lampiran ?? []).map((item) => {
+              if (item.id !== lampiranId) return item;
+              ditemukan = true;
+              return { ...item, ...patch };
+            });
+            return { ...u, lampiran };
+          }) }
+        : { ...st, kk: st.kk.map((k) => {
+            if (k.id !== idEntitas) return k;
+            const lampiran = (k.lampiran ?? []).map((item) => {
+              if (item.id !== lampiranId) return item;
+              ditemukan = true;
+              return { ...item, ...patch };
+            });
+            return { ...k, lampiran };
+          }) };
+      if (!ditemukan) return st;
+      const entri = buatEntriAudit('UBAH', 'Verifikasi Dokumen', lampiranId, sebelum, ambilSnapshotLengkap(next));
+      return tambahEntriKeState(next, entri);
     });
   },
 
-  hapusLampiran(entitas: 'umat' | 'kk', idEntitas: string, lampiranId: string): void {
+  perbaruiStatusStorageLampiran(entitas: 'umat' | 'kk', idEntitas: string, lampiranId: string, patch: Pick<Lampiran, 'storageKey' | 'storageStatus' | 'storageVerifiedAt' | 'storageError'>): void {
+    set((st) => {
+      const sebelum = ambilSnapshotLengkap(st);
+      let ditemukan = false;
+      const update = (items: Lampiran[]) => items.map(item => {
+        if (item.id !== lampiranId) return item;
+        ditemukan = true;
+        return { ...item, ...patch };
+      });
+      const next: AplikasiState = entitas === 'umat'
+        ? { ...st, umat: st.umat.map(u => u.id === idEntitas ? { ...u, lampiran: update(u.lampiran ?? []) } : u) }
+        : { ...st, kk: st.kk.map(k => k.id === idEntitas ? { ...k, lampiran: update(k.lampiran ?? []) } : k) };
+      if (!ditemukan) return st;
+      const entri = buatEntriAudit('UBAH', 'Status Penyimpanan Lampiran', lampiranId, sebelum, ambilSnapshotLengkap(next));
+      return tambahEntriKeState(next, entri);
+    });
+  },
+
+  async hapusLampiran(entitas: 'umat' | 'kk', idEntitas: string, lampiranId: string): Promise<void> {
+    const state = get();
+    const owner = entitas === 'umat' ? state.umat.find(u => u.id === idEntitas) : state.kk.find(k => k.id === idEntitas);
+    const attachment = owner?.lampiran?.find(item => item.id === lampiranId);
+    if (!attachment) return;
+    if (attachment.storageStatus === 'VERIFIED') await deletePrivateAttachment(attachment);
     set((st) => {
       const sebelum = ambilSnapshotLengkap(st);
       let next: AplikasiState;
@@ -587,7 +660,7 @@ function tambahEntriKeState(st: AplikasiState, entri: AuditLogEntry): Partial<Ap
 // Turunan status/rekap/penanda dari state (dihitung, tidak disimpan)
 // ============================================================================
 
-import { deriveStatus, hitungUmur } from '../engine/status.ts';
+import { deriveStatus, hitungUmur, statusEfektifUmat } from '../engine/status.ts';
 import { computeRekap, computeRekapByKUB } from '../engine/rekap.ts';
 import { computeWarnings } from '../engine/warnings.ts';
 import { buildIdentitasPeristiwa, sinkronkanPeristiwaDariUmat } from '../engine/sync.ts';
@@ -608,9 +681,11 @@ export function umatDenganStatus(st: AplikasiState): UmatDenganStatus[] {
   return st.umat.map((u) => {
     const ps = perUmat.get(u.id) ?? [];
     const status = deriveStatus(ps, acuan);
+    const statusAdministratif = st.statusAdministratifById[u.id] ?? null;
     return {
       ...u,
-      status: status.status,
+      status: statusEfektifUmat({ ...u, status: status.status }, statusAdministratif),
+      statusAdministratif,
       umur: hitungUmur(u.tanggalLahir, acuan),
       peristiwa: ps,
     };
@@ -618,11 +693,11 @@ export function umatDenganStatus(st: AplikasiState): UmatDenganStatus[] {
 }
 
 export function rekapDariState(st: AplikasiState) {
-  return computeRekap(st.umat, st.peristiwa, st.settings ?? {});
+  return computeRekap(umatDenganStatus(st), st.peristiwa, st.settings ?? {});
 }
 
 export function rekapByKUBDariState(st: AplikasiState) {
-  return computeRekapByKUB(st.umat, st.peristiwa, st.settings ?? {});
+  return computeRekapByKUB(umatDenganStatus(st), st.peristiwa, st.settings ?? {});
 }
 
 export function penandaDariState(st: AplikasiState): Penanda[] {

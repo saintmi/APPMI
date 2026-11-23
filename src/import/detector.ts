@@ -5,7 +5,7 @@
 import type { JenisPeristiwa, Kk, Peristiwa, Umat } from '../engine/types.ts';
 import { type LLMRouter } from '../llm/router.ts';
 
-export type JenisSheet = 'umat' | 'kk' | 'peristiwa';
+export type JenisSheet = 'umat' | 'kk' | 'peristiwa' | 'unknown';
 
 export interface KolomCandidate {
   header: string;           // teks header asli di berkas
@@ -33,14 +33,22 @@ const SINONIM: Record<string, string[]> = {
   agama: ['agama'],
   status: ['status', 'status umat', 'status keaktifan'],
   KUB: ['kub', 'kelompok umat bupati', 'keterangan kub', 'basis/stasi', 'basis', 'stasi'],
-  idKK: ['id kk', 'kk', 'nomor kk', 'id keluarga', 'nomor kk'],
+  idKK: ['id kk', 'id keluarga'],
   alamat: ['alamat', 'alamat lengkap'],
-  id: ['id', 'id umat', 'nomor id', 'no id'],
+  id: ['id', 'nomor id', 'no id'],
   idUmat: ['id umat', 'id', 'nomor id', 'no id'],
   keterangan: ['keterangan', 'catatan', 'keterangan peristiwa'],
   nomorKK: ['nomor kk', 'no kk', 'kk'],
   namaKepalaKeluarga: ['nama kepala keluarga', 'kepala keluarga', 'nama kk'],
 };
+
+function kunciKolomTerurut(baris: { sel: Record<string, string | null> }[]): string[] {
+  // XLSX parsers may omit empty cells. Build the column index from the union
+  // of every row, not only the first data row, or sparse rows shift mappings.
+  return [...new Set(baris.flatMap((b) => Object.keys(b.sel)))].sort((a, b) =>
+    a.localeCompare(b),
+  );
+}
 
 function normalisasiTeks(t: string): string {
   return t
@@ -123,14 +131,24 @@ export function deteksiKolom(sheet: { nama: string; baris: { nomor: number; sel:
     let alasan = '';
     // cek semua target — hanya terima match minimal 'sedang'
     let terbaik: { target: string; keyakinan: KolomCandidate['keyakinan']; alasan: string } | null = null;
-    for (const t of Object.keys(SINONIM)) {
-      const c = hitungKeyakinan(headerText, t);
-      if (c.keyakinan === 'tinggi') {
-        terbaik = { target: t, keyakinan: c.keyakinan, alasan: c.alasan };
-        break;
-      }
-      if (c.keyakinan === 'sedang' && !terbaik) {
-        terbaik = { target: t, keyakinan: c.keyakinan, alasan: c.alasan };
+    const targetOrder = jenisSheet === 'peristiwa'
+      ? ['idUmat', ...Object.keys(SINONIM).filter((target) => target !== 'idUmat')]
+      : Object.keys(SINONIM).filter((target) => target !== 'idUmat');
+    // "ID KK" is the primary key on a DATA KK sheet, but a foreign
+    // key on DATA UMAT. Keep the meaning dependent on the sheet type.
+    const headerNormalized = normalisasiTeks(headerText);
+    if (jenisSheet === 'kk' && ['id kk', 'id keluarga'].includes(headerNormalized)) {
+      terbaik = { target: 'id', keyakinan: 'tinggi', alasan: 'ID keluarga pada sheet DATA KK adalah primary key.' };
+    } else {
+      for (const t of targetOrder) {
+        const c = hitungKeyakinan(headerText, t);
+        if (c.keyakinan === 'tinggi') {
+          terbaik = { target: t, keyakinan: c.keyakinan, alasan: c.alasan };
+          break;
+        }
+        if (c.keyakinan === 'sedang' && !terbaik) {
+          terbaik = { target: t, keyakinan: c.keyakinan, alasan: c.alasan };
+        }
       }
     }
 
@@ -141,7 +159,7 @@ export function deteksiKolom(sheet: { nama: string; baris: { nomor: number; sel:
     }
 
     // Jika masih rendah, coba dari pola isi
-    if (keyakinan === 'rendah' || !target) {
+    if (jenisSheet !== 'unknown' && (keyakinan === 'rendah' || !target)) {
       const dariPolai = deteksiDariPolai(nilaiContoh.map((v) => v ?? ''), jenisSheet);
       if (dariPolai) {
         target = dariPolai;
@@ -179,7 +197,7 @@ export function konversiBarisKeUmat(
   let idCounter = idMulai;
 
   // Bangun map kunci header (mis. 'A', 'B') → target model
-  const kunciTerurut = Object.keys(baris[0]?.sel ?? {}).sort((a, b) => a.localeCompare(b));
+  const kunciTerurut = kunciKolomTerurut(baris);
   const kunciKeTarget = new Map<string, string>();
   for (const p of pemetaan) {
     const kunci = kunciTerurut[p.index];
@@ -202,7 +220,7 @@ export function konversiBarisKeUmat(
     const kub = ambilNilai(b.sel, 'KUB').trim();
     const idKK = ambilNilai(b.sel, 'idKK').trim();
     const alamat = ambilNilai(b.sel, 'alamat').trim();
-    const idExist = ambilNilai(b.sel, 'id').trim();
+    const idExist = ambilNilai(b.sel, 'id').trim() || ambilNilai(b.sel, 'idKK').trim();
 
     const id = idExist || `UM${String(idCounter++).padStart(5, '0')}`;
 
@@ -242,7 +260,7 @@ export async function deteksiKolomDenganLLM(
   settings: { namaLingkungan: string; daftarKUB: string[]; tanggalAcuan: string },
 ): Promise<DeteksiHasil> {
   const dasar = deteksiKolom(sheet, jenisSheet);
-  if (!llm || !llm.konfigurasi.diaktifkan) {
+  if (jenisSheet === 'unknown' || !llm || !llm.konfigurasi.diaktifkan) {
     return dasar;
   }
 
@@ -257,7 +275,7 @@ export async function deteksiKolomDenganLLM(
   const contohPerKolom = new Map<string, string[]>();
   const barisData = sheet.baris.slice(dasar.barisHeader);
   for (const p of ambigu) {
-    const kunci = Object.keys(barisData[0]?.sel ?? {}).sort((a, b) => a.localeCompare(b))[p.index];
+    const kunci = kunciKolomTerurut(barisData)[p.index];
     if (kunci) {
       contohPerKolom.set(p.header, barisData.map((b) => b.sel[kunci] ?? '').filter((v) => v).slice(0, 5));
     }
@@ -324,7 +342,7 @@ export function klasifikasiSheet(namaSheet: string): JenisSheet {
   if (upper === 'DATA UMAT') return 'umat';
   if (upper === 'DATA KK') return 'kk';
   if (sheetKeJenisPeristiwa(namaSheet)) return 'peristiwa';
-  return 'umat'; // default: treats as umat-compatible
+  return 'unknown'; // default: treats as umat-compatible
 }
 
 /**
@@ -343,7 +361,7 @@ export function konversiBarisKePeristiwa(
   const peringatan: string[] = [];
   let idCounter = idMulai;
 
-  const kunciTerurut = Object.keys(baris[0]?.sel ?? {}).sort((a, b) => a.localeCompare(b));
+  const kunciTerurut = kunciKolomTerurut(baris);
   const kunciKeTarget = new Map<string, string>();
   for (const p of pemetaan) {
     const kunci = kunciTerurut[p.index];
@@ -395,7 +413,7 @@ export function konversiBarisKeKk(
   const peringatan: string[] = [];
   let idCounter = idMulai;
 
-  const kunciTerurut = Object.keys(baris[0]?.sel ?? {}).sort((a, b) => a.localeCompare(b));
+  const kunciTerurut = kunciKolomTerurut(baris);
   const kunciKeTarget = new Map<string, string>();
   for (const p of pemetaan) {
     const kunci = kunciTerurut[p.index];

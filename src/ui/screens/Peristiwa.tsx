@@ -10,12 +10,12 @@ import PersonLink from '../components/PersonLink.tsx';
 import Field from '../components/Field.tsx';
 
 const JENIS_PERISTIWA: JenisPeristiwa[] = [
-  'KEMATIAN', 'PINDAH AGAMA', 'MUTASI_KELUAR', 'MUTASI_MASUK', 'DITERIMA MASUK',
+  'KEMATIAN', 'PINDAH AGAMA', 'MUTASI', 'MUTASI_KELUAR', 'MUTASI_MASUK', 'DITERIMA MASUK',
   'BAPTIS', 'KRISMA', 'KOMUNI PERTAMA', 'PERMINYAKAN SUCI', 'SEMINARI BIARA',
   'PERKAWINAN GEREJANI', 'PEMBUBARAN', 'PINDAH ALAMAT',
 ];
 
-const MUTASI_JENIS: JenisPeristiwa[] = ['MUTASI_KELUAR', 'MUTASI_MASUK', 'DITERIMA MASUK', 'PINDAH ALAMAT'];
+const MUTASI_JENIS: JenisPeristiwa[] = ['MUTASI_KELUAR', 'MUTASI_MASUK', 'DITERIMA MASUK', 'PINDAH ALAMAT', 'MUTASI'];
 const SAKRAMEN_JENIS: JenisPeristiwa[] = ['BAPTIS', 'KRISMA', 'KOMUNI PERTAMA'];
 
 function jenisDefaultUntuk(jenis?: string): JenisPeristiwa {
@@ -35,7 +35,10 @@ function cocokJenis(p: Peristiwa, jenis?: string): boolean {
 export default function Peristiwa({ jenis }: { jenis?: string }) {
   const st = useAplikasi();
   const [form, setForm] = useState({
-    idUmat: '', jenis: jenisDefaultUntuk(jenis), tanggal: '', keterangan: '',
+    idUmat: '', idUmatPasangan: '', jenis: jenisDefaultUntuk(jenis), tanggal: '', keterangan: '',
+    paroki: '', nomorRegister: '', asalGerejaKristen: '', tanpaBaptis: '',
+    agamaBaru: '', jenisMutasi: '', ruteMutasi: '', asalTujuan: '', parokiKeuskupan: '',
+    pelaksanaanLewat: '', jalurSeminariBiara: '', statusSeminari: '', tanggalMulaiStatus: '', agamaPasangan: '',
   });
   const [editId, setEditId] = useState<string | null>(null);
   const [editTanggal, setEditTanggal] = useState('');
@@ -47,6 +50,11 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
 
   const umat = st.umat;
   const umatTerpilih = umat.find((x) => x.id === form.idUmat);
+  const pasanganTerpilih = umat.find((x) => x.id === form.idUmatPasangan);
+  const isCoupleEvent = form.jenis === 'PERKAWINAN GEREJANI' || form.jenis === 'PEMBUBARAN';
+  const isDirectionalMutasi = ['MUTASI', 'MUTASI_KELUAR', 'MUTASI_MASUK'].includes(form.jenis);
+  const isInitiation = SAKRAMEN_JENIS.includes(form.jenis);
+  const isSeminari = form.jenis === 'SEMINARI BIARA';
   const umatFiltered = umat
     .filter((u) => {
       const q = umatQuery.trim().toLowerCase();
@@ -62,7 +70,10 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
 
 
   useEffect(() => {
-    setForm((f) => ({ ...f, jenis: jenisDefaultUntuk(jenis) }));
+    const timer = window.setTimeout(() => {
+      setForm((f) => ({ ...f, jenis: jenisDefaultUntuk(jenis) }));
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [jenis]);
 
   const daftarJenis =
@@ -76,6 +87,7 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
     const u = umat.find((x) => x.id === form.idUmat);
     if (!u) { st.tampilkanPesan('Umat tidak ditemukan.', 'galat'); return; }
     if (!form.tanggal) { st.tampilkanPesan('Tanggal peristiwa wajib diisi.', 'galat'); return; }
+    if (isCoupleEvent && (!form.idUmatPasangan || form.idUmatPasangan === form.idUmat)) { st.tampilkanPesan('Pilih Umat pasangan yang berbeda untuk peristiwa perkawinan/pembubaran.', 'galat'); return; }
 
     const meta: string[] = [];
     if (isMutasi) meta.push(`Berpindah ke lingkungan lain: ${berpindahLingkungan ? 'Ya' : 'Tidak'}`);
@@ -83,12 +95,31 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
     const keteranganFinal = [form.keterangan.trim(), meta.join('; ')].filter(Boolean).join(' | ');
 
     const p: Peristiwa = {
-      id: '', idUmat: form.idUmat, jenis: form.jenis, nama: u.nama, lingkungan: st.settings?.namaLingkungan ?? '',
+      id: '', idUmat: form.idUmat, idUmatPasangan: form.idUmatPasangan || undefined, jenis: form.jenis, nama: u.nama, lingkungan: st.settings?.namaLingkungan ?? '',
       jenisKelamin: u.jenisKelamin, tanggalLahir: u.tanggalLahir, tanggal: form.tanggal, keterangan: keteranganFinal,
+      paroki: form.paroki.trim() || undefined,
+      nomorRegister: form.nomorRegister.trim() || undefined,
+      asalGerejaKristen: form.asalGerejaKristen.trim() || undefined,
+      tanpaBaptis: form.tanpaBaptis === '' ? undefined : form.tanpaBaptis === 'Ya',
+      agamaBaru: form.agamaBaru || undefined,
+      jenisMutasi: form.jenisMutasi || undefined,
+      ruteMutasi: form.ruteMutasi || undefined,
+      asalTujuan: form.asalTujuan.trim() || undefined,
+      parokiKeuskupan: form.parokiKeuskupan.trim() || undefined,
+      agamaPasangan: form.agamaPasangan || undefined,
+      pelaksanaanLewat: form.pelaksanaanLewat || undefined,
+      jalurSeminariBiara: form.jalurSeminariBiara || undefined,
+      statusSeminari: form.statusSeminari || undefined,
+      tanggalMulaiStatus: form.tanggalMulaiStatus || undefined,
     };
     st.tambahPeristiwa(p);
     await persistensiAktif().simpan(snapshotDari(useAplikasi.getState()));
-    setForm({ idUmat: '', jenis: jenisDefaultUntuk(jenis), tanggal: '', keterangan: '' });
+    setForm({
+      idUmat: '', idUmatPasangan: '', jenis: jenisDefaultUntuk(jenis), tanggal: '', keterangan: '',
+      paroki: '', nomorRegister: '', asalGerejaKristen: '', tanpaBaptis: '',
+      agamaBaru: '', jenisMutasi: '', ruteMutasi: '', asalTujuan: '', parokiKeuskupan: '',
+      pelaksanaanLewat: '', jalurSeminariBiara: '', statusSeminari: '', tanggalMulaiStatus: '', agamaPasangan: '',
+    });
     setUmatQuery('');
     setUmatOpen(false);
     setBerpindahLingkungan(false);
@@ -188,9 +219,106 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
             ))}
           </select>
         </Field>
+        {isCoupleEvent && (
+          <Field label="Umat pasangan" required>
+            <select className="field__control" value={form.idUmatPasangan} onChange={(e) => setForm({ ...form, idUmatPasangan: e.target.value })}>
+              <option value="">Pilih Umat pasangan…</option>
+              {umat.filter((person) => person.id !== form.idUmat).map((person) => (
+                <option key={person.id} value={person.id}>{person.nama || '(tanpa nama)'} ({person.id})</option>
+              ))}
+            </select>
+            {pasanganTerpilih && <div className="muted" style={{ marginTop: 4, fontSize: 12 }}>Pasangan: {pasanganTerpilih.nama} · KK {pasanganTerpilih.idKK}</div>}
+          </Field>
+        )}
         <Field label="Tanggal" required>
           <input className="field__control" type="text" placeholder="dd/MM/yyyy" value={form.tanggal} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} />
         </Field>
+        {isInitiation && (
+          <Field label="Paroki/Gereja penerima sakramen">
+            <input className="field__control" value={form.paroki} onChange={(e) => setForm({ ...form, paroki: e.target.value })} />
+          </Field>
+        )}
+        {form.jenis === 'BAPTIS' && (
+          <Field label="Nomor Buku Baptis">
+            <input className="field__control" value={form.nomorRegister} onChange={(e) => setForm({ ...form, nomorRegister: e.target.value })} />
+          </Field>
+        )}
+        {form.jenis === 'DITERIMA MASUK' && (
+          <>
+            <Field label="Asal Gereja Kristen">
+              <input className="field__control" value={form.asalGerejaKristen} onChange={(e) => setForm({ ...form, asalGerejaKristen: e.target.value })} />
+            </Field>
+            <Field label="Tanpa Baptis">
+              <select className="field__control" value={form.tanpaBaptis} onChange={(e) => setForm({ ...form, tanpaBaptis: e.target.value })}>
+                <option value="">— Belum diisi —</option><option value="Ya">Ya</option><option value="Tidak">Tidak</option>
+              </select>
+            </Field>
+          </>
+        )}
+        {form.jenis === 'PINDAH AGAMA' && (
+          <Field label="Agama Baru">
+            <select className="field__control" value={form.agamaBaru} onChange={(e) => setForm({ ...form, agamaBaru: e.target.value })}>
+              <option value="">— Pilih agama baru —</option>
+              {['Kristen Lain', 'Islam', 'Hindu', 'Buddha', 'Konghucu', 'Lain-lain'].map((agama) => <option key={agama} value={agama}>{agama}</option>)}
+            </select>
+          </Field>
+        )}
+        {isDirectionalMutasi && (
+          <>
+            {form.jenis === 'MUTASI' && <Field label="Jenis Mutasi">
+              <select className="field__control" value={form.jenisMutasi} onChange={(e) => setForm({ ...form, jenisMutasi: e.target.value })}>
+                <option value="">— Pilih arah —</option><option value="Masuk">Masuk</option><option value="Keluar">Keluar</option>
+              </select>
+            </Field>}
+            <Field label="Rute Mutasi">
+              <select className="field__control" value={form.ruteMutasi} onChange={(e) => setForm({ ...form, ruteMutasi: e.target.value })}>
+                <option value="">— Pilih rute —</option>
+                <option value="Paroki lain dalam keuskupan">Paroki lain dalam keuskupan</option>
+                <option value="Keuskupan lain">Keuskupan lain</option>
+              </select>
+            </Field>
+            <Field label="Asal/Tujuan">
+              <input className="field__control" value={form.asalTujuan} onChange={(e) => setForm({ ...form, asalTujuan: e.target.value })} />
+            </Field>
+            <Field label="Paroki/Keuskupan">
+              <input className="field__control" value={form.parokiKeuskupan} onChange={(e) => setForm({ ...form, parokiKeuskupan: e.target.value })} />
+            </Field>
+          </>
+        )}
+        {form.jenis === 'PERKAWINAN GEREJANI' && (
+          <Field label="Kategori Agama Pasangan">
+            <select className="field__control" value={form.agamaPasangan} onChange={(e) => setForm({ ...form, agamaPasangan: e.target.value })}>
+              <option value="">— Otomatis dari agama kedua Umat —</option>
+              {['Keduanya Katolik', 'Katolik dan Katekumen', 'Katolik dan Kristen Lain', 'Katolik dan Non-Kristen'].map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </Field>
+        )}
+        {form.jenis === 'PEMBUBARAN' && (
+          <Field label="Pelaksanaan Lewat">
+            <select className="field__control" value={form.pelaksanaanLewat} onChange={(e) => setForm({ ...form, pelaksanaanLewat: e.target.value })}>
+              <option value="">— Pilih —</option>
+              {['Penguasa Gereja', 'Catatan Sipil saja', 'Lainnya'].map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </Field>
+        )}
+        {isSeminari && (
+          <>
+            <Field label="Jalur Seminari/Biara">
+              <select className="field__control" value={form.jalurSeminariBiara} onChange={(e) => setForm({ ...form, jalurSeminariBiara: e.target.value })}>
+                <option value="">— Pilih jalur —</option>
+                {['Seminari Menengah', 'Seminari Tinggi/Frater', 'Biara/Novisiat Bruder', 'Biara/Novisiat Suster'].map((value) => <option key={value} value={value}>{value}</option>)}
+              </select>
+            </Field>
+            <Field label="Status Seminari/Biara">
+              <select className="field__control" value={form.statusSeminari} onChange={(e) => setForm({ ...form, statusSeminari: e.target.value })}>
+                <option value="">— Pilih status —</option><option value="Mulai masuk 2026">Mulai masuk 2026</option><option value="Sedang belajar 2026">Sedang belajar 2026</option>
+              </select>
+            </Field>
+            <Field label="Tanggal Mulai/Status (dd/MM/yyyy)">
+              <input className="field__control" value={form.tanggalMulaiStatus} onChange={(e) => setForm({ ...form, tanggalMulaiStatus: e.target.value })} placeholder="dd/MM/yyyy" />
+            </Field>
+          </>
+        )}
         <Field label="Keterangan">
           <input className="field__control" value={form.keterangan} onChange={(e) => setForm({ ...form, keterangan: e.target.value })} />
         </Field>

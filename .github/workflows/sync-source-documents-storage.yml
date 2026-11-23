@@ -1,0 +1,59 @@
+name: Sync APPMI source documents to private Neon storage
+
+on:
+  push:
+    branches:
+      - develop/production-readiness
+    paths:
+      - ".github/workflows/sync-source-documents-storage.yml"
+      - "scripts/sync-source-documents-storage.js"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: appmi-private-source-storage-development
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: appmi-development-storage
+    env:
+      DATABASE_URL: ${{ secrets.APPMI_DEV_DATABASE_URL || secrets.DATABASE_URL }}
+      AWS_REGION: ap-southeast-1
+      AWS_ENDPOINT_URL_S3: https://br-billowing-cherry-a11u5dsk.storage.c-1.ap-southeast-1.aws.neon.tech
+      AWS_BUCKET: appmi-source-documents
+      AWS_ACCESS_KEY_ID: ${{ secrets.NEON_STORAGE_ACCESS_KEY_ID || secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.NEON_STORAGE_SECRET_ACCESS_KEY || secrets.AWS_SECRET_ACCESS_KEY }}
+      EXPECTED_NEON_BRANCH_ID: br-billowing-cherry-a11u5dsk
+      MIGRATION_TARGET: development
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+        with:
+          ref: develop/production-readiness
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Compress verified source scans, enforce 225 MiB budget, upload and read-back verify
+        run: npm run storage:sync-source-docs
+
+      - name: Upload storage sync evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: APPMI-Source-Storage-Sync-Evidence
+          path: source-storage-sync-report.json
+          if-no-files-found: warn
+          retention-days: 30

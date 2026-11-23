@@ -1,63 +1,205 @@
 import JSZip from 'jszip';
-import fs from 'node:fs';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const zip = await JSZip.loadAsync(fs.readFileSync('D:/APPMI/docs/Form Statistik Umat (1).xlsx'));
-const ss = [...(await zip.file('xl/sharedStrings.xml').async('text')).matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(m => m[1]);
+function decodeXml(value = '') {
+  return value.replace(/&amp;/g, '&').replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+}
 
-// ID formulas full text
-for (const [n, f] of [['DATA KK','xl/worksheets/sheet3.xml'],['BAPTIS','xl/worksheets/sheet5.xml'],['KEMATIAN','xl/worksheets/sheet13.xml'],['DATA KK A10','xl/worksheets/sheet3.xml']]) {
-  const xml = await zip.file(f).async('text');
-  const ref = n.includes('A10') ? 'A10' : 'A2';
-  const m = xml.match(new RegExp('<c r="' + ref + '"[^>]*>([\\s\\S]*?)<\\/c>'));
-  console.log(n + ' ' + ref + ': ' + (m ? m[1].slice(0, 600) : '(empty/absent)'));
+function attributes(tag) {
+  const result = {};
+  for (const match of tag.matchAll(/([\w:.-]+)\s*=\s*"([^"]*)"/g)) {
+    result[match[1]] = decodeXml(match[2]);
+  }
+  return result;
 }
-// DATA UMAT row2 full inners
-const ux = await zip.file('xl/worksheets/sheet4.xml').async('text');
-console.log('\nDATA UMAT row2 full:');
-const r2 = ux.match(/<row[^>]*r="2"[^>]*>([\s\S]*?)<\/row>/);
-for (const c of [...r2[1].matchAll(/<c r="([A-Z]+\d+)"([^>]*)>([\s\S]*?)<\/c>/g)]) {
-  let inner = c[3].slice(0, 300);
-  const vM = c[3].match(/<v>([\s\S]*?)<\/v>/);
-  if (c[2].includes('t="s"') && vM) inner = 'SHARED[' + vM[1] + ']=' + (ss[parseInt(vM[1])] || '').slice(0,40) + ' | raw:' + c[3].slice(0,120);
-  console.log(' ' + c[1] + ' attrs=[' + c[2] + '] ' + inner);
+
+function rels(xml = '') {
+  const result = new Map();
+  for (const match of xml.matchAll(/<Relationship\b[^>]*\/?\s*>/g)) {
+    const a = attributes(match[0]);
+    if (a.Id && a.Target) result.set(a.Id, { target: a.Target, type: a.Type, mode: a.TargetMode });
+  }
+  return result;
 }
-// Z1 K1 styles + row1 Z/K inner
-for (const ref of ['Z1', 'K1', 'A1', 'B1']) {
-  const m = ux.match(new RegExp('<c r="' + ref + '"([^>]*)>([\\s\\S]*?)<\\/c>'));
-  console.log('UMAT ' + ref + ': ' + (m ? m[1] + ' inner=' + m[2].slice(0,120) : 'absent'));
+
+function resolvePart(baseDir, target) {
+  if (target.startsWith('/')) return target.slice(1);
+  return path.posix.normalize(path.posix.join(baseDir, target));
 }
-const kx = await zip.file('xl/worksheets/sheet3.xml').async('text');
-for (const ref of ['K1', 'A1', 'B1']) {
-  const m = kx.match(new RegExp('<c r="' + ref + '"([^>]*)>([\\s\\S]*?)<\\/c>'));
-  console.log('KK ' + ref + ': ' + (m ? m[1] + ' inner=' + m[2].slice(0,120) : 'absent'));
+
+function countMatches(xml, pattern) {
+  return [...xml.matchAll(pattern)].length;
 }
-// LIST B11:B27 (lingkungan values)
-const lx = await zip.file('xl/worksheets/sheet2.xml').async('text');
-console.log('\nLIST col B rows 1-30:');
-for (let r = 1; r <= 30; r++) {
-  const m = lx.match(new RegExp('<c r="B' + r + '"([^>]*)>([\\s\\S]*?)<\\/c>'));
-  if (!m) { console.log(' B' + r + ': absent'); continue; }
-  const vM = m[2].match(/<v>([\s\S]*?)<\/v>/);
-  let v = vM ? vM[1] : '';
-  if (m[1].includes('t="s"')) v = ss[parseInt(v)];
-  console.log(' B' + r + ': ' + (v || '').slice(0, 50));
+
+
+function sharedStrings(xml = '') {
+  return [...xml.matchAll(/<si>([\s\S]*?)<\/si>/g)].map((match) =>
+    [...match[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)]
+      .map((part) => decodeXml(part[1])).join('')
+  );
 }
-// dimension + cols raw
-console.log('\nUMAT ' + (ux.match(/<dimension[^>]*>/) || ['none'])[0]);
-console.log('UMAT cols: ' + (ux.match(/<cols>[\s\S]*?<\/cols>/) || ['none'])[0].slice(0,1500));
-console.log('KK ' + (kx.match(/<dimension[^>]*>/) || ['none'])[0]);
-console.log('KK cols: ' + (kx.match(/<cols>[\s\S]*?<\/cols>/) || ['none'])[0].slice(0,1500));
-// styles 8-20
-const stx = await zip.file('xl/styles.xml').async('text');
-const xfs = [...stx.match(/<cellXfs[^>]*>([\s\S]*?)<\/cellXfs>/)[1].matchAll(/<xf[^>]*>/g)];
-xfs.forEach((x, i) => { if (i >= 7 && i <= 20) console.log('xf' + i + ': ' + x[0]); });
-console.log('numFmts: ' + (stx.match(/<numFmts[^>]*>[\s\S]*?<\/numFmts>/) || ['none'])[0].slice(0,600));
-// REKAP C5 exact + A5 exact
-const rx = await zip.file('xl/worksheets/sheet15.xml').async('text');
-console.log('\nREKAP A5: ' + (rx.match(/<c r="A5"[^>]*>([\s\S]*?)<\/c>/) || ['absent'])[0].slice(0,300));
-console.log('REKAP B5: ' + (rx.match(/<c r="B5"[^>]*>([\s\S]*?)<\/c>/) || ['absent'])[0].slice(0,400));
-console.log('REKAP C5: ' + (rx.match(/<c r="C5"[^>]*>([\s\S]*?)<\/c>/) || ['absent'])[0].slice(0,600));
-// table XMLs
-for (const t of ['xl/tables/table1.xml', 'xl/tables/table2.xml', 'xl/tables/table13.xml']) {
-  console.log('\n' + t + ': ' + (await zip.file(t).async('text')).slice(0, 1200));
+
+function cellValue(cellXml, strings) {
+  const tag = cellXml.match(/^<c\b[^>]*>/)?.[0] ?? '';
+  const attrs = attributes(tag);
+  const value = cellXml.match(/<v>([\s\S]*?)<\/v>/)?.[1];
+  if (attrs.t === 's' && value !== undefined) return strings[Number(value)] ?? null;
+  if (attrs.t === 'inlineStr') {
+    return [...cellXml.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)]
+      .map((part) => decodeXml(part[1])).join('');
+  }
+  return value === undefined ? null : decodeXml(value);
+}
+
+function rowPreview(xml, strings, maxRows = 20) {
+  const result = [];
+  for (const match of xml.matchAll(/<row\b[^>]*>[\s\S]*?<\/row>/g)) {
+    const rowTag = match[0].match(/^<row\b[^>]*>/)?.[0] ?? '';
+    const rowNumber = Number(attributes(rowTag).r);
+    if (!Number.isInteger(rowNumber) || rowNumber > maxRows) continue;
+    const cells = [];
+    for (const cell of match[0].matchAll(/<c\b[^>]*(?:\/>|>[\s\S]*?<\/c>)/g)) {
+      const tag = cell[0].match(/^<c\b[^>]*>/)?.[0] ?? '';
+      const ref = attributes(tag).r;
+      const value = cellValue(cell[0], strings);
+      const formula = cell[0].match(/<f[^>]*>([\s\S]*?)<\/f>/)?.[1] ?? null;
+      if (value !== null || formula !== null) cells.push({ ref, value, formula });
+    }
+    if (cells.length) result.push({ row: rowNumber, cells });
+  }
+  return result;
+}
+
+function tableDefinition(xml = '', part = '') {
+  const root = xml.match(/<table\b[^>]*>/)?.[0] ?? '';
+  const attrs = attributes(root);
+  const columns = [...xml.matchAll(/<tableColumn\b[^>]*\/?\s*>/g)]
+    .map((match) => attributes(match[0]))
+    .map((column) => ({ id: Number(column.id), name: column.name ?? '' }));
+  return {
+    part, name: attrs.name ?? null, displayName: attrs.displayName ?? null,
+    ref: attrs.ref ?? null, headerRowCount: Number(attrs.headerRowCount ?? 1),
+    totalsRowCount: Number(attrs.totalsRowCount ?? 0), columns,
+    autoFilter: xml.match(/<autoFilter\b[^>]*>/)?.[0] ?? null,
+  };
+}
+
+export async function auditWorkbook(input, expectedSheets = null) {
+  const buffer = Buffer.isBuffer(input) ? input : Buffer.from(input);
+  const zip = await JSZip.loadAsync(buffer);
+  const workbookFile = zip.file('xl/workbook.xml');
+  if (!workbookFile) throw new Error('xl/workbook.xml tidak ditemukan; file bukan workbook OOXML yang valid.');
+  const workbookXml = await workbookFile.async('text');
+  const shared = sharedStrings(await zip.file('xl/sharedStrings.xml')?.async('text') ?? '');
+  const workbookRels = rels(await zip.file('xl/_rels/workbook.xml.rels')?.async('text') ?? '');
+  const sheetTags = [...workbookXml.matchAll(/<sheet\b[^>]*\/?\s*>/g)];
+  const sheetNames = new Set();
+  const sheets = [];
+
+  for (const match of sheetTags) {
+    const a = attributes(match[0]);
+    const relId = a['r:id'];
+    const relation = workbookRels.get(relId);
+    if (!a.name || !relation) throw new Error('Definisi sheet tidak lengkap: nama atau relationship tidak ditemukan.');
+    if (sheetNames.has(a.name)) throw new Error('Nama sheet duplikat: ' + a.name);
+    sheetNames.add(a.name);
+    const part = resolvePart('xl', relation.target);
+    const file = zip.file(part);
+    if (!file) throw new Error('Worksheet XML tidak ditemukan: ' + part);
+    const xml = await file.async('text');
+    const relPath = path.posix.join(path.posix.dirname(part), '_rels', path.posix.basename(part) + '.rels');
+    const worksheetRels = rels(await zip.file(relPath)?.async('text') ?? '');
+    const tables = [];
+    const tableDefinitions = [];
+    const drawings = [];
+    const hyperlinks = [];
+    for (const [id, rel] of worksheetRels) {
+      const target = resolvePart(path.posix.dirname(part), rel.target);
+      const item = { id, target, type: rel.type?.split('/').pop() ?? '' };
+      if (item.type === 'table') {
+        tables.push(item);
+        tableDefinitions.push(tableDefinition(await zip.file(target)?.async('text') ?? '', target));
+      }
+      if (item.type === 'drawing') drawings.push(item);
+      if (item.type === 'hyperlink') hyperlinks.push(item);
+    }
+    const dim = xml.match(/<dimension\b[^>]*\bref="([^"]+)"/);
+    const validations = xml.match(/<dataValidations\b[^>]*\bcount="(\d+)"/);
+    const merges = xml.match(/<mergeCells\b[^>]*\bcount="(\d+)"/);
+    const cols = xml.match(/<cols\b[\s\S]*?<\/cols>/);
+    sheets.push({
+      name: a.name,
+      sheetId: Number(a.sheetId),
+      state: a.state ?? 'visible',
+      part,
+      dimension: dim?.[1] ?? null,
+      previewRows: rowPreview(xml, shared, 20),
+      tableDefinitions,
+      rows: countMatches(xml, /<row\b/g),
+      cells: countMatches(xml, /<c\b/g),
+      formulas: countMatches(xml, /<f(?:\s|>)/g),
+      dataValidationCount: Number(validations?.[1] ?? 0),
+      mergeCellCount: Number(merges?.[1] ?? 0),
+      conditionalFormattingBlocks: countMatches(xml, /<conditionalFormatting\b/g),
+      hyperlinks,
+      tables,
+      drawings,
+      hasColumnDefinitions: Boolean(cols),
+      hasAutoFilter: /<autoFilter\b/.test(xml),
+      hasSheetProtection: /<sheetProtection\b/.test(xml),
+      hasPageSetup: /<pageSetup\b/.test(xml),
+      hasPrintOptions: /<printOptions\b/.test(xml),
+      hasLegacyDrawing: /<legacyDrawing\b/.test(xml),
+    });
+  }
+
+  const definedNames = [];
+  for (const match of workbookXml.matchAll(/<definedName\b([^>]*)>([\s\S]*?)<\/definedName>/g)) {
+    const a = attributes('<definedName ' + match[1] + '>');
+    definedNames.push({ name: a.name ?? '', localSheetId: a.localSheetId == null ? null : Number(a.localSheetId), formula: decodeXml(match[2]) });
+  }
+  const files = Object.keys(zip.files).filter((name) => !zip.files[name].dir);
+  const manifest = {
+    format: 'appmi-ooxml-workbook-manifest-v1',
+    source: 'repository workbook fixture',
+    sheetCount: sheets.length,
+    visibleSheetCount: sheets.filter((s) => s.state === 'visible').length,
+    hiddenSheetCount: sheets.filter((s) => s.state !== 'visible').length,
+    definedNames,
+    workbookCalculation: (workbookXml.match(/<calcPr\b[^>]*\/?\s*>/) ?? [null])[0],
+    charts: files.filter((name) => /^xl\/charts\/chart\d+\.xml$/.test(name)),
+    drawings: files.filter((name) => /^xl\/drawings\/drawing\d+\.xml$/.test(name)),
+    tables: files.filter((name) => /^xl\/tables\/table\d+\.xml$/.test(name)),
+    pivotTables: files.filter((name) => /^xl\/pivotTables\//.test(name)),
+    externalLinks: files.filter((name) => /^xl\/externalLinks\//.test(name)),
+    files,
+    sheets,
+  };
+  if (expectedSheets !== null && manifest.sheetCount !== expectedSheets) {
+    throw new Error(`Jumlah sheet tidak sesuai: diharapkan ${expectedSheets}, ditemukan ${manifest.sheetCount}.`);
+  }
+  return manifest;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  const inputPath = process.argv[2];
+  const expectedArg = process.argv.find((arg) => arg.startsWith('--expected-sheets='));
+  const expected = expectedArg ? Number(expectedArg.split('=')[1]) : null;
+  if (!inputPath) {
+    process.stderr.write('Usage: node scripts/audit-template.mjs <workbook.xlsx> [--expected-sheets=17] [--out=manifest.json]\\n');
+    process.exit(2);
+  }
+  try {
+    const manifest = await auditWorkbook(await fs.readFile(inputPath), expected);
+    const output = JSON.stringify(manifest, null, 2);
+    const outArg = process.argv.find((arg) => arg.startsWith('--out='));
+    if (outArg) await fs.writeFile(outArg.slice('--out='.length), output + '\\n');
+    else process.stdout.write(output + '\\n');
+  } catch (error) {
+    process.stderr.write((error instanceof Error ? error.message : String(error)) + '\\n');
+    process.exit(1);
+  }
 }

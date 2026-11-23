@@ -7,7 +7,6 @@ export type RuteLayar =
   | 'beranda'
   | 'pengaturan'
   | 'cadangan'
-  | 'llm'
   | 'modetabel'
   | 'umat'
   | 'kk'
@@ -17,7 +16,9 @@ export type RuteLayar =
   | 'impor'
   | 'penanda'
   | 'duplikat'
-  | 'perubahan';
+  | 'perubahan'
+  | 'ocr-review'
+  | 'rekonsiliasi';
 
 export interface Rute {
   layar: RuteLayar;
@@ -26,17 +27,22 @@ export interface Rute {
   tab?: string;
 }
 
+function decodeSegment(value: string): string {
+  try { return decodeURIComponent(value); } catch { return value; }
+}
+
 export function parseRute(hash: string): Rute {
   const s = hash.replace(/^#/, '');
   const segs = s.split('/').filter(Boolean);
   const [layar] = segs;
 
-  const rute: Rute = { layar: (layar as RuteLayar) ?? 'beranda' };
+  const layarValid: RuteLayar[] = ['beranda', 'pengaturan', 'cadangan', 'modetabel', 'umat', 'kk', 'peristiwa', 'rekap', 'ekspor', 'impor', 'penanda', 'duplikat', 'perubahan', 'ocr-review', 'rekonsiliasi'];
+  const rute: Rute = { layar: layarValid.includes(layar as RuteLayar) ? (layar as RuteLayar) : 'beranda' };
   if (rute.layar === 'umat' || rute.layar === 'kk') {
     rute.id = segs[1];
-    if (segs[2]) rute.tab = decodeURIComponent(segs[2]);
+    if (segs[2]) rute.tab = decodeSegment(segs[2]);
   } else if (rute.layar === 'peristiwa' || rute.layar === 'penanda') {
-    rute.jenis = segs[1] ? decodeURIComponent(segs[1]) : undefined;
+    rute.jenis = segs[1] ? decodeSegment(segs[1]) : undefined;
   }
   return rute;
 }
@@ -46,7 +52,6 @@ export function formatRute(r: Rute): string {
     case 'beranda': return '#';
     case 'pengaturan': return '#/pengaturan';
     case 'cadangan': return '#/cadangan';
-    case 'llm': return '#/llm';
     case 'modetabel': return '#/modetabel';
     case 'umat': return r.id ? (r.tab ? `#/umat/${r.id}/${encodeURIComponent(r.tab)}` : `#/umat/${r.id}`) : '#/umat';
     case 'kk': return r.id ? (r.tab ? `#/kk/${r.id}/${encodeURIComponent(r.tab)}` : `#/kk/${r.id}`) : '#/kk';
@@ -57,6 +62,8 @@ export function formatRute(r: Rute): string {
     case 'penanda': return r.jenis ? `#/penanda/${encodeURIComponent(r.jenis)}` : '#/penanda';
     case 'duplikat': return '#/duplikat';
     case 'perubahan': return '#/perubahan';
+    case 'ocr-review': return '#/ocr-review';
+    case 'rekonsiliasi': return '#/rekonsiliasi';
     default: return '#';
   }
 }
@@ -79,7 +86,6 @@ export function judulRute(r: Rute): string {
     case 'beranda': return 'Beranda';
     case 'pengaturan': return 'Pengaturan Lingkungan';
     case 'cadangan': return 'Cadangan & Pulihkan';
-    case 'llm': return 'Pengaturan LLM Gemini';
     case 'modetabel': return 'Mode Tabel';
     case 'umat': return r.id ? `Umat ${r.id}` : 'Umat';
     case 'kk': return r.id ? `Keluarga ${r.id}` : 'Keluarga (KK)';
@@ -90,6 +96,8 @@ export function judulRute(r: Rute): string {
     case 'penanda': return r.jenis ? `${r.jenis}` : 'Perlu Ditindaklanjuti';
     case 'duplikat': return 'Duplikat';
     case 'perubahan': return 'Perubahan Otomatis';
+    case 'ocr-review': return 'OCR — Needs Review';
+    case 'rekonsiliasi': return 'Rekonsiliasi Konflik';
     default: return 'APPMI';
   }
 }

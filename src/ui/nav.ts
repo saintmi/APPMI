@@ -50,6 +50,7 @@ export const MENU: MenuGrup[] = [
       { label: 'Perlu dilengkapi', rute: { layar: 'penanda', jenis: 'Perlu dilengkapi' } },
       { label: 'Perlu konfirmasi', rute: { layar: 'penanda', jenis: 'Perlu konfirmasi' } },
       { label: 'Duplikat', rute: { layar: 'duplikat' } },
+      { label: 'Rekonsiliasi Konflik', rute: { layar: 'rekonsiliasi' } },
     ],
   },
   { label: 'Rekap', items: [{ label: 'Rekap', rute: { layar: 'rekap' } }] },
@@ -57,6 +58,7 @@ export const MENU: MenuGrup[] = [
     label: 'Impor / Ekspor',
     items: [
       { label: 'Impor', rute: { layar: 'impor' } },
+      { label: 'OCR — Needs Review', rute: { layar: 'ocr-review' } },
       { label: 'Ekspor', rute: { layar: 'ekspor' } },
     ],
   },
@@ -65,7 +67,6 @@ export const MENU: MenuGrup[] = [
     items: [
       { label: 'Pengaturan', rute: { layar: 'pengaturan' } },
       { label: 'Cadangan & Pulihkan', rute: { layar: 'cadangan' } },
-      { label: 'LLM (Gemini)', rute: { layar: 'llm' } },
     ],
   },
 ];

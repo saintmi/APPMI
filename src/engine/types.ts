@@ -12,15 +12,37 @@ export interface Settings {
   tanggalAcuan: Tanggal;  // 31/12/2026
 }
 
+export type KategoriDokumen = 'KTP' | 'KK' | 'KARTU_BAPTIS' | 'KOMUNI_PERTAMA' | 'KRISMA' | 'PERKAWINAN' | 'LAINNYA';
+export type StatusVerifikasiDokumen = 'MENUNGGU' | 'TERVERIFIKASI' | 'PERLU_REVISI';
+export type SumberDataDokumen = 'UNGGAH' | 'SCAN_OCR' | 'IMPOR';
+
 export interface Lampiran {
   id: string;             // L<timestamp>
   nama: string;           // nama file asli
   tipe: string;           // MIME type (mis. application/pdf, image/png)
   ukuran: number;         // ukuran dalam byte
-  sumber: 'lokal';        // 'lokal' sekarang; 'drive' di versi depan
+  sumber: 'lokal' | 'metadata-only' | 'private-storage'; // binary lokal, metadata remote, atau object storage terverifikasi
   idDrive?: string;       // diisi saat integrasi Google Drive versi depan
   diunggahPada: string;   // ISO timestamp
-  data: ArrayBuffer;      // isi file, tersimpan di IndexedDB (Dexie)
+  data?: ArrayBuffer;     // binary lokal di IndexedDB; tidak dikirim ke Neon
+  kategoriDokumen?: KategoriDokumen;
+  statusVerifikasi?: StatusVerifikasiDokumen;
+  confidenceOcr?: number;
+  sumberData?: SumberDataDokumen;
+  sha256?: string;
+  storageKey?: string;
+  storageStatus?: 'PENDING' | 'VERIFIED' | 'FAILED';
+  storageVerifiedAt?: string;
+  storageError?: string;
+  namaAsli?: string;
+  tipeAsli?: string;
+  ukuranAsli?: number;
+  sha256Asli?: string;
+  profilKompresi?: string;
+  dikompresiPada?: string;
+  catatanVerifikasi?: string;
+  diverifikasiOleh?: string;
+  diverifikasiPada?: string;
 }
 
 export interface Kk {
@@ -30,6 +52,13 @@ export interface Kk {
   alamat: string;
   KUB: string;
   lampiran: Lampiran[]; // scan KTP, KK, dll.
+  // Field tambahan yang memang mempunyai kolom pada workbook statistik.
+  basisStasi?: string;
+  telp?: string;
+  email?: string;
+  statusPerkawinan?: string;
+  tanggalInput?: Tanggal;
+  keterangan?: string;
   // data hasil scan KK (opsional, agar data lama tetap valid)
   rtRw?: string;
   kodePos?: string;
@@ -53,9 +82,23 @@ export interface Umat {
   tanggalLahir: Tanggal;
   agama: string;
   status: string;       // dihitung, tidak boleh diketik langsung
+  statusAdministratif?: { status: 'AKTIF' | 'NONAKTIF'; kategoriAlasan?: string; alasan?: string; tanggalEfektif?: string; updatedBy?: string; updatedAt?: string } | null;
   KUB: string;
   alamat: string;
   lampiran: Lampiran[]; // scan KTP, KK, Kartu Baptis, dll.
+  // Field tambahan yang mempunyai padanan pada workbook statistik.
+  basisStasi?: string;
+  daerahDesa?: string;
+  telp?: string;
+  email?: string;
+  keterangan?: string;
+  tanggalBaptis?: Tanggal;
+  parokiBaptis?: string;
+  noBukuBaptis?: string;
+  tanggalKomuniI?: Tanggal;
+  parokiKomuniI?: string;
+  tanggalKrisma?: Tanggal;
+  parokiKrisma?: string;
   // data tambahan dari scan KK (opsional, agar data lama tetap valid)
   nik?: string;
   tempatLahir?: string;
@@ -74,6 +117,7 @@ export interface Umat {
 export type JenisPeristiwa =
   | 'KEMATIAN'
   | 'PINDAH AGAMA'
+  | 'MUTASI'
   | 'MUTASI_KELUAR'
   | 'MUTASI_MASUK'
   | 'DITERIMA MASUK'
@@ -90,12 +134,28 @@ export interface Peristiwa {
   id: string;
   jenis: JenisPeristiwa;
   idUmat: string;
+  idUmatPasangan?: string;
   nama: string;           // diambil dari DATA UMAT, tidak diketik
   lingkungan: string;     // dari Pengaturan
   jenisKelamin: string;   // diambil dari DATA UMAT
   tanggalLahir: Tanggal;  // diambil dari DATA UMAT
   tanggal: Tanggal | null;
   keterangan: string;
+  // Atribut terstruktur yang dipetakan ke kolom khusus worksheet peristiwa.
+  paroki?: string;
+  nomorRegister?: string;
+  asalGerejaKristen?: string;
+  tanpaBaptis?: boolean;
+  agamaBaru?: string;
+  jenisMutasi?: 'Masuk' | 'Keluar' | 'Pindah Alamat' | string;
+  ruteMutasi?: string;
+  asalTujuan?: string;
+  parokiKeuskupan?: string;
+  agamaPasangan?: string;
+  pelaksanaanLewat?: string;
+  jalurSeminariBiara?: string;
+  statusSeminari?: string;
+  tanggalMulaiStatus?: Tanggal;
   // kolom khusus per sheet (id KK untuk perkawinan, dst.)
 }
 

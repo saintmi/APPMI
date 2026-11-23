@@ -1,0 +1,57 @@
+name: APPMI low-quality OCR reprocess and source mismatch audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - develop/production-readiness
+    paths:
+      - "scripts/reprocess-low-quality-ocr.js"
+      - ".github/workflows/reprocess-low-quality-ocr.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  reprocess:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    environment: appmi-development-storage
+    env:
+      DATABASE_URL: ${{ secrets.APPMI_DEV_DATABASE_URL || secrets.DATABASE_URL }}
+      MIGRATION_TARGET: development
+      EXPECTED_NEON_BRANCH_ID: br-billowing-cherry-a11u5dsk
+    steps:
+      - name: Checkout full history for immutable source blob comparison
+        uses: actions/checkout@v4
+        with:
+          ref: develop/production-readiness
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Install Tesseract and Indonesian/English language data
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-ind tesseract-ocr-eng
+          tesseract --version
+          tesseract --list-langs
+
+      - name: Reprocess only verified LOW_QUALITY source scans; append improved OCR evidence
+        run: node scripts/reprocess-low-quality-ocr.js
+
+      - name: Upload OCR reprocess and source mismatch audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: APPMI-Low-Quality-OCR-Reprocess-Evidence
+          path: low-quality-ocr-reprocess-report.json
+          if-no-files-found: warn
+          retention-days: 30

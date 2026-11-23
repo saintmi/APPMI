@@ -27,8 +27,9 @@ import Perubahan from './screens/Perubahan.tsx';
 import Penanda from './screens/Penanda.tsx';
 import Duplikat from './screens/Duplikat.tsx';
 import Impor from './screens/Impor.tsx';
-import LLM from './screens/LLM.tsx';
 import ModeTabel from './screens/ModeTabel.tsx';
+import OcrNeedsReview from './screens/OcrNeedsReview.tsx';
+import ConflictResolution from './screens/ConflictResolution.tsx';
 
 export default function AppShell() {
   const st = useAplikasi();
@@ -151,7 +152,7 @@ export default function AppShell() {
             judul={siap ? (breadcrumbs[breadcrumbs.length - 1]?.label ?? 'APPMI') : 'Pengaturan Lingkungan'}
             deskripsi={siap ? undefined : 'Atur nama lingkungan dan daftar KUB sebelum menggunakan fitur lain.'}
           />
-          {!siap && rute.layar !== 'pengaturan' && rute.layar !== 'cadangan' && rute.layar !== 'llm' ? (
+          {!siap && rute.layar !== 'pengaturan' && rute.layar !== 'cadangan' ? (
             <div className="empty-state">
               <h2 className="empty-state__title">Nama lingkungan belum diatur</h2>
               <p className="empty-state__body">
@@ -187,7 +188,6 @@ function layarDariRute(r: Rute, st: AplikasiState): ReactNode {
     case 'beranda': return <Home />;
     case 'pengaturan': return <Settings />;
     case 'cadangan': return <Cadangan st={st} />;
-    case 'llm': return <LLM />;
     case 'modetabel': return <ModeTabel />;
     case 'umat': return r.id ? <KartuUmat id={r.id} tab={r.tab} /> : <Umat />;
     case 'kk': return r.id ? <KartuKK id={r.id} /> : <Kk />;
@@ -198,5 +198,7 @@ function layarDariRute(r: Rute, st: AplikasiState): ReactNode {
     case 'penanda': return <Penanda />;
     case 'duplikat': return <Duplikat />;
     case 'perubahan': return <Perubahan />;
+    case 'ocr-review': return <OcrNeedsReview st={st} />;
+    case 'rekonsiliasi': return <ConflictResolution />;
   }
 }

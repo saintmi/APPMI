@@ -4,7 +4,7 @@
 // sebelum disimpan. Sistem mencari KK yang mirip untuk opsi merge.
 // ============================================================================
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAplikasi, snapshotDari } from '../../state/store.ts';
 import { persistensiAktif } from '../../state/autoSave.ts';
 import type { Kk } from '../../engine/types.ts';
@@ -40,14 +40,27 @@ export default function KkScanEntry({ idKK, onSelesai }: KkScanEntryProps) {
   const [pesan, setPesan] = useState('');
   const [cocokan, setCocokan] = useState<Array<{ kk: Kk; alasan: string }>>([]);
 
+  useEffect(() => {
+    return () => {
+      if (imageUrl) URL.revokeObjectURL(imageUrl);
+    };
+  }, [imageUrl]);
+
   const daftarKUB = st.settings?.daftarKUB ?? [];
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
     const tipe = f.type;
-    if (!tipe.startsWith('image/') && tipe !== 'application/pdf') {
-      setPesan('File harus berupa gambar (JPG/PNG) atau PDF.');
+    const ekstensi = f.name.toLowerCase().split('.').pop() ?? '';
+    const tipeDiizinkan = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
+    const ekstensiDiizinkan = new Set(['pdf', 'jpg', 'jpeg', 'png', 'webp']);
+    if (f.size <= 0 || f.size > 100 * 1024 * 1024 || ((f.type === 'application/pdf' || ekstensi === 'pdf') && f.size > 2 * 1024 * 1024)) {
+      setPesan('Gambar sumber maksimal 100 MB; PDF maksimal 2 MB karena PDF tidak dikompresi otomatis.');
+      return;
+    }
+    if (tipe ? !tipeDiizinkan.has(tipe) : !ekstensiDiizinkan.has(ekstensi)) {
+      setPesan('File harus berupa PDF, JPG, PNG, atau WebP.');
       return;
     }
     setFile(f);
@@ -56,6 +69,11 @@ export default function KkScanEntry({ idKK, onSelesai }: KkScanEntryProps) {
     setPesan('');
 
     cariMirip(f.name);
+    if (f.type === 'application/pdf' || ekstensi === 'pdf') {
+      setOcrResult(null);
+      setPesan('PDF disimpan sebagai lampiran. OCR otomatis hanya tersedia untuk gambar; silakan isi data secara manual.');
+      return;
+    }
     await jalankanOCR(f);
   };
 
@@ -115,7 +133,7 @@ export default function KkScanEntry({ idKK, onSelesai }: KkScanEntryProps) {
       }
 
       await st.unggahLampiran('kk', targetId, file);
-      await persistensiAktif().simpan(snapshotDari(st));
+      await persistensiAktif().simpan(snapshotDari(useAplikasi.getState()));
       setPesan('Scan tersimpan dan data KK diperbarui.');
       onSelesai?.();
     } catch (err) {
@@ -133,11 +151,26 @@ export default function KkScanEntry({ idKK, onSelesai }: KkScanEntryProps) {
       alamat: form.alamat.trim(),
       KUB: form.KUB,
       lampiran: [],
+      fileSumber: file?.name,
+      namaFileScan: file?.name,
+      ...(ocrResult ? { confidenceOcr: ocrResult.confidence } : {}),
+      catatanVerifikasi: ocrResult
+        ? 'Hasil OCR menunggu verifikasi manual.'
+        : 'Data dimasukkan manual dari PDF; perlu verifikasi.',
     };
+    const idsSebelum = new Set(useAplikasi.getState().kk.map((k) => k.id));
     st.tambahKk(baru);
-    const idBaru = st.kk.find(
-      (k) => k.nomorKK === baru.nomorKK && k.namaKepalaKeluarga === baru.namaKepalaKeluarga,
-    )!.id;
+    const idBaru = useAplikasi.getState().kk.find((k) => !idsSebelum.has(k.id))?.id;
+    if (!idBaru) throw new Error('KK baru tidak ditemukan setelah dibuat.');
+    if (file) {
+      await st.unggahLampiran('kk', idBaru, file, {
+        kategoriDokumen: 'KK',
+        sumberData: 'SCAN_OCR',
+        confidenceOcr: ocrResult?.confidence,
+        catatanVerifikasi: ocrResult ? 'Hasil OCR menunggu verifikasi manual.' : 'Data dimasukkan manual dari PDF; perlu verifikasi.',
+      });
+    }
+    await persistensiAktif().simpan(snapshotDari(useAplikasi.getState()));
     return idBaru;
   };
 
@@ -145,15 +178,26 @@ export default function KkScanEntry({ idKK, onSelesai }: KkScanEntryProps) {
     setMemuat(true);
     try {
       if (file) {
-        await st.unggahLampiran('kk', idTarget, file);
+        await st.unggahLampiran('kk', idTarget, file, {
+          kategoriDokumen: 'KK',
+          sumberData: 'SCAN_OCR',
+          confidenceOcr: ocrResult?.confidence,
+          catatanVerifikasi: ocrResult ? 'Hasil OCR menunggu verifikasi manual.' : 'Data dimasukkan manual dari PDF; perlu verifikasi.',
+        });
       }
       st.ubahKk(idTarget, {
         nomorKK: form.nomorKK.trim(),
         namaKepalaKeluarga: form.namaKepalaKeluarga.trim(),
         alamat: form.alamat.trim(),
         KUB: form.KUB,
+        fileSumber: file?.name,
+        namaFileScan: file?.name,
+        ...(ocrResult ? { confidenceOcr: ocrResult.confidence } : {}),
+        catatanVerifikasi: ocrResult
+          ? 'Hasil OCR menunggu verifikasi manual.'
+          : 'Data dimasukkan manual dari PDF; perlu verifikasi.',
       });
-      await persistensiAktif().simpan(snapshotDari(st));
+      await persistensiAktif().simpan(snapshotDari(useAplikasi.getState()));
       setPesan('Scan dan data digabung dengan KK yang sudah ada.');
       onSelesai?.();
     } catch (err) {
@@ -181,7 +225,7 @@ export default function KkScanEntry({ idKK, onSelesai }: KkScanEntryProps) {
           Unggah scan Kartu Keluarga (JPG/PNG/PDF). Aplikasi akan membaca teks dari scan melalui OCR (bahasa Indonesia) dan mengisi formulir secara otomatis. Anda dapat mengedit sebelum disimpan.
         </p>
         <div className="card" style={{ textAlign: 'center', padding: 24 }}>
-          <input type="file" accept=".jpg,.jpeg,.png,.pdf" onChange={handleFile} style={{ marginBottom: 12 }} />
+          <input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={handleFile} style={{ marginBottom: 12 }} />
           <p className="muted">Pilih file scan Kartu Keluarga dari folder BERKAS UMAT KUB &gt; KK.</p>
         </div>
       </div>
@@ -211,7 +255,9 @@ export default function KkScanEntry({ idKK, onSelesai }: KkScanEntryProps) {
             <div className="card__title">Scan Kartu Keluarga</div>
           </div>
           <div className="card__body" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 420, background: 'var(--color-surface-muted)', border: '1px dashed var(--color-border)' }}>
-            {imageUrl ? (
+            {imageUrl && file?.type === 'application/pdf' ? (
+              <iframe src={imageUrl} title="Pratinjau PDF KK" style={{ width: '100%', height: 520, border: 0 }} />
+            ) : imageUrl ? (
               <img src={imageUrl} alt="Scan KK" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
             ) : (
               <p className="muted">Memuat scan…</p>

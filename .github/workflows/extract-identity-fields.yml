@@ -1,0 +1,49 @@
+name: APPMI identity OCR field extraction and reconciliation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - develop/production-readiness
+    paths:
+      - "scripts/extract-identity-fields.js"
+      - ".github/workflows/extract-identity-fields.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: appmi-development-storage
+    env:
+      DATABASE_URL: ${{ secrets.APPMI_DEV_DATABASE_URL || secrets.DATABASE_URL }}
+      MIGRATION_TARGET: development
+      EXPECTED_NEON_BRANCH_ID: br-billowing-cherry-a11u5dsk
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+        with:
+          ref: develop/production-readiness
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Extract KK/KTP candidates and reconcile exact identity matches
+        run: node scripts/extract-identity-fields.js
+
+      - name: Upload identity reconciliation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: APPMI-Identity-Field-Reconciliation
+          path: identity-field-reconciliation-report.json
+          if-no-files-found: warn
+          retention-days: 30

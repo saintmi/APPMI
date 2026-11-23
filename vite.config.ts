@@ -1,34 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import dotenv from 'dotenv';
-
-dotenv.config();
-
-const envPath = join(process.cwd(), '.env');
-const googleKeys: Record<string, string> = {};
-try {
-  const envText = readFileSync(envPath, 'utf-8');
-  for (const line of envText.split(/\r?\n/)) {
-    const m = line.match(/^(GOOGLE_API_KEY_\d+)=(.+)$/);
-    if (m) googleKeys[m[1]] = m[2].replace(/^"|"$/g, '');
-  }
-} catch {
-  // .env tidak ada atau tidak bisa dibaca — kunci harus dimasukkan via UI
-}
-
-const defineEnv: Record<string, string> = {};
-let idx = 0;
-for (const [key, val] of Object.entries(googleKeys).sort()) {
-  defineEnv[`import.meta.env.VITE_${key}`] = JSON.stringify(val);
-  defineEnv[`import.meta.env.${key}`] = JSON.stringify(val);
-  idx += 1;
-}
-defineEnv['import.meta.env.VITE_GOOGLE_KEY_COUNT'] = JSON.stringify(String(idx));
-defineEnv['import.meta.env.GOOGLE_KEY_COUNT'] = JSON.stringify(String(idx));
-
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
@@ -43,9 +15,14 @@ export default defineConfig({
           const relative = urlPath.replace(/^\/api\//, '').replace(/\/+$/, '');
           if (!relative) return next();
 
-          // Shim Vercel-style response helpers.
-          (res as any).status = (code: number) => { res.statusCode = code; return res; };
-          (res as any).json = (data: any) => {
+          // Shim Vercel-style response helpers with local typed adapters.
+          const apiReq = req as typeof req & { body?: unknown };
+          const apiRes = res as typeof res & {
+            status: (code: number) => typeof res;
+            json: (data: unknown) => typeof res;
+          };
+          apiRes.status = (code: number) => { res.statusCode = code; return res; };
+          apiRes.json = (data: unknown) => {
             if (!res.getHeader('Content-Type')) res.setHeader('Content-Type', 'application/json');
             res.end(JSON.stringify(data));
             return res;
@@ -59,24 +36,24 @@ export default defineConfig({
             if (raw) {
               const ct = String(req.headers['content-type'] || '');
               if (ct.includes('application/json')) {
-                try { (req as any).body = JSON.parse(raw); }
-                catch { (req as any).body = raw; }
+                try { apiReq.body = JSON.parse(raw) as unknown; }
+                catch { apiReq.body = raw; }
               } else {
-                (req as any).body = raw;
+                apiReq.body = raw;
               }
             } else {
-              (req as any).body = {};
+              apiReq.body = {};
             }
           }
 
           try {
             const candidates = [`/api/${relative}.js`, `/api/${relative}.ts`];
-            let mod: any = null;
+            let mod: { default?: unknown; handler?: unknown } | null = null;
 
-            let lastErr: any = null;
+            let lastErr: unknown = null;
             for (const candidate of candidates) {
               try { mod = await server.ssrLoadModule(candidate); lastErr = null; break; }
-              catch (e: any) { lastErr = e; if (!/Failed to load url|Cannot find module|ENOENT/.test(String(e?.message))) throw e; }
+              catch (e: unknown) { lastErr = e; const message = e instanceof Error ? e.message : String(e); if (!/Failed to load url|Cannot find module|ENOENT/.test(message)) throw e; }
             }
             if (!mod) throw lastErr;
             const handler = mod.default || mod.handler;
@@ -85,16 +62,18 @@ export default defineConfig({
               res.end('Handler not found');
               return;
             }
-            await handler(req, res);
+            await (handler as (request: typeof apiReq, response: typeof apiRes) => Promise<void> | void)(apiReq, apiRes);
             if (!res.writableEnded) res.end();
-          } catch (err: any) {
+          } catch (err: unknown) {
             // Fall through to Vite for unknown paths.
-            if (err?.code === 'ENOENT' || /Cannot find module|Failed to resolve import/.test(String(err?.message))) {
+            const code = err instanceof Error && 'code' in err ? String((err as NodeJS.ErrnoException).code) : '';
+            const message = err instanceof Error ? err.message : String(err);
+            if (code === 'ENOENT' || /Cannot find module|Failed to resolve import/.test(message)) {
               return next();
             }
             res.statusCode = 500;
             res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify({ error: err?.message || 'API error' }));
+            res.end(JSON.stringify({ error: message || 'API error' }));
           }
         });
       },
@@ -146,7 +125,6 @@ export default defineConfig({
       '@generated': new URL('./src/generated', import.meta.url).pathname,
     },
   },
-  define: defineEnv,
   test: {
     environment: 'node',
     globals: false,

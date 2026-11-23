@@ -31,7 +31,10 @@ npm run lint       # pemeriksaan kode
 
 ## Catatan penting
 
-- Data **tidak pernah keluar dari laptop** kecuali Anda mengunduh cadangan atau mengaktifkan sinkron Git terenkripsi.
+- Dalam mode lokal, data tersimpan di IndexedDB browser pada perangkat.
+- Saat pengguna masuk, snapshot aplikasi disinkronkan ke database Neon melalui API. Jika penyimpanan utama gagal, aplikasi dapat menyimpan snapshot darurat untuk pemulihan.
+- Sinkron Git adalah cadangan tambahan yang dienkripsi AES-256-GCM di browser sebelum dikirim ke repo privat.
+- Data umat dan dokumen pribadi tidak boleh dimasukkan ke repository publik atau fixture pengujian; gunakan data sintetis yang telah disanitasi.
 - Kunci LLM (opsional) dimasukkan via UI atau `.env`; tidak disimpan ke disk.
 - Lihat `docs/plan.md` untuk spesifikasi lengkap dan `docs/...` untuk artefak desain.
 

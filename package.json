@@ -9,7 +9,11 @@
     "test": "vitest run",
     "test:ui": "vitest --ui",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "db:migrate": "node scripts/db-migrate.js",
+    "storage:sync-source-docs": "node scripts/sync-source-documents-storage.js",
+    "db:storage-budget": "node scripts/check-neon-storage-budget.js",
+    "export:smoke": "vitest run tests/create-workbook-smoke.test.ts --reporter=dot"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1156.0",
@@ -22,7 +26,7 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "tesseract.js": "^7.0.0",
-    "xlsx": "^0.18.5",
+    "xlsx": "npm:@e965/xlsx@0.20.3",
     "zod": "^4.6.7",
     "zustand": "^5.0.15"
   },
@@ -41,13 +45,18 @@
     "eslint-plugin-react-refresh": "^0.5.6",
     "fast-check": "^4.10.2",
     "globals": "^17.12.0",
-    "happy-dom": "^21.0.3",
+    "happy-dom": "^21.0.4",
     "jsdom": "^30.1.3",
     "sharp": "^0.35.5",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.69.0",
     "vite": "^8.3.0",
     "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^5.0.5"
+    "vitest": "^5.0.5",
+    "fake-indexeddb": "^6.2.8"
+  },
+  "overrides": {
+    "glob": "14.0.2",
+    "minimatch@>=7.0.0 <11.0.1": "11.0.9"
   }
 }

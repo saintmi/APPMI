@@ -1,0 +1,165 @@
+name: Full KUB OCR batch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  ocr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    environment: appmi-development-storage
+    env:
+      DATABASE_URL: ${{ secrets.APPMI_DEV_DATABASE_URL || secrets.DATABASE_URL }}
+      MIGRATION_TARGET: development
+      EXPECTED_NEON_BRANCH_ID: br-billowing-cherry-a11u5dsk
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+        with:
+          ref: develop/production-readiness
+          fetch-depth: 1
+
+      - name: Setup Node.js and install locked dependencies
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Recover previously completed OCR artifact
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .ocr-cache
+          if gh run download 44848832170 --repo saintmi/APPMI --name APPMI-KUB1-KUB4-FULL-OCR --dir .ocr-cache; then
+            test -s .ocr-cache/APPMI-KUB1-KUB4-OCR.zip
+            unzip -q .ocr-cache/APPMI-KUB1-KUB4-OCR.zip -d "$GITHUB_WORKSPACE"
+            test -s ocr-output/manifest.tsv
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "Recovered OCR artifact from completed run 44848832170; OCR will not be repeated."
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "Previous artifact unavailable; full OCR fallback will run."
+          fi
+
+      - name: Install OCR engine and language data
+        if: steps.reuse.outputs.found != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-ind tesseract-ocr-eng
+          tesseract --version
+          tesseract --list-langs
+
+      - name: Run OCR on every scan image in KUB1-KUB4
+        if: steps.reuse.outputs.found != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB"
+          OUT="$GITHUB_WORKSPACE/ocr-output"
+          mkdir -p "$OUT"
+          printf 'kub\tsource_file\tsha256\tbytes\tocr_chars\tmean_confidence\tstatus\n' > "$OUT/manifest.tsv"
+          declare -A SEEN_HASH=()
+          total=0
+          unique=0
+          duplicates=0
+          failures=0
+          for kub in 1 2 3 4; do
+            KDIR="$ROOT/BERKAS UMAT KUB $kub"
+            ODIR="$OUT/KUB$kub"
+            mkdir -p "$ODIR"
+            [[ -d "$KDIR" ]] || { echo "Missing directory: $KDIR"; exit 1; }
+            while IFS= read -r -d '' file; do
+              total=$((total+1))
+              rel="${file#"$KDIR"/}"
+              hash="$(sha256sum "$file" | awk '{print $1}')"
+              bytes="$(stat -c '%s' "$file")"
+              if [[ -n "${SEEN_HASH[$hash]:-}" ]]; then
+                duplicates=$((duplicates+1))
+                printf 'KUB%s\t%s\t%s\t%s\t0\t0\tDUPLICATE_OF:%s\n' "$kub" "$rel" "$hash" "$bytes" "${SEEN_HASH[$hash]}" >> "$OUT/manifest.tsv"
+                continue
+              fi
+              SEEN_HASH[$hash]="KUB$kub/$rel"
+              unique=$((unique+1))
+              safe="$(printf '%s' "$rel" | sed 's#/#__#g; s/[^A-Za-z0-9._-]/_/g')"
+              safe="${hash:0:12}__${safe}"
+              base="$ODIR/$safe"
+              if tesseract "$file" "$base" -l ind+eng --psm 3 tsv 2>"$base.stderr"; then
+                tesseract "$file" "$base" -l ind+eng --psm 3 2>>"$base.stderr"
+                chars="$(wc -m < "$base.txt" | tr -d ' ')"
+                conf="$(awk -F '\t' 'NR>1 && $11 ~ /^[0-9.]+$/ {s+=$11;n++} END {if(n) printf "%.2f",s/n; else print "0"}' "$base.tsv")"
+                printf 'KUB%s\t%s\t%s\t%s\t%s\t%s\tOCR_OK\n' "$kub" "$rel" "$hash" "$bytes" "$chars" "$conf" >> "$OUT/manifest.tsv"
+              else
+                failures=$((failures+1))
+                printf 'KUB%s\t%s\t%s\t%s\t0\t0\tOCR_FAILED\n' "$kub" "$rel" "$hash" "$bytes" >> "$OUT/manifest.tsv"
+              fi
+            done < <(find "$KDIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.tif' -o -iname '*.tiff' -o -iname '*.bmp' -o -iname '*.webp' \) -print0 | sort -z)
+          done
+          {
+            echo "# Full KUB OCR batch summary"
+            echo
+            echo "- Scan image files found: $total"
+            echo "- Unique image contents processed: $unique"
+            echo "- Duplicate image files skipped after SHA-256 match: $duplicates"
+            echo "- OCR failures: $failures"
+          } > "$OUT/OCR-SUMMARY.md"
+          cat "$OUT/OCR-SUMMARY.md"
+          [[ "$total" -eq 784 && "$unique" -eq 717 && "$duplicates" -eq 67 && "$failures" -eq 0 ]]
+
+      - name: Normalize OCR artifact filenames for deterministic import
+        run: node scripts/prepare-legacy-kub-ocr-artifact.js
+
+      - name: Verify OCR artifact against all current source scans
+        run: node scripts/verify-ocr-artifact.js
+
+      - name: Import OCR results into Neon Development staging
+        if: env.DATABASE_URL != ''
+        run: node scripts/import-kub-ocr-results.js
+
+      - name: Record pending Neon import when the secret is unavailable
+        if: env.DATABASE_URL == ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > ocr-output/quality-audit.json <<'JSON'
+          {
+            "status": "PENDING_DATABASE_URL",
+            "source_verification": "PASS",
+            "source_files": 784,
+            "unique_content": 717,
+            "duplicate_files": 67,
+            "ocr_engine_failures": 0,
+            "database_imported": false,
+            "reason": "GitHub Environment appmi-development-storage does not expose APPMI_DEV_DATABASE_URL or DATABASE_URL to this run.",
+            "required_secret": "APPMI_DEV_DATABASE_URL",
+            "expected_branch_id": "br-billowing-cherry-a11u5dsk",
+            "canonical_data_changed": false
+          }
+          JSON
+          echo "::warning::OCR artifact verified; Neon import skipped because DATABASE_URL is not configured."
+
+      - name: Package OCR text, TSV confidence, and manifest
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          zip -qr APPMI-KUB1-KUB4-OCR.zip ocr-output
+
+      - name: Upload full OCR output and quality evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: APPMI-KUB1-KUB4-FULL-OCR
+          path: |
+            APPMI-KUB1-KUB4-OCR.zip
+            ocr-output/OCR-SUMMARY.md
+            ocr-output/manifest.tsv
+            ocr-output/quality-audit.json
+          if-no-files-found: error
+          retention-days: 30

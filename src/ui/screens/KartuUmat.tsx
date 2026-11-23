@@ -2,7 +2,7 @@
 // Kartu Umat — halaman detail satu umat, rute #/umat/:id (Fase 8 §4.9)
 // ============================================================================
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useAplikasi, snapshotDari, umatDenganStatus, penandaDariState } from '../../state/store.ts';
 import { persistensiAktif } from '../../state/autoSave.ts';
 import { gotoRute } from '../router.ts';
@@ -10,19 +10,21 @@ import type { Umat } from '../../engine/types.ts';
 import PersonLink from '../components/PersonLink.tsx';
 import Field from '../components/Field.tsx';
 import LampiranList from '../components/LampiranList.tsx';
+import SourceDocumentEvidence from '../components/SourceDocumentEvidence.tsx';
+import UmatScanEvidence from '../components/UmatScanEvidence.tsx';
+import SourceDocumentUpload from '../components/SourceDocumentUpload.tsx';
 
 export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
   const st = useAplikasi();
   const umat = umatDenganStatus(st);
   const u = umat.find((x) => x.id === id);
   const [edit, setEdit] = useState<{ bagian: string | null; data: Partial<Umat> | null }>({ bagian: null, data: null });
-  const [tindakLanjut, setTindakLanjut] = useState(tab === 'tindaklanjut');
+  const [tindakLanjutState, setTindakLanjutState] = useState({ tab, value: tab === 'tindaklanjut' });
+  const tindakLanjut = tindakLanjutState.tab === tab ? tindakLanjutState.value : tab === 'tindaklanjut';
   const [editPeristiwaId, setEditPeristiwaId] = useState<string | null>(null);
   const [editPeristiwaTanggal, setEditPeristiwaTanggal] = useState('');
+  const [scanRevision, setScanRevision] = useState(0);
 
-  useEffect(() => {
-    setTindakLanjut(tab === 'tindaklanjut');
-  }, [tab]);
 
   if (!u) {
     return (
@@ -82,6 +84,28 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
   const batal = () => setEdit({ bagian: null, data: null });
 
   const peristiwa = st.peristiwa.filter((p) => p.idUmat === id).sort((a, b) => (b.tanggal ?? '').localeCompare(a.tanggal ?? ''));
+
+  const kategoriBuktiPeristiwa: Record<string, string[]> = {
+    'BAPTIS': ['KARTU_BAPTIS'],
+    'KOMUNI PERTAMA': ['KOMUNI_PERTAMA'],
+    'KRISMA': ['KRISMA'],
+    'PERKAWINAN GEREJANI': ['PERKAWINAN'],
+    'PEMBUBARAN': ['PERKAWINAN'],
+  };
+  const bukaBukti = (lampiran: NonNullable<Umat['lampiran']>[number]) => {
+    if (!lampiran.data) return;
+    const blob = new Blob([lampiran.data], { type: lampiran.tipe });
+    const url = URL.createObjectURL(blob);
+    const opened = window.open(url, '_blank');
+    if (opened) opened.opener = null;
+    if (!opened) {
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = lampiran.nama;
+      link.click();
+    }
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  };
   const kk = st.kk.find((k) => k.id === u.idKK);
   const penandaUmat = penandaDariState(st).filter((p) => {
     if (p.entitas === 'Umat' && p.idEntitas === id) return true;
@@ -120,7 +144,7 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
           </div>
         </div>
         <div className="cluster" style={{ gap: 6 }}>
-          <button className={tindakLanjut ? 'btn btn--primary' : 'btn btn--ghost'} onClick={() => setTindakLanjut((v) => !v)}>
+          <button className={tindakLanjut ? 'btn btn--primary' : 'btn btn--ghost'} onClick={() => setTindakLanjutState({ tab, value: !tindakLanjut })}>
             Tindak Lanjut
           </button>
           <button className="btn btn--primary" onClick={() => setEdit({ bagian: 'identitas', data: { nama: u.nama, jenisKelamin: u.jenisKelamin, tanggalLahir: u.tanggalLahir, agama: u.agama, alamat: u.alamat } })}>
@@ -144,6 +168,10 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
             {penandaUmat.length === 0 && (
               <p className="muted" style={{ textAlign: 'center' }}>Tidak ada penanda aktif untuk umat ini.</p>
             )}
+            <div className="cluster" style={{ marginBottom: 8, flexWrap: 'wrap' }}>
+              <a className="btn btn--secondary btn--sm" href="#dokumen-scan-umat">Periksa scan arsip terverifikasi ↓</a>
+              <a className="btn btn--secondary btn--sm" href="#lampiran-scan-umat">Periksa lampiran scan petugas ↓</a>
+            </div>
             <ul className="warning-list">
               {penandaUmat.map((p) => {
                 const pr = p.entitas === 'Peristiwa' ? st.peristiwa.find((x) => x.id === p.idEntitas) : undefined;
@@ -268,6 +296,9 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
         </div>
       </div>
 
+      <SourceDocumentUpload idUmat={id} onUploaded={() => setScanRevision(value => value + 1)} />
+      <UmatScanEvidence key={scanRevision} idUmat={id} />
+
       <div className="detail-section">
         <div className="detail-section__header">
           <div className="detail-section__title">Data Scan (KK)</div>
@@ -361,13 +392,37 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
         </div>
         <div className="detail-section__body">
           <ul className="warning-list" style={{ maxHeight: 300, overflowY: 'auto' }}>
-            {peristiwa.map((p) => (
-              <li key={p.id} className="warning-list__item">
-                <span className="muted">{p.jenis}</span> ·
-                <span className="muted">{p.tanggal || '(belum ada tanggal)'}</span> ·
-                <span className="muted">{p.keterangan || '—'}</span>
-              </li>
-            ))}
+            {peristiwa.map((p) => {
+              const kategori = kategoriBuktiPeristiwa[p.jenis] ?? [];
+              const bukti = (u.lampiran ?? []).filter((l) => kategori.includes(l.kategoriDokumen ?? 'LAINNYA'));
+              return (
+                <li key={p.id} className="warning-list__item">
+                  <div className="stack" style={{ gap: 6 }}>
+                    <div>
+                      <span className="muted">{p.jenis}</span> ·
+                      <span className="muted">{p.tanggal || '(belum ada tanggal)'}</span> ·
+                      <span className="muted">{p.keterangan || '—'}</span>
+                    </div>
+                    {kategori.length > 0 && (
+                      <>
+                      <div className="cluster" style={{ gap: 6, flexWrap: 'wrap' }}>
+                        <span className="muted">Bukti scan terkait:</span>
+                        {bukti.length ? bukti.map((l) => (
+                          <button key={l.id} type="button" className="btn btn--ghost btn--sm" onClick={() => bukaBukti(l)} disabled={!l.data} title={l.data ? 'Buka scan lokal' : 'Berkas asli belum tersedia di perangkat ini'}>
+                            <span aria-hidden="true">↗ </span>{l.nama}
+                          </button>
+                        )) : <span className="muted">Belum ada scan {p.jenis.toLowerCase()} yang dilampirkan pada data Umat ini.</span>}
+                      </div>
+                      <div className="cluster" style={{ gap: 6, flexWrap: 'wrap' }}>
+                        <span className="muted">Dokumen sumber terverifikasi:</span>
+                        <SourceDocumentEvidence idUmat={id} idPeristiwa={p.id} />
+                      </div>
+                      </>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
             {peristiwa.length === 0 && <li className="warning-list__item" style={{ color: 'var(--color-text-muted)', textAlign: 'center' }}>Belum ada peristiwa.</li>}
           </ul>
         </div>
@@ -397,12 +452,12 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
         </div>
       </div>
 
-      <div className="detail-section">
+      <div id="lampiran-scan-umat" className="detail-section">
         <div className="detail-section__header">
           <div className="detail-section__title">Lampiran</div>
         </div>
         <div className="detail-section__body">
-          <LampiranList entitas="umat" idEntitas={id} lampiran={u.lampiran ?? []} />
+          <LampiranList entitas="umat" idEntitas={id} lampiran={u.lampiran ?? []} onUploaded={() => setScanRevision(value => value + 1)} />
         </div>
       </div>
     </div>

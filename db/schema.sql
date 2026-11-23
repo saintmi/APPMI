@@ -138,3 +138,25 @@ CREATE TABLE IF NOT EXISTS app_users (
   role TEXT NOT NULL DEFAULT 'admin',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS auth_login_attempts (
+  key_hash TEXT PRIMARY KEY,
+  attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+  window_started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  blocked_until TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS auth_login_attempts_blocked_until_idx
+  ON auth_login_attempts (blocked_until)
+  WHERE blocked_until IS NOT NULL;
+
+ALTER TABLE lampiran ADD COLUMN IF NOT EXISTS kategori_dokumen TEXT NOT NULL DEFAULT 'LAINNYA';
+ALTER TABLE lampiran ADD COLUMN IF NOT EXISTS status_verifikasi TEXT NOT NULL DEFAULT 'MENUNGGU';
+ALTER TABLE lampiran ADD COLUMN IF NOT EXISTS confidence_ocr DOUBLE PRECISION;
+ALTER TABLE lampiran ADD COLUMN IF NOT EXISTS sumber_data TEXT NOT NULL DEFAULT 'UNGGAH';
+ALTER TABLE lampiran ADD COLUMN IF NOT EXISTS sha256 TEXT;
+ALTER TABLE lampiran ADD COLUMN IF NOT EXISTS catatan_verifikasi TEXT;
+ALTER TABLE lampiran ADD COLUMN IF NOT EXISTS diverifikasi_oleh TEXT;
+ALTER TABLE lampiran ADD COLUMN IF NOT EXISTS diverifikasi_pada TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS lampiran_status_verifikasi_idx ON lampiran(status_verifikasi);
+CREATE INDEX IF NOT EXISTS lampiran_kategori_dokumen_idx ON lampiran(kategori_dokumen);
