@@ -2,11 +2,11 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.17.19**
+- Versi dokumen: **1.17.24**
 - Tanggal: **23 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
-- Status: **Backtest branch Development PASS dengan waiver pemilik untuk gate manual/provider yang belum dapat dijalankan; Production tetap tidak dideploy**
+- Status: **Neon Production database konsolidasi PASS; CI/security gates PASS; authenticated browser UAT, Excel desktop, Production storage runtime probe, dan provider-level PITR masih OPEN; aplikasi Production belum dideploy**
 - Pemilik keputusan: pemilik aplikasi
 
 > **Instruksi wajib untuk setiap sesi kerja:** baca dokumen ini terlebih dahulu. Jangan meminta pengguna mengulang keputusan yang sudah tercatat di sini. Setiap fase penting yang selesai harus memperbarui dokumen ini (nomor versi, tanggal, perubahan, commit, hasil tes, bukti, dan sisa pekerjaan) sebelum berpindah ke fase berikutnya. Dokumen ini menggantikan dokumen spesifikasi revisi tambahan yang sebelumnya dibuat.
@@ -2044,3 +2044,26 @@ CI GitHub Actions run `44995626534` — **success**:
 - Final integrity: duplicate ID 0, orphan Umat/KK/Peristiwa/OCR/match/proposal 0, invalid constraints 0, invalid indexes 0. Schema compare hanya menemukan perbedaan formatting function body.
 - `storage_objects=0`: binary arsip lama belum disinkronkan ke private bucket sesuai pemisahan pekerjaan non-blocking. Jangan menganggap metadata registry berarti binary sudah ada.
 - PITR provider-level, authenticated browser UAT, Excel desktop visual acceptance, dan empat moderate dependency findings masih OPEN/PARTIAL. Tidak ada deployment aplikasi Production atau merge ke main.
+
+
+## Catatan revisi 1.17.24 — 23 November 2026 — security hardening, dependency closure, dan storage Production
+
+### Database dan Neon security
+- Migration `0024_restrict_public_data_api_roles.sql` diterapkan pada Development dan Production. Kedua ledger berisi 24 migrasi dengan checksum identik.
+- Neon Data API dinonaktifkan pada Development dan Production. Rehearsal, recovery, serta branch lama lain yang sebelumnya masih memiliki Data API endpoint juga dinonaktifkan.
+- Hak `PUBLIC`, `anonymous`, dan `authenticated` dicabut dari schema/tables/sequences/functions `public`, termasuk default privileges agar objek baru tidak kembali terbuka. Verifikasi: grants aktif/default = 0; akses `neondb_owner` tetap berfungsi.
+- Neon Auth sign-up dimatikan dan localhost ditolak pada branch yang memiliki Neon Auth. Jumlah akun Neon Auth Development dan Production sebelum penutupan = 0. Login APPMI tetap menggunakan custom API/session dan server-side `DATABASE_URL`.
+- Readiness gate `api/_lib/db.js` sekarang menolak schema bila grant publik atau default ACL muncul kembali; regression test ditambahkan.
+
+### Dependency dan CI
+- Overrides dependency: `glob@14.0.2` dan `minimatch@11.0.9`. npm audit terbaru: 0 info/low/moderate/high/critical.
+- CI policy diperketat: moderate, high, dan critical vulnerability akan menggagalkan acceptance.
+- Exact implementation SHA `a314b9e2806617e8dc7a9c68b0f077655a19e9a8`, CI run `45110280670`: SUCCESS; TypeScript/build, ESLint, dependency gate, workbook 17-sheet smoke/manifest, 43 test files / 254 tests lulus.
+
+### Private storage dan remaining gates
+- Bucket private `appmi-source-documents` telah dibuat pada Neon Production. Production PUT/HEAD/GET read-back belum dapat dijalankan dari runtime terautentikasi; jangan menandai objek sebagai VERIFIED sebelum ukuran dan SHA-256 cocok.
+- `storage_objects=0` untuk arsip lama tetap non-blocking sesuai keputusan pemilik; mass OCR dan bulk archive transfer bukan prasyarat operasional intake baru.
+- Provider-level PITR tetap OPEN karena kuota snapshot Neon; backup clone Production `br-red-sea-a1p4l5cf` tetap dipertahankan, tetapi bukan PITR provider-level.
+- Authenticated browser UAT dan full E2E belum dilakukan karena Vercel Preview dilindungi deployment authentication; tidak dibuat public share/bypass link untuk data umat.
+- Excel desktop visual/pagination acceptance belum dilakukan. CI/LibreOffice structural checks bukan pengganti pemeriksaan Microsoft Excel desktop.
+- Tidak ada merge ke `main` atau deployment aplikasi Production.
