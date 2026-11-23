@@ -3,7 +3,7 @@
 **Tanggal verifikasi:** 23 November 2026  
 **Branch kerja:** `develop/production-readiness`  
 **HEAD saat dokumentasi ini diperbarui:** `7a06f0762607bca109674533127daf457a9ed0b2`  
-**HEAD implementasi terakhir yang diuji penuh:** `a314b9e2806617e8dc7a9c68b0f077655a19e9a8` — [CI 45110280670](https://github.com/saintmi/APPMI/actions/runs/45110280670), SUCCESS, 43 test files / 254 tests.  
+**HEAD implementasi terakhir yang diuji penuh:** `016d696ed0e1584e78035ad7ec97faa2aa74887d` — [CI 45132325949](https://github.com/saintmi/APPMI/actions/runs/45132325949), SUCCESS, 43 test files / 256 tests.  
 **CI dokumentasi terbaru sebelum pembaruan metadata ini:** [45131035293](https://github.com/saintmi/APPMI/actions/runs/45131035293), SUCCESS. Preview Vercel untuk branch dan HEAD ini berstatus READY; tidak dipromosikan ke Production.  
 **Batas lingkup:** tidak ada merge ke `main` dan tidak ada deployment aplikasi Production. Database Neon Production sudah dikonsolidasikan sesuai instruksi pemilik.
 
@@ -20,7 +20,7 @@
 | P1 | Conflict-safe remote persistence | **PASS IN AUTOMATED TESTS; MULTI-TAB UAT OPEN** | CAS stale-writer rejection dan perlindungan local edits diuji; multi-tab/offline-online belum diuji dalam browser terautentikasi. |
 | P1 | New-member intake dengan banyak scan | **IMPLEMENTED + AUTOMATED TESTED; UAT OPEN** | Maks. 20 scan/batch dan 40 MiB turunan; kompresi gambar, PDF preserve, idempotent retry, partial-failure retention. Identitas Umat disimpan lebih dahulu; operasi Umat+semua scan bersifat staged, bukan satu transaksi lintas object-storage. |
 | P2 | Document registry/provenance | **PARTIAL** | 784 source registry rows dan evidence OCR telah di Production. Satu mismatch historis SHA/size tetap dikarantina untuk pemeriksaan manual; tidak boleh dianggap VERIFIED. |
-| P2 | Private object storage | **PARTIAL — DIRECT PROBE PASS** | Bucket Production private `appmi-source-documents`; probe sintetis 50-byte presigned PUT→GET dengan SHA-256/ukuran cocok, objek probe dihapus. HEAD dengan kredensial aplikasi dan alur API terautentikasi belum diuji. `storage_objects=0` untuk arsip lama. |
+| P2 | Private object storage | **PARTIAL — DIRECT PROBE PASS** | Bucket Production private `appmi-source-documents`; probe sintetis 50-byte presigned PUT→GET dengan SHA-256/ukuran cocok, objek probe dihapus. API intake kini memetakan branch Development/Production ke endpoint yang tepat dan fail-closed pada mismatch; aplikasi-credential HEAD/GET dan alur API terautentikasi tetap belum diuji. `storage_objects=0` untuk arsip lama. |
 | P2 | Private preview/download dan audit | **IMPLEMENTED; AUTHENTICATED RUNTIME UAT OPEN** | API authorization, signed URL, dan audit paths covered by tests; belum ada sesi browser terautentikasi untuk memverifikasi jalur aplikasi. |
 | P2 | Manual review tanpa OCR | **PASS IN DB/API/UI TESTS; BROWSER UAT OPEN** | Approve/reject/needs-confirmation dan audit; tidak ada auto-promotion OCR ke canonical. |
 | P2 | OCR workflow | **PASS FOR APPLICATION WORKFLOW** | Human-gated; mass OCR/arsip lama non-blocking sesuai keputusan pemilik. |
@@ -29,7 +29,7 @@
 | P3 | Microsoft Excel desktop visual/pagination | **OPEN** | Belum ada pemeriksaan langsung menggunakan Microsoft Excel desktop. LibreOffice/manifest bukan pengganti pemeriksaan ini. |
 | P4/P5 | Authentication, roles, sessions, navigation | **PASS IN AUTOMATED TESTS; LIVE UAT OPEN** | Revocable sessions, rate limiting, cookie/CORS, role API and navigation regressions covered by automated tests; live login and role workflows not yet observed in authenticated browser. |
 | P5 | Dependency security | **PASS** | Overrides `glob@14.0.2`, `minimatch@11.0.9`; latest exact implementation CI reports 0 moderate, 0 high, 0 critical; CI policy blocks moderate/high/critical. |
-| P6 | Full build/regression | **PASS** | CI 45110280670 on implementation SHA `a314b9e2806617e8dc7a9c68b0f077655a19e9a8`: TypeScript/build, ESLint, npm audit, workbook smoke/manifest, 43 files / 254 tests passed. Latest docs-only CI 45113020542 also SUCCESS. |
+| P6 | Full build/regression | **PASS** | CI 45132325949 on implementation SHA `016d696ed0e1584e78035ad7ec97faa2aa74887d`: TypeScript/build, ESLint, npm audit (0 vulnerabilities), workbook smoke/manifest, 43 files / 256 tests passed. Latest docs-only CI 45113020542 also SUCCESS. |
 | P6 | Authenticated browser E2E and final operational acceptance | **OPEN** | Login/role, new-member scan, upload, private preview/download, manual review, offline/online, multi-tab and export have not been exercised end-to-end in an authenticated browser. |
 
 ## Remaining acceptance work
@@ -64,3 +64,11 @@ A gate closes only when the evidence listed for that gate exists. “Implemented
 - Vercel Preview `dpl_AnfSvfj3bf5tL8Sk8K3psdGrdMYN` READY pada HEAD yang sama. Ini hanya Preview, bukan Production deployment.
 - Pemeriksaan ulang ACL pada Production, Development, dan restored PITR branch: grants ke PUBLIC/anonymous/authenticated untuk schema, table/view, sequence, function = 0; default ACL untuk role tersebut = 0.
 - Neon Production dan Development tetap memiliki 24 migrasi dengan checksum 24/24 identik. PITR restore branch tetap `ready` dan `restored`; tidak ada finalize/swap.
+
+
+### Production intake branch guard — 23 November 2026
+- `api/source-documents-intake.js` no longer hard-codes Development only. It permits only Neon Development `br-billowing-cherry-a11u5dsk` and Neon Production `br-quiet-tooth-a1qh85gb`, and validates the exact corresponding private bucket and branch S3 endpoint before signing uploads or registering objects.
+- Unknown branch/database or mismatched bucket/endpoint fails closed with HTTP 503; no upload URL is minted.
+- Added two tests: valid Production branch+endpoint accepted for prepare; Production database paired with Development endpoint rejected. Both pass in CI.
+- CI [45132325949](https://github.com/saintmi/APPMI/actions/runs/45132325949) on `016d696ed0e1584e78035ad7ec97faa2aa74887d`: 43 test files / 256 tests passed; build, lint, dependency audit, workbook 17-sheet smoke/manifest all SUCCESS. npm audit summary 0 across all severities.
+- This is code-path readiness only. Production application deployment and authenticated runtime UAT remain excluded/open.
