@@ -88,6 +88,8 @@ Target database:
 - Neon project: tiny-band-97639755
 - Development branch: appmi-development-2026-11-20 (br-billowing-cherry-a11u5dsk)
 - Production branch: production (br-quiet-tooth-a1qh85gb)
+
+- Runtime branch identity guard: Vercel Preview `EXPECTED_NEON_BRANCH_ID=br-billowing-cherry-a11u5dsk`; Vercel Production `EXPECTED_NEON_BRANCH_ID=br-quiet-tooth-a1qh85gb`. API readiness and database-backed authentication fail closed if the connected Neon branch or database `neondb` differs, or if the Vercel expected-branch variable is absent.
 - Database: neondb
 
 Status konsolidasi:
@@ -174,3 +176,11 @@ Aturan:
 - Sebelum operasi upload/registrasi, API membaca `neon.branch_id` dan nama database; hanya dua branch allowlist dengan database `neondb` yang diterima. Nilai `AWS_BUCKET` dan `AWS_ENDPOINT_URL_S3` wajib cocok dengan branch. Mismatch menghasilkan 503 dan tidak menerbitkan signed upload URL.
 - Regression tests mencakup Production target yang cocok dan Production database dengan Development endpoint yang salah; CI run `45132325949` lulus pada commit implementasi `016d696ed0e1584e78035ad7ec97faa2aa74887d` (43 files / 256 tests).
 - Production runtime upload, HEAD/GET verification dengan application credential, preview/download, dan manual-review browser flow masih wajib diuji setelah sesi autentikasi tersedia. Tidak ada Production app deployment dalam fase ini.
+
+
+## 15. Runtime database branch guard
+
+- Preview must use `EXPECTED_NEON_BRANCH_ID=br-billowing-cherry-a11u5dsk` and Development `DATABASE_URL`.
+- Production must use `EXPECTED_NEON_BRANCH_ID=br-quiet-tooth-a1qh85gb` and Production `DATABASE_URL`.
+- API schema readiness verifies exact branch ID + database name. Authentication/session DB operations call the shared guard before reading or writing. On Vercel, missing expected branch ID is an error, not a permissive fallback.
+- The Production expected branch ID environment variable has been configured. This does not deploy the application; a future Production deployment will pick up the guard and fail closed if its database URL is pointed elsewhere.
