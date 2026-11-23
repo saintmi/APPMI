@@ -4,7 +4,7 @@
 **Tanggal:** 23 November 2026  
 **Repository:** saintmi/APPMI  
 **Branch kerja:** develop/production-readiness  
-**Lingkup:** operasional Development/Preview; bukan persetujuan deployment Production.
+**Lingkup:** operasional Development/Preview dan persiapan konsolidasi backend/database ke Neon Production sesuai instruksi pemilik 23 November 2026. Deployment aplikasi Production tetap terpisah.
 
 ## 1. Prinsip pengelolaan data
 
@@ -84,25 +84,28 @@
 
 ## 8. Batas database dan migrasi
 
-Target kerja yang diizinkan untuk sesi ini:
+Target database:
 - Neon project: tiny-band-97639755
-- Development branch: appmi-development-2026-11-20
-- Branch ID: br-billowing-cherry-a11u5dsk
+- Development branch: appmi-development-2026-11-20 (br-billowing-cherry-a11u5dsk)
+- Production branch: production (br-quiet-tooth-a1qh85gb)
 - Database: neondb
 
 Aturan:
-1. Jangan menggunakan connection string Production untuk tes atau migrasi.
-2. Migrasi harus berurutan dan dijalankan melalui runner repository, bukan DDL manual.
-3. Ledger Development telah memuat migrasi 0001–0023; SHA-256 seluruh 23 file telah cocok dengan ledger pada pemeriksaan 23 November 2026.
-4. Jangan mengubah atau menghapus ledger migrasi untuk mengatasi kegagalan runner. Investigasi mismatch terlebih dahulu.
-5. Periksa kapasitas dengan npm run db:storage-budget sebelum pekerjaan transfer massal.
-6. Jangan menyimpan connection string, access key, secret, token, atau dump plaintext di repository, issue, atau log.
+1. Development adalah sumber implementasi backend terbaru; Production adalah target konsolidasi setelah prasyarat backup, rekonsiliasi, dan cutover terpenuhi.
+2. Jangan menimpa Production dengan branch Development atau mengganti branch Production. Data canonical Production harus dipertahankan dan data OCR/dokumen Development direkonsiliasi record-by-record.
+3. Migrasi harus berurutan dan dijalankan melalui runner yang memvalidasi project, branch ID, database, checksum, serta target yang eksplisit. Runner saat ini masih mengunci target Development; jangan memaksanya untuk Production.
+4. Ledger Development memuat migrasi 0001–0023; SHA-256 seluruh 23 file cocok pada pemeriksaan 23 November 2026. Production belum memiliki tabel schema_migrations.
+5. Read-only inventory 23 November 2026: Production 314 Umat, 95 KK, 2.001 Peristiwa, 450 dokumen sumber, 184 OCR fields; Development 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 1.052 OCR runs, 1.505 OCR fields.
+6. Sebelum mutasi Production, wajib ada backup terkini yang dapat dipulihkan, validasi restore, baseline row counts/checksum, dry-run seluruh migrasi, serta rencana merge data yang tidak menghapus atau menggandakan record.
+7. Pada pemeriksaan ini Neon menolak snapshot baru karena batas snapshot tercapai; snapshot root yang tersedia dibuat 20 November 2026 dan tidak cukup sebagai backup pra-konsolidasi terkini. Jangan melakukan perubahan Production sampai jalur backup terkini tersedia.
+8. Periksa kapasitas dengan npm run db:storage-budget sebelum pekerjaan transfer massal.
+9. Jangan menyimpan connection string, access key, secret, token, atau dump plaintext di repository, issue, atau log.
 
 ## 9. Backup dan pemulihan
 
 - Logical restore rehearsal 23 November 2026 berhasil pada branch recovery yang sudah ada, branch ID br-broad-union-a1y2u6tt, schema appmi_restore_poc_20261123: 29 tabel, 8 routine/function, 5 sequence, 59 index, 275 constraint, dan 11 trigger. Seluruh row count serta digest tabel cocok dengan Development.
 - Rehearsal tersebut adalah logical schema/data restore, **bukan** bukti PITR provider-level. Restore dilakukan ke schema terisolasi di branch recovery yang sudah ada; destructive pg_restore --clean pada schema public tidak digunakan karena schema tersebut dikelola provider dan berisi extension Neon.
-- Neon menolak pembuatan snapshot manual pada branch Development non-root. Snapshot root yang tersedia lebih lama dari skema OCR saat ini. Karena itu PITR terbaru masih memerlukan jalur pemulihan yang didukung provider.
+- Logical restore rehearsal bukan PITR provider-level. Pada 23 November Neon menolak snapshot baru karena batas snapshot tercapai; satu snapshot root yang tersedia bertanggal 20 November 2026. Backup terkini dan uji restore tetap wajib sebelum konsolidasi Production.
 - Sebelum pemulihan apa pun, verifikasi neon.branch_id dan nama database dari koneksi yang digunakan. Hentikan proses jika identitas tidak tepat.
 - Simpan backup dalam media terenkripsi dengan akses terbatas dan retensi yang jelas. Jangan mengunggah dump plaintext ke GitHub atau Vercel artifact.
 - Uji pemulihan pada branch recovery/lingkungan terisolasi terlebih dahulu. Jangan melakukan eksperimen restore pada Production.
@@ -123,7 +126,8 @@ Aturan:
 - Audit dependency terakhir menemukan 4 moderate dan 0 low/high/critical. Temuan berada pada rantai build PWA/Workbox/glob/minimatch. Opsi perbaikan otomatis yang ditawarkan menurunkan vite-plugin-pwa ke 1.1.0, yang tidak mendukung Vite 8; jangan melakukan downgrade tanpa pengganti yang kompatibel dan regression penuh.
 - CI terbaru pada run 45091865215 lulus: 42 test files / 248 tests; termasuk ekspor sintetis sesuai volume Development (314 Umat, 95 KK, 2.001 Peristiwa) dan 17 sheet. CI hijau tidak menggantikan browser UAT, uji lintas tab, pengujian login/session live, pemeriksaan Excel desktop, atau PITR provider-level.
 - Endpoint API pada Vercel Preview masih dilindungi deployment authentication. Tidak dibuat public share/bypass link karena aplikasi memuat data umat; authenticated runtime UAT belum dilakukan.
-- Merge ke main, deployment Production, dan perubahan Neon Production berada di luar lingkup panduan ini dan tetap memerlukan persetujuan pemilik aplikasi.
+- Konsolidasi backend/database ke Neon Production telah diperintahkan pemilik, tetapi belum dijalankan karena backup Production terkini belum tersedia dan data dokumen/OCR berbeda antara Development dan Production. Jangan menafsirkan instruksi ini sebagai izin menimpa data atau melewati validasi backup.
+- Merge ke main dan deployment aplikasi Production tetap terpisah dari konsolidasi database dan tidak termasuk dalam pekerjaan ini.
 
 ## 12. Checklist sebelum petugas mulai bekerja
 
