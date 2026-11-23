@@ -101,7 +101,7 @@ Aturan:
 ## 9. Backup dan pemulihan
 
 - Logical restore rehearsal 23 November 2026 berhasil pada branch recovery yang sudah ada: 29 tabel, 8 routine/function, dan 5 sequence; seluruh row count dan digest tabel cocok dengan Development.
-- Rehearsal tersebut adalah logical schema/data restore, **bukan** bukti PITR provider-level.
+- Rehearsal tersebut adalah logical schema/data restore, **bukan** bukti PITR provider-level. Restore dilakukan ke schema terisolasi di branch recovery yang sudah ada; destructive pg_restore --clean pada schema public tidak digunakan karena schema tersebut dikelola provider dan berisi extension Neon.
 - Neon menolak pembuatan snapshot manual pada branch Development non-root. Snapshot root yang tersedia lebih lama dari skema OCR saat ini. Karena itu PITR terbaru masih memerlukan jalur pemulihan yang didukung provider.
 - Sebelum pemulihan apa pun, verifikasi neon.branch_id dan nama database dari koneksi yang digunakan. Hentikan proses jika identitas tidak tepat.
 - Simpan backup dalam media terenkripsi dengan akses terbatas dan retensi yang jelas. Jangan mengunggah dump plaintext ke GitHub atau Vercel artifact.
