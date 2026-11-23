@@ -88,8 +88,7 @@ export async function assertSchemaReady() {
       ) AS required(name, missing)
       WHERE required.missing`,
     sql`SELECT (
-      has_schema_privilege('PUBLIC', 'public', 'USAGE')
-      OR has_schema_privilege('anonymous', 'public', 'USAGE')
+      has_schema_privilege('anonymous', 'public', 'USAGE')
       OR has_schema_privilege('authenticated', 'public', 'USAGE')
       OR EXISTS (
         SELECT 1 FROM information_schema.role_table_grants
