@@ -21,6 +21,13 @@ describe('database-backed authentication sessions', () => {
     db.assertExpectedNeonBranch.mockReset().mockResolvedValue(true);
   });
 
+  it('blocks database-backed authentication when the expected Neon branch guard fails', async () => {
+    db.assertExpectedNeonBranch.mockRejectedValueOnce(new Error('neon_branch_identity_mismatch'));
+    await expect(periksaBatasLogin({ headers: {} }, 'test-admin'))
+      .rejects.toThrow('neon_branch_identity_mismatch');
+    expect(db.sql).not.toHaveBeenCalled();
+  });
+
   it('persists a hashed session and verifies it against the database', async () => {
     db.sql.mockResolvedValueOnce([]);
     const token = await createToken('test-admin', { headers: { 'user-agent': 'vitest', 'x-forwarded-for': '127.0.0.1' } });
