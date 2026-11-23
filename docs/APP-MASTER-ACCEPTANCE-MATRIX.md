@@ -52,9 +52,15 @@ Legacy KUB archive object transfer and mass OCR remain non-blocking follow-up wo
 
 No deployment or merge to `main` is part of this acceptance phase. Neon Production remains untouched.
 
-### Latest follow-up
-- Lockfile remediation was followed by subsequent P2 fixes and tests; latest verified full quality run is `45088038578` on exact source HEAD `f7ad57d540a9ace48df649241a3ae848acb87c7d`; 38 test files / 231 tests passed.
-- Neon snapshot scheduling is unavailable for this project (`backup schedule creation is not enabled for this project`); no daily schedule was configured.
+### Latest follow-up — 23 November 2026
+
+- Exact implementation commit `a314b9e2806617e8dc7a9c68b0f077655a19e9a8`, CI run `45110280670`: SUCCESS; 43 test files / 254 tests; npm audit 0 moderate/high/critical.
+- Neon Development and Production migration ledgers: 24/24 exact checksum parity. Final row counts match across both branches; duplicate/orphan/invalid constraint/index counts = 0.
+- Neon Data API disabled on Production, Development, and active data-bearing clone branches. PUBLIC/anonymous/authenticated grants and default ACLs revoked; Neon Auth signups disabled where configured.
+- Production private bucket `appmi-source-documents` created; Production PUT/HEAD/GET runtime verification remains OPEN.
+- Backup clone `br-red-sea-a1p4l5cf` retained. Provider-level PITR remains OPEN due Neon snapshot quota; clone branch is not provider-level PITR.
+- Authenticated browser UAT, Excel desktop visual acceptance, and integrated browser E2E remain OPEN. No public Preview bypass, Production app deployment, or merge to `main`.
+
 ### Additional acceptance gates — new-member scans and compression
 
 - **Existing and new members:** upload/scan must be available from both an existing member profile and the new-member intake form. New-member intake must save member identity and attached scans with retry/idempotency; failed OCR must never block manual entry.
