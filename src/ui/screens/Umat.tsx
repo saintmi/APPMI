@@ -278,10 +278,10 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
                 Batal
               </button>
             </div>
-            {pesan && <p className="msg-ok">{pesan}</p>}
           </div>
         </div>
       )}
+      {pesan && <p role="status" className="msg-ok">{pesan}</p>}
 
       <div className="table-wrap">
         <table className="table">
