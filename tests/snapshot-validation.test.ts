@@ -59,8 +59,8 @@ describe('shared snapshot restore validation', () => {
   it('accepts metadata-only and private-storage attachment provenance without local binary', () => {
     const value = validSnapshot();
     value.umat[0].lampiran = [
-      { id: 'L-META', nama: 'a.jpg', tipe: 'image/jpeg', sumber: 'metadata-only', ukuran: 20 * 1024 * 1024 },
-      { id: 'L-PRIVATE', nama: 'b.jpg', tipe: 'image/jpeg', sumber: 'private-storage', ukuran: 20 * 1024 * 1024, storageStatus: 'VERIFIED' },
+      { id: 'L-META', nama: 'a.jpg', tipe: 'image/jpeg', sumber: 'metadata-only', ukuran: 2 * 1024 * 1024 },
+      { id: 'L-PRIVATE', nama: 'b.jpg', tipe: 'image/jpeg', sumber: 'private-storage', ukuran: 2 * 1024 * 1024, storageStatus: 'VERIFIED' },
     ];
     expect(validateSnapshot(value)).toBeNull();
   });
