@@ -178,6 +178,22 @@ describe('api/state PUT audit preservation', () => {
     expect(res.status).toHaveBeenCalledWith(200);
   });
 
+  it('persists verified private-storage provenance without sending attachment bytes', async () => {
+    const value = snapshot();
+    (value.umat[0] as { lampiran?: unknown[] }).lampiran = [{
+      id: 'L-PRIVATE-1', nama: 'scan.jpg', tipe: 'image/jpeg', ukuran: 2048,
+      sumber: 'private-storage', storageStatus: 'VERIFIED', statusVerifikasi: 'MENUNGGU',
+      sha256: 'b'.repeat(64),
+    }];
+    const res = responseMock();
+    await handler({ method: 'PUT', headers: { 'if-match': '0' }, body: { data: value } } as never, res as never);
+    const queries = db.sql.transaction.mock.calls[0][0] as Array<{ text: string; values: unknown[] }>;
+    const attachmentInsert = queries.find(query => /INSERT INTO lampiran/i.test(query.text));
+    expect(attachmentInsert?.values).toContain('private-storage');
+    expect(attachmentInsert?.values).not.toContain('VERIFIED');
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
   it('rejects oversized snapshots before starting a transaction', async () => {
     const value = snapshot();
     value.umat[0].nama = 'x'.repeat(4 * 1024 * 1024 + 1);
