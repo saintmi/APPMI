@@ -150,7 +150,7 @@ export default function LampiranList({ entitas, idEntitas, lampiran, onUploaded 
             disabled={memuat}
           />
         </Field>
-        <p className="muted" style={{ fontSize: '0.75rem' }}>Batas 2 MB per file dan 2,5 MB total lampiran lokal. Binary lokal tetap tersedia offline; metadata cloud hanya menandai storage VERIFIED setelah ukuran, MIME, dan SHA-256 cocok.</p>
+        <p className="muted" style={{ fontSize: '0.75rem' }}>Batas 2 MB per file dan 225 MB total binary lampiran lokal per snapshot aplikasi. Binary lokal tetap tersedia offline; metadata cloud hanya menandai storage VERIFIED setelah ukuran, MIME, dan SHA-256 cocok.</p>
 
         {pesan && <p className={pesan.includes('berhasil') ? 'msg-ok' : 'msg-error'} role="status">{pesan}</p>}
 
