@@ -25,7 +25,7 @@ const PERISTIWA: Peristiwa[] = [
 ];
 const KK: Kk[] = [{ id: 'KK0001', nomorKK: '1', namaKepalaKeluarga: 'Lahang Anyie', alamat: 'Jl. Test', KUB: 'KUB-A' }];
 const BOLEH: Set<string> = new Set([
-  'xl/sharedStrings.xml', 'xl/workbook.xml', 'xl/tables/table1.xml', 'xl/tables/table2.xml',
+  'xl/sharedStrings.xml', 'xl/styles.xml', 'xl/workbook.xml', 'xl/tables/table1.xml', 'xl/tables/table2.xml',
   ...Array.from({ length: 17 }, (_, index) => 'xl/worksheets/sheet' + (index + 1) + '.xml'),
 ]);
 
