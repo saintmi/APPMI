@@ -2,9 +2,9 @@
 
 **Tanggal verifikasi:** 23 November 2026  
 **Branch kerja:** `develop/production-readiness`  
-**HEAD saat dokumentasi ini diperbarui:** `6b0407951d92aff648fb2bf81dea8dd85842880c`  
+**HEAD saat dokumentasi ini diperbarui:** `7a06f0762607bca109674533127daf457a9ed0b2`  
 **HEAD implementasi terakhir yang diuji penuh:** `a314b9e2806617e8dc7a9c68b0f077655a19e9a8` — [CI 45110280670](https://github.com/saintmi/APPMI/actions/runs/45110280670), SUCCESS, 43 test files / 254 tests.  
-**CI dokumentasi terbaru:** [45113020542](https://github.com/saintmi/APPMI/actions/runs/45113020542), SUCCESS pada HEAD dokumentasi di atas.  
+**CI dokumentasi terbaru sebelum pembaruan metadata ini:** [45131035293](https://github.com/saintmi/APPMI/actions/runs/45131035293), SUCCESS. Preview Vercel untuk branch dan HEAD ini berstatus READY; tidak dipromosikan ke Production.  
 **Batas lingkup:** tidak ada merge ke `main` dan tidak ada deployment aplikasi Production. Database Neon Production sudah dikonsolidasikan sesuai instruksi pemilik.
 
 ## Ringkasan status
@@ -57,3 +57,10 @@
 ## Closure rule
 
 A gate closes only when the evidence listed for that gate exists. “Implemented” and automated tests do not substitute for authenticated browser UAT or Microsoft Excel desktop acceptance. A successful PITR restore branch is evidence of recovery capability, but it does not replace routine backup monitoring and retention checks.
+
+
+### Metadata verifikasi terakhir
+- Acceptance matrix ini diperbarui pada HEAD `7a06f0762607bca109674533127daf457a9ed0b2`; CI run `45131035293` SUCCESS pada HEAD tersebut (seluruh step job quality sukses).
+- Vercel Preview `dpl_AnfSvfj3bf5tL8Sk8K3psdGrdMYN` READY pada HEAD yang sama. Ini hanya Preview, bukan Production deployment.
+- Pemeriksaan ulang ACL pada Production, Development, dan restored PITR branch: grants ke PUBLIC/anonymous/authenticated untuk schema, table/view, sequence, function = 0; default ACL untuk role tersebut = 0.
+- Neon Production dan Development tetap memiliki 24 migrasi dengan checksum 24/24 identik. PITR restore branch tetap `ready` dan `restored`; tidak ada finalize/swap.
