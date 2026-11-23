@@ -30,6 +30,16 @@ describe('document provenance database mapping', () => {
     expect(mapped.data).toEqual({ __type: 'ArrayBuffer', data: 'AQID' });
   });
 
+  it('restores VERIFIED storage status from the private-storage provenance marker', () => {
+    const mapped = rowToLampiran({
+      id: 'L-private', nama: 'scan.jpg', tipe: 'image/jpeg', ukuran: 2048,
+      sumber: 'private-storage', diunggah_pada: '2026-11-23T00:00:00.000Z',
+      sha256: 'b'.repeat(64),
+    });
+    expect(mapped.sumber).toBe('private-storage');
+    expect(mapped.storageStatus).toBe('VERIFIED');
+  });
+
   it('uses safe defaults for legacy attachment rows', () => {
     const mapped = rowToLampiran({
       id: 'L-legacy', nama: 'scan.png', tipe: 'image/png', ukuran: 100,
