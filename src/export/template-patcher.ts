@@ -444,6 +444,25 @@ function styleForCell(xml: string, ref: string): number {
   return cell?.s ?? 0;
 }
 
+const DATE_CELL_STYLE_ID = 10;
+const DATE_NUMBER_FORMAT_ID = 164;
+
+function normalizeDateNumberFormat(stylesXml: string): string {
+  const cellXfs = stylesXml.match(/<cellXfs\\b[^>]*>([\\s\\S]*?)<\\/cellXfs>/);
+  if (!cellXfs) throw new Error('Gaya tanggal template tidak tersedia.');
+  const xfs = [...cellXfs[1].matchAll(/<xf\\b[^>]*\\/?>(?:<alignment[^>]*\\/>\\s*)?/g)];
+  const dateXf = xfs[DATE_CELL_STYLE_ID]?.[0];
+  const dateAttrs = dateXf ? xmlAttributes(dateXf) : {};
+  if (dateAttrs.numFmtId !== String(DATE_NUMBER_FORMAT_ID)) {
+    throw new Error('Style tanggal template berubah; ekspor dibatalkan agar tanggal tidak tampil sebagai angka serial.');
+  }
+  const numFmt = stylesXml.match(new RegExp('<numFmt\\\\b(?=[^>]*\\\\bnumFmtId="' + DATE_NUMBER_FORMAT_ID + '")[^>]*/>'))?.[0];
+  if (!numFmt || !/formatCode="[^"]*"/.test(numFmt)) {
+    throw new Error('Number format tanggal template tidak ditemukan.');
+  }
+  return stylesXml.replace(numFmt, numFmt.replace(/formatCode="[^"]*"/, 'formatCode="dd/mm/yyyy"'));
+}
+
 function writeTypedCell(
   xml: string,
   ref: string,
@@ -456,7 +475,7 @@ function writeTypedCell(
   if (isDate) {
     const parsed = parseTanggalIndonesia(String(value));
     if (!parsed) throw new Error('Tanggal tidak valid untuk sel ' + ref + ': ' + String(value));
-    return writeCellIntoSheetXml(xml, buildNumberCell(ref, style, String(dateToExcelSerial(parsed))), ref);
+    return writeCellIntoSheetXml(xml, buildNumberCell(ref, DATE_CELL_STYLE_ID, String(dateToExcelSerial(parsed))), ref);
   }
   return writeCellIntoSheetXml(xml, buildSharedCell(ref, style, intern(String(value))), ref);
 }
@@ -845,6 +864,9 @@ export async function patchTemplate(
   if (!settings.namaLingkungan.trim()) throw new Error('Nama Lingkungan wajib diisi sebelum ekspor.');
 
   const zip = await JSZip.loadAsync(templateBuffer);
+  const stylesFile = zip.file('xl/styles.xml');
+  if (!stylesFile) throw new Error('Gaya workbook tidak ditemukan.');
+  zip.file('xl/styles.xml', normalizeDateNumberFormat(await stylesFile.async('text')));
   const workbookXml = await zip.file('xl/workbook.xml')!.async('text');
   const workbookRels = await zip.file('xl/_rels/workbook.xml.rels')!.async('text');
   const relMap: Record<string, string> = {};
