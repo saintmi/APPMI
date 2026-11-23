@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { verifyToken, getBearerToken } from '../_lib/auth.js';
 import { setCors, handleOptions } from '../_lib/cors.js';
@@ -41,10 +41,16 @@ export default async function handler(req, res) {
 
   const bucket = process.env.AWS_BUCKET;
   if (!bucket) { res.status(503).json({ error: 'Penyimpanan objek belum dikonfigurasi.' }); return; }
-  const { action, objectId, contentType } = req.body || {};
-  if (action !== 'upload' && action !== 'download') {
-    res.status(400).json({ error: 'action harus upload/download.' });
+  const { action, objectId, contentType, sha256, expectedSize } = req.body || {};
+  if (!['upload','download','verify','delete'].includes(action)) {
+    res.status(400).json({ error: 'action harus upload/download/verify/delete.' });
     return;
+  }
+  if (action === 'upload' || action === 'verify') {
+    if (typeof sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(sha256) || !Number.isSafeInteger(expectedSize) || expectedSize < 1 || expectedSize > 2 * 1024 * 1024) {
+      res.status(400).json({ error: 'Checksum atau ukuran lampiran tidak valid.' });
+      return;
+    }
   }
 
   let key;
@@ -62,14 +68,31 @@ export default async function handler(req, res) {
 
   try {
     if (action === 'upload') {
+      if (!ALLOWED_UPLOAD_TYPES.has(contentType)) {
+        res.status(415).json({ error: 'Tipe file tidak diizinkan.' });
+        return;
+      }
       const cmd = new PutObjectCommand({
         Bucket: bucket,
         Key: key,
         ContentType: contentType,
         CacheControl: 'private, no-store',
+        Metadata: { sha256: sha256.toLowerCase() },
       });
       const url = await getSignedUrl(s3, cmd, { expiresIn: 300 });
-      res.status(200).json({ url, key, expiresIn: 300 });
+      res.status(200).json({ url, key, expiresIn: 300, requiredHeaders: { 'Content-Type': contentType, 'x-amz-meta-sha256': sha256.toLowerCase() } });
+      return;
+    }
+    if (action === 'verify') {
+      const head = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+      const verified = Number(head.ContentLength) === expectedSize && head.ContentType === contentType && String(head.Metadata?.sha256 || '').toLowerCase() === sha256.toLowerCase();
+      if (!verified) { res.status(409).json({ error: 'Verifikasi ukuran, MIME, atau SHA-256 object storage tidak cocok.' }); return; }
+      res.status(200).json({ verified: true, key, size: head.ContentLength, contentType: head.ContentType, sha256: head.Metadata.sha256 });
+      return;
+    }
+    if (action === 'delete') {
+      await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+      res.status(200).json({ deleted: true });
       return;
     }
     const cmd = new GetObjectCommand({ Bucket: bucket, Key: key });

@@ -13,6 +13,8 @@ import { terapkanStatus, terapkanStatusUntuk } from '../engine/status.ts';
 import { IdAllocator, ID_UMAT, ID_KK, ID_PERISTIWA } from '../engine/idAllocator.ts';
 import { STATUS_AKTIF } from '../engine/types.ts';
 import { buatLampiranDariFile } from '../utils/attachment-compression.ts';
+import { uploadPrivateAttachment, deletePrivateAttachment } from '../utils/private-storage.ts';
+import { isAuthenticated } from '../auth/auth.ts';
 
 export interface Snapshot {
   settings: Settings | null;
@@ -103,7 +105,8 @@ export interface AplikasiState {
   tutupKonfirmasi(ya: boolean): void;
   unggahLampiran(entitas: 'umat' | 'kk', idEntitas: string, file: File, metadata?: { kategoriDokumen?: KategoriDokumen; sumberData?: SumberDataDokumen; confidenceOcr?: number; catatanVerifikasi?: string }): Promise<void>;
   perbaruiLampiran(entitas: 'umat' | 'kk', idEntitas: string, lampiranId: string, patch: Pick<Lampiran, 'statusVerifikasi' | 'catatanVerifikasi' | 'diverifikasiOleh' | 'diverifikasiPada'>): void;
-  hapusLampiran(entitas: 'umat' | 'kk', idEntitas: string, lampiranId: string): void;
+  perbaruiStatusStorageLampiran(entitas: 'umat' | 'kk', idEntitas: string, lampiranId: string, patch: Pick<Lampiran, 'storageKey' | 'storageStatus' | 'storageVerifiedAt' | 'storageError'>): void;
+  hapusLampiran(entitas: 'umat' | 'kk', idEntitas: string, lampiranId: string): Promise<void>;
 }
 
 export function snapshotDari(st: AplikasiState): Snapshot {
@@ -330,7 +333,15 @@ export const useAplikasi = create<AplikasiState>((set, get) => ({
     file: File,
     metadata: { kategoriDokumen?: KategoriDokumen; sumberData?: SumberDataDokumen; confidenceOcr?: number; catatanVerifikasi?: string } = {},
   ): Promise<void> {
-    const lampiran = await buatLampiranDariFile(file, metadata);
+    let lampiran = await buatLampiranDariFile(file, metadata);
+    if (isAuthenticated()) {
+      try { lampiran = await uploadPrivateAttachment(lampiran); }
+      catch (error) {
+        lampiran = { ...lampiran, storageStatus: 'FAILED', storageError: error instanceof Error ? error.message : 'Upload object storage gagal.' };
+      }
+    } else {
+      lampiran = { ...lampiran, storageStatus: 'PENDING' };
+    }
     const state = get();
     const pemilikAda = entitas === 'umat'
       ? state.umat.some((item) => item.id === idEntitas)
@@ -392,7 +403,30 @@ export const useAplikasi = create<AplikasiState>((set, get) => ({
     });
   },
 
-  hapusLampiran(entitas: 'umat' | 'kk', idEntitas: string, lampiranId: string): void {
+  perbaruiStatusStorageLampiran(entitas: 'umat' | 'kk', idEntitas: string, lampiranId: string, patch: Pick<Lampiran, 'storageKey' | 'storageStatus' | 'storageVerifiedAt' | 'storageError'>): void {
+    set((st) => {
+      const sebelum = ambilSnapshotLengkap(st);
+      let ditemukan = false;
+      const update = (items: Lampiran[]) => items.map(item => {
+        if (item.id !== lampiranId) return item;
+        ditemukan = true;
+        return { ...item, ...patch };
+      });
+      const next: AplikasiState = entitas === 'umat'
+        ? { ...st, umat: st.umat.map(u => u.id === idEntitas ? { ...u, lampiran: update(u.lampiran ?? []) } : u) }
+        : { ...st, kk: st.kk.map(k => k.id === idEntitas ? { ...k, lampiran: update(k.lampiran ?? []) } : k) };
+      if (!ditemukan) return st;
+      const entri = buatEntriAudit('UBAH', 'Status Penyimpanan Lampiran', lampiranId, sebelum, ambilSnapshotLengkap(next));
+      return tambahEntriKeState(next, entri);
+    });
+  },
+
+  async hapusLampiran(entitas: 'umat' | 'kk', idEntitas: string, lampiranId: string): Promise<void> {
+    const state = get();
+    const owner = entitas === 'umat' ? state.umat.find(u => u.id === idEntitas) : state.kk.find(k => k.id === idEntitas);
+    const attachment = owner?.lampiran?.find(item => item.id === lampiranId);
+    if (!attachment) return;
+    if (attachment.storageStatus === 'VERIFIED') await deletePrivateAttachment(attachment);
     set((st) => {
       const sebelum = ambilSnapshotLengkap(st);
       let next: AplikasiState;

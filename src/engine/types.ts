@@ -30,6 +30,10 @@ export interface Lampiran {
   confidenceOcr?: number;
   sumberData?: SumberDataDokumen;
   sha256?: string;
+  storageKey?: string;
+  storageStatus?: 'PENDING' | 'VERIFIED' | 'FAILED';
+  storageVerifiedAt?: string;
+  storageError?: string;
   namaAsli?: string;
   tipeAsli?: string;
   ukuranAsli?: number;

@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { getUser } from '../../auth/auth.ts';
 import { useAplikasi } from '../../state/store.ts';
 import type { Lampiran } from '../../engine/types.ts';
+import { uploadPrivateAttachment, downloadPrivateAttachment } from '../../utils/private-storage.ts';
 import Field from './Field.tsx';
 
 export interface LampiranListProps {
@@ -22,22 +23,27 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
   const [kategori, setKategori] = useState<'KTP' | 'KK' | 'KARTU_BAPTIS' | 'KOMUNI_PERTAMA' | 'KRISMA' | 'PERKAWINAN' | 'LAINNYA'>('LAINNYA');
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState('');
-  const previewItem = lampiran.find(item => item.id === previewId && item.data);
+  const previewItem = lampiran.find(item => item.id === previewId);
 
   useEffect(() => {
     if (!previewUrl) return;
     return () => URL.revokeObjectURL(previewUrl);
   }, [previewUrl]);
 
-  const togglePreview = (item: Lampiran) => {
+  const togglePreview = async (item: Lampiran) => {
     if (previewId === item.id) {
       setPreviewId(null);
       setPreviewUrl('');
       return;
     }
-    const url = item.data ? URL.createObjectURL(new Blob([item.data], { type: item.tipe })) : '';
-    setPreviewUrl(url);
-    setPreviewId(url ? item.id : null);
+    setMemuat(true); setPesan('');
+    try {
+      const blob = item.data ? new Blob([item.data], { type: item.tipe }) : await downloadPrivateAttachment(item);
+      const url = URL.createObjectURL(blob);
+      setPreviewUrl(url); setPreviewId(item.id);
+    } catch (error) {
+      setPesan(error instanceof Error ? error.message : 'Pratinjau scan gagal dimuat.');
+    } finally { setMemuat(false); }
   };
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -48,7 +54,11 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
     try {
       await st.unggahLampiran(entitas, idEntitas, f, { kategoriDokumen: kategori, sumberData: 'UNGGAH' });
       e.target.value = '';
-      setPesan('Lampiran berhasil ditambahkan.');
+      const owner = useAplikasi.getState()[entitas].find(item => item.id === idEntitas);
+      const saved = owner?.lampiran?.[owner.lampiran.length - 1];
+      setPesan(saved?.storageStatus === 'VERIFIED'
+        ? 'Lampiran tersimpan dan terverifikasi di private object storage.'
+        : 'Lampiran tersimpan lokal; upload private storage tertunda. Gunakan Coba sinkronkan setelah koneksi tersedia.');
     } catch (err) {
       setPesan(err instanceof Error ? err.message : 'Gagal mengunggah lampiran.');
     } finally {
@@ -56,21 +66,36 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
     }
   };
 
-  const hapus = (id: string) => {
-    st.hapusLampiran(entitas, idEntitas, id);
+  const hapus = async (id: string) => {
+    setMemuat(true); setPesan('');
+    try { await st.hapusLampiran(entitas, idEntitas, id); setPesan('Lampiran dan objek private storage dihapus.'); }
+    catch (error) { setPesan(error instanceof Error ? error.message : 'Gagal menghapus lampiran.'); }
+    finally { setMemuat(false); }
   };
 
-  const unduh = (l: Lampiran) => {
-    if (!l.data) { setPesan('Berkas asli tidak tersedia pada perangkat ini. File belum tersinkron ke object storage.'); return; }
-    const blob = new Blob([l.data], { type: l.tipe });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = l.nama;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+  const unduh = async (l: Lampiran) => {
+    setMemuat(true); setPesan('');
+    try {
+      const blob = l.data ? new Blob([l.data], { type: l.tipe }) : await downloadPrivateAttachment(l);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = l.nama;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+    } catch (error) { setPesan(error instanceof Error ? error.message : 'Gagal mengunduh lampiran.'); }
+    finally { setMemuat(false); }
+  };
+
+  const retryStorage = async (l: Lampiran) => {
+    setMemuat(true); setPesan('');
+    try {
+      const verified = await uploadPrivateAttachment(l);
+      st.perbaruiStatusStorageLampiran(entitas, idEntitas, l.id, {
+        storageKey: verified.storageKey, storageStatus: 'VERIFIED', storageVerifiedAt: verified.storageVerifiedAt, storageError: undefined,
+      });
+      setPesan('Lampiran berhasil disinkronkan dan diverifikasi di private storage.');
+    } catch (error) {
+      st.perbaruiStatusStorageLampiran(entitas, idEntitas, l.id, { storageStatus: 'FAILED', storageError: error instanceof Error ? error.message : 'Upload gagal.' });
+      setPesan(error instanceof Error ? error.message : 'Upload private storage gagal.');
+    } finally { setMemuat(false); }
   };
 
   const formatUkuran = (b: number): string => {
@@ -108,7 +133,7 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
             disabled={memuat}
           />
         </Field>
-        <p className="muted" style={{ fontSize: '0.75rem' }}>Batas 2 MB per file dan 2,5 MB total lampiran lokal. File asli disimpan di perangkat; Neon hanya menerima metadata sampai object storage terverifikasi.</p>
+        <p className="muted" style={{ fontSize: '0.75rem' }}>Batas 2 MB per file dan 2,5 MB total lampiran lokal. Binary lokal tetap tersedia offline; metadata cloud hanya menandai storage VERIFIED setelah ukuran, MIME, dan SHA-256 cocok.</p>
 
         {pesan && <p className={pesan.includes('berhasil') ? 'msg-ok' : 'msg-error'} role="status">{pesan}</p>}
 
@@ -131,6 +156,8 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
                     {l.confidenceOcr != null ? ` · OCR ${l.confidenceOcr.toFixed(1)}%` : ''}
                   </span>
                   {l.sha256 && <span className="muted mono" style={{ fontSize: '0.7rem' }}>SHA-256 {l.sha256.slice(0, 12)}…</span>}
+                  <span className="muted" style={{ fontSize: '0.7rem' }}>Storage: {l.storageStatus ?? 'PENDING'}</span>
+                  {l.storageStatus !== 'VERIFIED' && l.data && <button className="btn btn--ghost btn--sm" disabled={memuat} onClick={() => retryStorage(l)}>Coba sinkronkan</button>}
                   {l.statusVerifikasi !== 'TERVERIFIKASI' && (
                     <button className="btn btn--ghost btn--sm" onClick={() => st.perbaruiLampiran(entitas, idEntitas, l.id, {
                       statusVerifikasi: 'TERVERIFIKASI',
@@ -147,8 +174,8 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
                       catatanVerifikasi: 'Perlu pemeriksaan ulang.',
                     })}>Perlu revisi</button>
                   )}
-                  {!l.data && <span className="muted" role="note">Berkas tidak tersedia di perangkat ini</span>}
-                  {l.data && (l.tipe.startsWith('image/') || l.tipe === 'application/pdf') && (
+                  {!l.data && l.storageStatus !== 'VERIFIED' && <span className="muted" role="note">Berkas tidak tersedia di perangkat ini</span>}
+                  {(l.data || l.storageStatus === 'VERIFIED') && (l.tipe.startsWith('image/') || l.tipe === 'application/pdf') && (
                     <button
                       type="button"
                       className="btn btn--secondary btn--sm"
@@ -162,7 +189,7 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
                     <button
                       className="btn btn--ghost btn--sm"
                       onClick={() => unduh(l)}
-                      disabled={!l.data}
+                      disabled={!l.data && l.storageStatus !== 'VERIFIED'}
                     >
                       Unduh
                     </button>
@@ -178,7 +205,7 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
             ))}
           </ul>
         )}
-        {previewItem?.data && previewUrl && (
+        {previewItem && previewUrl && (
           <section className="card" aria-label={`Pratinjau ${previewItem.nama}`} style={{ marginTop: 12 }}>
             <div className="card__header">
               <div className="card__title">Pratinjau: {previewItem.nama}</div>
