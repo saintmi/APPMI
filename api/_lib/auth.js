@@ -1,6 +1,6 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { createHash, createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
-import { sql } from './db.js';
+import { sql, assertExpectedNeonBranch } from './db.js';
 
 const DURASI_SESI_MS = 8 * 60 * 60 * 1000;
 
@@ -34,6 +34,7 @@ function loginIdentityHashes(req, username) {
 }
 
 export async function periksaBatasLogin(req, username) {
+  await assertExpectedNeonBranch();
   const keyHashes = loginIdentityHashes(req, username);
   const rows = await sql`SELECT blocked_until,
       GREATEST(0, CEIL(EXTRACT(EPOCH FROM (blocked_until - now()))))::integer AS retry_after
@@ -47,6 +48,7 @@ export async function periksaBatasLogin(req, username) {
 }
 
 export async function catatLoginGagal(keyHashes) {
+  await assertExpectedNeonBranch();
   const rows = await sql`INSERT INTO auth_login_attempts
       (key_hash, attempts, window_started_at, blocked_until, updated_at)
     SELECT key_hash, 1, now(), NULL, now()
@@ -77,10 +79,12 @@ export async function catatLoginGagal(keyHashes) {
 }
 
 export async function hapusLoginGagal(keyHashes) {
+  await assertExpectedNeonBranch();
   await sql`DELETE FROM auth_login_attempts WHERE key_hash = ANY(${keyHashes}::text[])`;
 }
 
 export async function createToken(username, req = null) {
+  await assertExpectedNeonBranch();
   const jti = randomUUID();
   const expiresAt = new Date(Date.now() + DURASI_SESI_MS);
   const token = await new SignJWT({ username, role: 'admin' })
@@ -107,6 +111,7 @@ export async function createToken(username, req = null) {
 }
 
 export async function verifyToken(token) {
+  await assertExpectedNeonBranch();
   const { payload } = await jwtVerify(token, secret());
   if (typeof payload.jti !== 'string' || typeof payload.username !== 'string') {
     throw new Error('Token sesi tidak memiliki identitas yang valid.');
