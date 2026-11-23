@@ -15,7 +15,7 @@ const { target, branchId: expectedBranch } = resolveMigrationTarget({
   productionApproval: process.env.ALLOW_PRODUCTION_MIGRATIONS,
 });
 if (process.env.VERCEL) throw new Error('Migrasi tidak boleh berjalan otomatis saat deployment Vercel.');
-process.stdout.write(`TARGET ${target} / ${expectedBranch} terverifikasi.\\n`);
+process.stdout.write(`TARGET ${target} / ${expectedBranch} terverifikasi.\n`);
 
 const sql = neon(process.env.DATABASE_URL);
 const [databaseIdentity] = await sql`SELECT current_setting('neon.branch_id', true) AS branch_id, current_database() AS database_name`;
