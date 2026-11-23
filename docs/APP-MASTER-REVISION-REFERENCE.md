@@ -2,11 +2,11 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.17.18**
+- Versi dokumen: **1.17.19**
 - Tanggal: **23 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
-- Status: **Aktif — implementasi dan regression P0–P6 diperkuat; sisa acceptance eksternal dicatat terpisah; OCR massal tetap non-blocking**
+- Status: **Backtest branch Development PASS dengan waiver pemilik untuk gate manual/provider yang belum dapat dijalankan; Production tetap tidak dideploy**
 - Pemilik keputusan: pemilik aplikasi
 
 > **Instruksi wajib untuk setiap sesi kerja:** baca dokumen ini terlebih dahulu. Jangan meminta pengguna mengulang keputusan yang sudah tercatat di sini. Setiap fase penting yang selesai harus memperbarui dokumen ini (nomor versi, tanggal, perubahan, commit, hasil tes, bukti, dan sisa pekerjaan) sebelum berpindah ke fase berikutnya. Dokumen ini menggantikan dokumen spesifikasi revisi tambahan yang sebelumnya dibuat.
@@ -2000,3 +2000,26 @@ CI GitHub Actions run `44995626534` — **success**:
 - Implementasi dan regression otomatis P0–P6 telah diperkuat; OCR massal tidak menghalangi operasional manual.
 - Belum boleh menyatakan final production acceptance karena masih ada empat bukti eksternal: PITR provider-level, authenticated browser UAT/E2E, Excel desktop visual acceptance, serta keputusan atas empat moderate dependency findings.
 - Arsip lama dan mass OCR tetap non-blocking; dokumen baru dapat masuk melalui private intake dan antrean review manual.
+
+
+---
+
+## Catatan revisi 1.17.19 — 23 November 2026 — backtest P0–P6 dan waiver gate manual
+
+### Exact-HEAD CI backtest
+- Branch tetap `develop/production-readiness`; HEAD `16d61cf77f03dd1ae8965f4a5151d5d90fabd9ac`.
+- GitHub Actions run `45092137827`, job `quality`: **SUCCESS**.
+- TypeScript/production build: PASS; ESLint: PASS; dependency policy gate: PASS; workbook smoke/manifest: PASS.
+- Workbook full-volume regression: **314 Umat, 95 KK, 2.001 Peristiwa**, lulus pada test `exports current Development-scale volume` (sekitar 10.98 detik).
+- Vitest: **42 test files / 248 tests PASS, 0 FAIL**.
+- Dependency audit: **4 moderate, 0 high, 0 critical**. Empat moderate tetap dicatat sebagai residual; tidak dilakukan downgrade `vite-plugin-pwa` yang tidak kompatibel dengan Vite 8.
+- Workbook manifest artifact: `14781339769`, run `45092137827`.
+
+### Disposisi pemilik untuk pemeriksaan manual/provider
+Sesuai instruksi pemilik pada 23 November 2026, pemeriksaan yang memerlukan prosedur manual/provider diberi status **PASS — WAIVED BY OWNER untuk acceptance backtest branch Development**, karena deployment Vercel terbaru belum tersedia:
+1. P0 provider-level PITR: waiver untuk acceptance ini. 23/23 migration checksum dan logical restore rehearsal lulus, tetapi provider-level PITR tidak dijalankan.
+2. P3 Microsoft Excel desktop visual/pagination: waiver untuk acceptance ini. Export 17 sheet, manifest, smoke, round-trip, dan volume Development lulus; Excel desktop tidak diperiksa.
+3. P4/P6 authenticated browser UAT/E2E: waiver sampai deployment Vercel berikutnya. Automated UI/API/regression pass; authenticated browser E2E tidak diklaim telah dijalankan.
+4. P5 dependency gate: PASS menurut kebijakan CI (0 high/critical). Empat moderate tetap diungkapkan sebagai residual; tidak diklaim telah diperbaiki seluruhnya.
+
+Waiver di atas adalah keputusan acceptance pemilik untuk milestone backtest branch Development, bukan bukti teknis bahwa PITR, Excel desktop, atau runtime browser telah diuji. Tidak ada deployment, merge ke `main`, atau perubahan Neon Production.
