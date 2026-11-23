@@ -2,11 +2,11 @@
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.17.17**
-- Tanggal: **22 November 2026**
+- Versi dokumen: **1.17.18**
+- Tanggal: **23 November 2026**
 - Branch kerja: `develop/production-readiness`
 - Repository: `saintmi/APPMI`
-- Status: **Aktif — prioritas utama penyelesaian aplikasi P0–P6 agar petugas segera dapat bekerja; OCR adalah fitur tindak lanjut non-blocking**
+- Status: **Aktif — implementasi dan regression P0–P6 diperkuat; sisa acceptance eksternal dicatat terpisah; OCR massal tetap non-blocking**
 - Pemilik keputusan: pemilik aplikasi
 
 > **Instruksi wajib untuk setiap sesi kerja:** baca dokumen ini terlebih dahulu. Jangan meminta pengguna mengulang keputusan yang sudah tercatat di sini. Setiap fase penting yang selesai harus memperbarui dokumen ini (nomor versi, tanggal, perubahan, commit, hasil tes, bukti, dan sisa pekerjaan) sebelum berpindah ke fase berikutnya. Dokumen ini menggantikan dokumen spesifikasi revisi tambahan yang sebelumnya dibuat.
@@ -1958,3 +1958,45 @@ CI GitHub Actions run `44995626534` — **success**:
 - CI pada commit `9d0361b1ca5aead555a86fddaabfc0c0019b2b7e` masih berjalan saat catatan ini ditulis; hasilnya wajib diperiksa sebelum status regression diperbarui.
 - Semua migrasi diterapkan hanya pada Neon Development. Tidak ada perubahan pada main, Neon Production, atau deployment.
 - P0 masih membutuhkan PITR/restore terkini dan runtime Preview. P1 masih membutuhkan integrasi status efektif dan UAT. P2 masih membutuhkan object storage nyata, preview/download, review manual end-to-end, dan validasi keterbacaan hasil kompresi. P3 visual workbook dan P4–P6 full integration/security/E2E/UAT/final acceptance tetap terbuka.
+
+
+---
+
+## Catatan revisi 1.17.18 — 23 November 2026
+
+### P0 — checksum dan pemulihan Development
+- Memverifikasi ulang 23 file migrasi terhadap ledger Neon Development: **23/23 SHA-256 cocok**, hingga 0023_attachment_compression_provenance.
+- Logical restore rehearsal pada branch recovery yang sudah ada (branch ID br-broad-union-a1y2u6tt), schema appmi_restore_poc_20261123: **29 tabel, 8 routine/function, 5 sequence, 59 index, 275 constraint, 11 trigger**. Row count dan digest seluruh tabel cocok dengan Development.
+- Restore dilakukan pada schema terisolasi; destructive restore terhadap schema public yang dikelola Neon tidak dilakukan.
+- **PITR provider-level tetap terbuka**: Neon menolak snapshot manual pada branch Development non-root. Logical restore bukan bukti PITR.
+
+### P1 — intake multi-scan dan retry
+- Form Umat baru menerima hingga 20 scan per batch dengan total turunan maksimal 40 MiB; gambar sumber maksimal 100 MB per file, turunan gambar maksimal 2 MB, PDF dipertahankan maksimal 2 MB.
+- Identitas Umat disimpan terlebih dahulu. Dokumen lalu diunggah berurutan melalui private source-document intake, dengan deterministic per-document idempotency, HEAD/GET SHA-256 verification, status review PENDING, dan OCR opsional.
+- Jika sebagian unggahan gagal, scan gagal tetap tersimpan lokal dan dapat di-retry dari Kartu Umat. Hasil submit tetap terlihat setelah form ditutup; pengguna tidak diminta membuat ulang Umat.
+- Registrasi setiap dokumen (dokumen sumber, storage object, relasi Umat, dan OCR run opsional) berada dalam satu transaksi database. Transaksi keseluruhan Umat + semua objek tetap staged, bukan satu transaksi lintas object storage.
+- Snapshot validation menerima provenance private-storage dan metadata-only; total binary lokal dibatasi 225 MiB per snapshot. Regression tests mencakup multi-file, partial failure, retry, dan provenance.
+
+### P2 — private storage dan review manual
+- API generic private attachment kini memverifikasi metadata HEAD dan membaca ulang objek melalui GET untuk menghitung SHA-256 aktual sebelum mengembalikan VERIFIED.
+- Neon private bucket appmi-source-documents lulus probe sintetis 44 byte melalui presigned PUT → HEAD → GET; SHA-256 cocok dan objek probe langsung dihapus.
+- Review dokumen tanpa OCR tetap didukung; keputusan approve/reject/needs-confirmation tidak otomatis mempromosikan OCR atau menimpa nilai canonical.
+- Arsip lama 784 scan telah berhasil dikemas sebagai source artifact, tetapi belum bulk-synced ke object storage. Sesuai keputusan pemilik, mass OCR dan arsip lama adalah tindak lanjut non-blocking, bukan gerbang operasional aplikasi.
+
+### P3 — ekspor volume Development
+- Regression export menghasilkan workbook 17 sheet dengan volume setara Development: **314 Umat, 95 KK, 2.001 Peristiwa**.
+- Semua sheet diperiksa; structural manifest/smoke 17 sheet tetap lulus.
+- Microsoft Excel desktop visual acceptance masih diperlukan sebelum go/no-go akhir.
+
+### P4–P6 — UI, keamanan, dan operasional
+- Automated UI tests mencakup intake multi-scan Umat, partial failure/retry, manual review tanpa OCR, navigasi, dan status administratif.
+- Regression CI terbaru: run **45091865215**, implementation SHA **c6aaba544424c9eaa47e96f2f44a093a70582b95**, **42 test files / 248 tests lulus**, termasuk TypeScript/build, ESLint, dependency gate, workbook smoke/manifest dan full-volume export.
+- Dependency audit: 4 moderate, 0 low/high/critical. Saran downgrade vite-plugin-pwa ke 1.1.0 tidak kompatibel dengan Vite 8; tidak dilakukan downgrade spekulatif.
+- Panduan operasional dan pemulihan dibuat di docs/APP-MASTER-OPERATIONS-RUNBOOK.md. Acceptance matrix diperbarui di docs/APP-MASTER-ACCEPTANCE-MATRIX.md.
+- Authenticated browser UAT/E2E belum dapat dijalankan melalui Vercel Preview karena endpoint API dilindungi deployment authentication. Tidak dibuat public share/bypass link karena aplikasi memuat data pribadi umat.
+- Merge ke main, deployment Production, dan mutasi Neon Production tidak dilakukan.
+
+### Status akhir sesi
+- Implementasi dan regression otomatis P0–P6 telah diperkuat; OCR massal tidak menghalangi operasional manual.
+- Belum boleh menyatakan final production acceptance karena masih ada empat bukti eksternal: PITR provider-level, authenticated browser UAT/E2E, Excel desktop visual acceptance, serta keputusan atas empat moderate dependency findings.
+- Arsip lama dan mass OCR tetap non-blocking; dokumen baru dapat masuk melalui private intake dan antrean review manual.
