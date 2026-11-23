@@ -72,6 +72,32 @@ describe('Fase2 ekspor template', () => {
     expect(readCellText(rx, ss, 'C5')).toBe('1');
     expect(readCellText(rx, ss, 'B5')).toBe('1');
   }, 180_000);
+  it('formats every exported date as dd/mm/yyyy instead of a raw Excel serial', async () => {
+    const baptis: Peristiwa = {
+      id: 'EV-BAPTIS-DATE', jenis: 'BAPTIS', idUmat: 'UM00001',
+      nama: 'Lahang Anyie', lingkungan: 'Lingkungan Test',
+      jenisKelamin: 'Laki-laki', tanggalLahir: '27/10/1991',
+      tanggal: '01/02/2026', nomorRegister: 'REG-001', keterangan: '',
+    };
+    const households = [{ ...KK[0], tanggalInput: '15/02/2026' }];
+    const out = await patchTemplate(tplBuffer(), UMAT, households, SET, [...PERISTIWA, baptis]);
+    const zip = await JSZip.loadAsync(out);
+    const styles = await zip.file('xl/styles.xml')!.async('text');
+    const umatXml = await zip.file('xl/worksheets/sheet4.xml')!.async('text');
+    const kkXml = await zip.file('xl/worksheets/sheet3.xml')!.async('text');
+    const baptisXml = await zip.file('xl/worksheets/sheet5.xml')!.async('text');
+    const styleOf = (xml: string, ref: string) => {
+      const row = Number(ref.match(/\\d+$/)?.[0]);
+      return extractCells(getRowXml(xml, row) || '').find((cell) => cell.ref === ref)?.s;
+    };
+    expect(styles).toContain('formatCode="dd/mm/yyyy"');
+    expect(styleOf(umatXml, 'E2')).toBe(10);
+    expect(styleOf(umatXml, 'L2')).toBe(10);
+    expect(styleOf(kkXml, 'J2')).toBe(10);
+    expect(styleOf(baptisXml, 'E2')).toBe(10);
+    expect(styleOf(baptisXml, 'F2')).toBe(10);
+  }, 180_000);
+
   it('lapis-b: struktur KUB lengkap', async () => {
     const out = eksporStandar;
     const zo = await JSZip.loadAsync(out);
