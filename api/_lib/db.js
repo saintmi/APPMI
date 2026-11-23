@@ -9,7 +9,7 @@ export const sql = neon(process.env.DATABASE_URL);
  * attempting CREATE/ALTER on the request path.
  */
 export async function assertSchemaReady() {
-  const [tables, columns, routines] = await Promise.all([
+  const [tables, columns, routines, publicApiAccess] = await Promise.all([
     sql`SELECT required.name
       FROM (VALUES
         ('settings'), ('kk'), ('umat'), ('peristiwa'), ('umat_status_administratif'), ('umat_status_administratif_history'), ('riwayat_pindah_alamat'),
@@ -87,12 +87,41 @@ export async function assertSchemaReady() {
         ))
       ) AS required(name, missing)
       WHERE required.missing`,
+    sql`SELECT (
+      has_schema_privilege('PUBLIC', 'public', 'USAGE')
+      OR has_schema_privilege('anonymous', 'public', 'USAGE')
+      OR has_schema_privilege('authenticated', 'public', 'USAGE')
+      OR EXISTS (
+        SELECT 1 FROM information_schema.role_table_grants
+        WHERE table_schema = 'public' AND grantee IN ('PUBLIC', 'anonymous', 'authenticated')
+      )
+      OR EXISTS (
+        SELECT 1 FROM information_schema.role_usage_grants
+        WHERE object_schema = 'public' AND grantee IN ('PUBLIC', 'anonymous', 'authenticated')
+      )
+      OR EXISTS (
+        SELECT 1 FROM information_schema.role_routine_grants
+        WHERE specific_schema = 'public' AND grantee IN ('PUBLIC', 'anonymous', 'authenticated')
+      )
+      OR EXISTS (
+        SELECT 1
+        FROM pg_default_acl d
+        CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
+        WHERE d.defaclnamespace = 'public'::regnamespace
+          AND acl.grantee IN (
+            0,
+            'anonymous'::regrole,
+            'authenticated'::regrole
+          )
+      )
+    ) AS unsafe`,
   ]);
-  if (tables.length || columns.length || routines.length) {
+  if (tables.length || columns.length || routines.length || publicApiAccess[0]?.unsafe) {
     const missing = [
       ...tables.map((row) => String(row.name)),
       ...columns.map((row) => String(row.table_name) + '.' + String(row.column_name)),
       ...routines.map((row) => String(row.name)),
+      ...(publicApiAccess[0]?.unsafe ? ['public_api_roles_have_access'] : []),
     ];
     throw new Error('Schema APPMI belum siap: ' + missing.join(', '));
   }
