@@ -98,6 +98,17 @@ describe('Fase2 ekspor template', () => {
     expect(styleOf(baptisXml, 'F2')).toBe(10);
   }, 180_000);
 
+  it('keeps REKAP DETAIL section headings visible and fits the summary to one printed page', async () => {
+    const zip = await JSZip.loadAsync(eksporStandar);
+    const detail = await zip.file('xl/worksheets/sheet16.xml')!.async('text');
+    for (const row of [3, 4, 10, 13, 21, 25, 27, 33]) {
+      expect(getRowXml(detail, row)).toMatch(/ht="28.5"/);
+    }
+    expect(detail.match(/<pageSetup\\b[^>]*\\/>/)?.[0]).toContain('fitToWidth="1"');
+    expect(detail.match(/<pageSetup\\b[^>]*\\/>/)?.[0]).toContain('fitToHeight="1"');
+    expect(detail).toContain('<pageSetUpPr fitToPage="1"/>');
+  }, 180_000);
+
   it('lapis-b: struktur KUB lengkap', async () => {
     const out = eksporStandar;
     const zo = await JSZip.loadAsync(out);
