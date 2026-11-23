@@ -12,7 +12,7 @@ import type { Umat, Lampiran } from '../../engine/types.ts';
 import PersonLink from '../components/PersonLink.tsx';
 import Field from '../components/Field.tsx';
 import { buatLampiranDariFile } from '../../utils/attachment-compression.ts';
-import { uploadPrivateAttachment } from '../../utils/private-storage.ts';
+import { uploadSourceDocumentForUmat } from '../../utils/source-document-intake.ts';
 import { statusEfektifUmat } from '../../engine/status.ts';
 
 export default function Umat({ idUmat }: { idUmat?: string } = {}) {
@@ -60,10 +60,12 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
       if (scanBaru.length && scanPrepared.length !== scanBaru.length) throw new Error('Semua hasil kompresi scan harus siap sebelum menyimpan. Pilih ulang dokumen yang belum selesai.');
       const totalLampiran = scanPrepared.reduce((sum, item) => sum + item.ukuran, 0);
       if (totalLampiran > 2.5 * 1024 * 1024) throw new Error('Total turunan scan umat baru melebihi batas 2,5 MB.');
-      const lampiran = await Promise.all(scanPrepared.map(async item => {
-        const prepared = { ...item, kategoriDokumen: kategoriScan, sumberData: 'UNGGAH' as const, catatanVerifikasi: 'Dokumen umat baru menunggu pemeriksaan petugas.' };
-        try { return await uploadPrivateAttachment(prepared); }
-        catch (error) { return { ...prepared, storageStatus: 'FAILED' as const, storageError: error instanceof Error ? error.message : 'Upload private storage gagal.' }; }
+      const lampiran = scanPrepared.map(item => ({
+        ...item,
+        kategoriDokumen: kategoriScan,
+        sumberData: 'UNGGAH' as const,
+        statusVerifikasi: 'MENUNGGU' as const,
+        catatanVerifikasi: 'Dokumen umat baru menunggu pemeriksaan petugas.',
       }));
       const u: Umat = {
         id: '', idKK: form.idKK, nama: form.nama.trim(), jenisKelamin: form.jenisKelamin as 'Laki-laki' | 'Perempuan',
@@ -85,10 +87,41 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
         alamat: '', KUB: '', idKK: '', basisStasi: '', pendidikan: '', pekerjaan: '',
         golonganDarah: '', nik: '', telp: '', email: '', keterangan: '',
       });
+      let uploadedScans = 0;
+      const failedScans: Array<{ item: Lampiran; reason: string }> = [];
+      for (const item of lampiran) {
+        try {
+          await uploadSourceDocumentForUmat(createdId, item, kategoriScan);
+          uploadedScans += 1;
+        } catch (error) {
+          failedScans.push({ item, reason: error instanceof Error ? error.message : String(error) });
+        }
+      }
+      if (failedScans.length) {
+        st.ubahUmat(createdId, {
+          lampiran: failedScans.map(({ item, reason }) => ({
+            ...item,
+            storageStatus: 'FAILED' as const,
+            storageError: reason,
+          })),
+        });
+        await persistensiAktif().simpan(snapshotDari(useAplikasi.getState())).catch(() => undefined);
+      } else if (lampiran.length) {
+        // The audited source-document registry now owns these scans. Remove
+        // duplicate generic lampiran metadata while retaining the private
+        // source object and its pending human-review relationship.
+        st.ubahUmat(createdId, { lampiran: [] });
+        await persistensiAktif().simpan(snapshotDari(useAplikasi.getState()));
+      }
       setScanBaru([]); setScanPrepared([]); setScanPreview([]);
-      const pendingStorage = lampiran.filter(item => item.storageStatus !== 'VERIFIED').length;
-      setPesan(lampiran.length ? `Umat baru dan ${lampiran.length} scan tersimpan; ${pendingStorage} menunggu sinkronisasi private storage dan verifikasi petugas.` : 'Umat ' + form.nama + ' ditambahkan.');
-      setTimeout(() => setPesan(''), 2500);
+      if (!lampiran.length) {
+        setPesan('Umat ' + form.nama + ' ditambahkan.');
+      } else if (failedScans.length) {
+        setPesan(`Umat ${createdId} tersimpan. ${uploadedScans}/${lampiran.length} scan berhasil masuk antrean dokumen privat; ${failedScans.length} scan gagal dan tetap tersimpan lokal. Buka Kartu Umat untuk mengunggah ulang scan yang tertunda.`);
+      } else {
+        setPesan(`Umat ${createdId} dan ${uploadedScans} scan berhasil disimpan ke penyimpanan privat. Semua dokumen menunggu verifikasi petugas; OCR tidak wajib.`);
+      }
+      setTimeout(() => setPesan(''), 8000);
     } catch (err) {
       setPesan('Gagal menyimpan umat/scan: ' + (err instanceof Error ? err.message : String(err)));
     }
