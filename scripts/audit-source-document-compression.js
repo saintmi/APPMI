@@ -6,6 +6,7 @@ import sharp from 'sharp';
 const root = resolve('docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB');
 const targetBytes = 225 * 1024 * 1024;
 const expectedFiles = 784;
+sharp.concurrency(1);
 const profiles = [
   { name: 'balanced-2400-q74', max: 2400, quality: 74 },
   { name: 'compact-2200-q70', max: 2200, quality: 70 },
@@ -37,7 +38,7 @@ for (const profile of profiles) {
       const input = files[i];
       const output = join(temp, `${i}${extname(input).toLowerCase()}`);
       try {
-        const pipeline = sharp(input, { failOn: 'error', limitInputPixels: 300000000, sequentialRead: true })
+        const pipeline = sharp(input, { failOn: 'error', limitInputPixels: 1000000000, sequentialRead: true })
           .rotate()
           .resize({ width: profile.max, height: profile.max, fit: 'inside', withoutEnlargement: true });
         if (/\.png$/i.test(input)) {

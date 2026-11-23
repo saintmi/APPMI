@@ -31,6 +31,7 @@ jobs:
           : > transfer/source-scans-manifest.tsv
           count=0
           total=0
+          if [ ! -d "$root" ]; then echo "SOURCE_ROOT_MISSING|$root"; ls -la docs || true; exit 1; fi
           while IFS= read -r -d '' file; do
             case "\${file,,}" in
               *.jpg|*.jpeg|*.png|*.webp|*.tif|*.tiff)
@@ -42,7 +43,7 @@ jobs:
                 total=$((total + size))
                 ;;
             esac
-          done < <(git ls-files -z -- "$root")
+          done < <(find "$root" -type f -print0 | sort -z)
           if [ "$count" -ne 784 ]; then
             echo "SOURCE_SCAN_COUNT_MISMATCH|expected=784|actual=$count"
             exit 1
