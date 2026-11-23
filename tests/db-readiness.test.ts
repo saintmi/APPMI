@@ -15,14 +15,21 @@ describe('database schema readiness gate', () => {
   beforeEach(() => db.sql.mockReset());
 
   it('uses catalog reads only and accepts a complete schema', async () => {
-    db.sql.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    db.sql.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ unsafe: false }]);
     await expect(assertSchemaReady()).resolves.toBe(true);
-    expect(db.sql).toHaveBeenCalledTimes(3);
+    expect(db.sql).toHaveBeenCalledTimes(4);
     for (const call of db.sql.mock.calls) {
       const query = call[0].join('');
       expect(query).not.toMatch(/\b(?:CREATE|ALTER|DROP|TRUNCATE|INSERT|UPDATE|DELETE)\b/i);
-      expect(query).toMatch(/information_schema|to_regclass|to_regprocedure/i);
+      expect(query).toMatch(/information_schema|to_regclass|to_regprocedure|has_schema_privilege|pg_default_acl/i);
     }
+  });
+
+
+  it('fails closed when Neon Data API roles retain public schema access', async () => {
+    db.sql.mockResolvedValueOnce([]).mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]).mockResolvedValueOnce([{ unsafe: true }]);
+    await expect(assertSchemaReady()).rejects.toThrow(/public_api_roles_have_access/);
   });
 
   it('fails closed when append-only audit triggers or routines are missing alone', async () => {
