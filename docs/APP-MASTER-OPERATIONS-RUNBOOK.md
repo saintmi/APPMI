@@ -97,9 +97,12 @@ Aturan:
 4. Ledger Development memuat migrasi 0001–0023; SHA-256 seluruh 23 file cocok pada pemeriksaan 23 November 2026. Production belum memiliki tabel schema_migrations.
 5. Read-only inventory 23 November 2026: Production 314 Umat, 95 KK, 2.001 Peristiwa, 450 dokumen sumber, 184 OCR fields; Development 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 1.052 OCR runs, 1.505 OCR fields.
 6. Sebelum mutasi Production, wajib ada backup terkini yang dapat dipulihkan, validasi restore, baseline row counts/checksum, dry-run seluruh migrasi, serta rencana merge data yang tidak menghapus atau menggandakan record.
-7. Pada pemeriksaan ini Neon menolak snapshot baru karena batas snapshot tercapai; snapshot root yang tersedia dibuat 20 November 2026 dan tidak cukup sebagai backup pra-konsolidasi terkini. Jangan melakukan perubahan Production sampai jalur backup terkini tersedia.
-8. Periksa kapasitas dengan npm run db:storage-budget sebelum pekerjaan transfer massal.
-9. Jangan menyimpan connection string, access key, secret, token, atau dump plaintext di repository, issue, atau log.
+7. Neon menolak snapshot baru karena batas snapshot tercapai; snapshot root yang tersedia dibuat 20 November 2026. Untuk menjaga kondisi sebelum konsolidasi, dibuat clone backup no-compute dari Production pada 23 November 2026: branch br-red-sea-a1p4l5cf, parent LSN 0/3E789140. Clone ini bukan PITR provider-level, tetapi menyediakan salinan kondisi Production saat itu.
+8. Rehearsal migrasi 0001–0023 dan merge data dilakukan pada child branch br-sweet-lab-a1f7vd1w; seluruh migrasi berhasil dan hasil schema/data diuji. Branch rehearsal bukan Production dan tidak mengubah Production.
+9. Rehearsal data merge menambahkan 334 dokumen sumber, 1.052 OCR runs, 1.321 OCR fields, 52 matches, dan 16 event proposals tanpa konflik unique. Untuk 450 dokumen sumber overlap, metadata pipeline disejajarkan ke Development; catatan Production dipertahankan. Satu perbedaan notes dipertahankan sebagai nilai Production untuk review manual.
+10. Sebelum cutover Production, verifikasi lagi backup clone masih tersedia dan lakukan backup provider-level yang didukung Neon bila batas snapshot telah tersedia. Jangan hapus backup clone sebelum masa retensi pemulihan disepakati.
+11. Periksa kapasitas dengan npm run db:storage-budget sebelum pekerjaan transfer massal.
+12. Jangan menyimpan connection string, access key, secret, token, atau dump plaintext di repository, issue, atau log.
 
 ## 9. Backup dan pemulihan
 
