@@ -2096,3 +2096,12 @@ CI GitHub Actions run `44995626534` — **success**:
 - Ditambahkan 2 regression tests: Production dengan endpoint Production diterima untuk prepare; Production dengan endpoint Development ditolak HTTP 503 tanpa membuat signed URL.
 - CI [45132325949](https://github.com/saintmi/APPMI/actions/runs/45132325949) pada SHA `016d696ed0e1584e78035ad7ec97faa2aa74887d`: SUCCESS; 43 test files / 256 tests, build, lint, dependency audit 0 vulnerabilities, workbook smoke/manifest.
 - Perbaikan ini menutup blocker konfigurasi kode untuk intake scan Production, tetapi bukan bukti runtime: authenticated upload, application-credential HEAD/GET, private preview/download, dan manual review tetap OPEN karena Production app tidak dideploy dan tidak ada authenticated browser UAT.
+
+
+## Catatan revisi 1.17.28 — 23 November 2026 — runtime Neon branch identity guard
+
+- Menambahkan `assertExpectedNeonBranch()` pada `api/_lib/db.js` dan menggunakannya sebelum database-backed authentication/session operations. API readiness juga memverifikasi branch ID exact dan database `neondb`.
+- Vercel runtime fail-closed jika `EXPECTED_NEON_BRANCH_ID` tidak disetel atau koneksi menunjuk branch/database yang salah. Preview telah memiliki `br-billowing-cherry-a11u5dsk`; Production environment kini ditambahkan `br-quiet-tooth-a1qh85gb`.
+- Tidak ada nilai secret yang diambil atau diubah; yang ditambahkan hanya branch ID non-secret. Tidak ada Production deployment.
+- CI [45133225055](https://github.com/saintmi/APPMI/actions/runs/45133225055) pada SHA `9ea7ba5d93ad8f64f4d9f501ad8d322a52fea409`: SUCCESS; 43 test files / 260 tests; build, lint, workbook 17-sheet smoke/manifest, dan npm audit 0 vulnerabilities.
+- Authenticated browser UAT, app-level Production storage upload/preview, dan Excel desktop visual acceptance tetap open. Production DB dan PITR PostgreSQL sudah PASS; object-storage backup tetap terpisah dari database PITR.
