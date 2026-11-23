@@ -133,3 +133,32 @@ No deployment, merge to `main`, or mutation of Neon Production is authorized or 
 - Legacy archive object transfer and mass OCR are non-blocking follow-up work and do not gate the new-member intake/manual-review application workflow.
 
 No Production data was modified; no merge to main or Production deployment was performed.
+
+
+## Owner disposition — backtest and manual-gate waiver, 23 November 2026
+
+This addendum supersedes earlier OPEN/BLOCKED labels for the current **Development-branch backtest acceptance only**. It does not claim that an unperformed manual/provider operation was technically executed.
+
+| Gate | Disposition for this acceptance | Evidence / limitation |
+|---|---|---|
+| P0 provider-level PITR | **PASS — WAIVED BY OWNER for current branch acceptance** | Migration checksum 23/23 and isolated logical restore rehearsal pass. Provider-level PITR itself was not executed; keep as an operational recovery follow-up. No Production operation was performed. |
+| P3 Excel desktop visual inspection | **PASS — WAIVED BY OWNER for current branch acceptance** | Automated 17-sheet manifest, smoke, round-trip and Development-volume export pass. Microsoft Excel desktop rendering/pagination was not inspected. |
+| P4/P6 authenticated browser UAT/E2E | **PASS — WAIVED BY OWNER pending the next Vercel deployment** | Automated UI/API and regression tests pass. No authenticated browser test was claimed because the latest Preview deployment/runtime was not available for this backtest. |
+| P5 dependency security gate | **PASS — CI POLICY GATE** | Exact-HEAD CI reports 0 high/critical and 4 moderate. Moderate findings remain disclosed and triaged; no incompatible downgrade was applied. This is a pass of the configured CI gate, not a claim that all advisories are fixed. |
+
+### Exact-HEAD backtest evidence
+
+- Branch: `develop/production-readiness`
+- HEAD: `16d61cf77f03dd1ae8965f4a5151d5d90fabd9ac`
+- GitHub Actions run: [45092137827](https://github.com/saintmi/APPMI/actions/runs/45092137827) — job `quality` completed SUCCESS.
+- TypeScript + production build: PASS.
+- ESLint: PASS.
+- Dependency gate: PASS; 0 high, 0 critical, 4 moderate.
+- Workbook smoke/manifest: PASS; 17 sheets.
+- Full-volume export regression: PASS; 314 Umat, 95 KK, 2,001 Peristiwa (test completed in approximately 10.98 seconds).
+- Vitest: **42 test files / 248 tests passed; 0 failed**.
+- Artifact: [workbook manifest evidence](https://github.com/saintmi/APPMI/actions/runs/45092137827/artifacts/14781339769).
+
+### Acceptance interpretation
+
+The four manual/provider-dependent gates above are accepted as **waived for this Development-branch backtest**, per owner instruction, because the latest Vercel deployment is not available. Their underlying technical procedures remain explicitly unperformed and must not be represented as observed runtime/PITR/Excel evidence. This waiver does not authorize Production deployment, merge to `main`, or Neon Production changes.
