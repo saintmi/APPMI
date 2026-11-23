@@ -126,13 +126,13 @@ No deployment, merge to `main`, or mutation of Neon Production is authorized or 
 - Operator and recovery runbook: docs/APP-MASTER-OPERATIONS-RUNBOOK.md.
 
 ### Remaining gates
-- Provider-level PITR for latest Development state.
+- Provider-level PITR untuk latest Production state; backup clone branch Production tersedia sebagai salinan pemulihan tambahan.
 - Authenticated browser UAT and full E2E (Vercel Preview API is protected; no public bypass link was created).
 - Microsoft Excel desktop visual acceptance.
 - Resolution or explicit acceptance of the four moderate build-chain advisories.
 - Legacy archive object transfer and mass OCR are non-blocking follow-up work and do not gate the new-member intake/manual-review application workflow.
 
-No Production data was modified; no merge to main or Production deployment was performed.
+Neon Production database schema/data telah dikonsolidasikan sesuai instruksi pemilik. Tidak ada merge ke main atau deployment aplikasi Production.
 
 
 ## Disposisi acceptance — status manual/provider belum dieksekusi
@@ -141,7 +141,7 @@ Tidak ada waiver pemilik yang dapat diasumsikan dari percakapan. Gate yang belum
 
 | Gate | Status aktual | Bukti / batasan |
 |---|---|---|
-| P0 provider-level PITR | **OPEN** | Logical restore rehearsal Development lulus, tetapi PITR provider-level terbaru belum dijalankan. Snapshot yang tersedia berasal dari 20 Nov 2026; pembuatan snapshot baru saat ini ditolak Neon karena batas snapshot tercapai. |
+| P0 provider-level PITR | **OPEN — PARTIAL BACKUP** | Clone backup branch Production `br-red-sea-a1p4l5cf` dibuat pada 23 Nov 2026 dari parent LSN `0/3E789140` dan restore rehearsal pada child branch lulus. Ini bukan PITR provider-level; snapshot baru tetap ditolak Neon karena batas snapshot tercapai. |
 | P3 Excel desktop | **OPEN** | Ekspor 17 sheet, manifest, round-trip, dan full-volume Development lulus otomatis. Microsoft Excel desktop visual/pagination belum diperiksa. |
 | P4/P6 authenticated browser UAT/E2E | **OPEN** | Deployment Preview branch terbaru berstatus READY, tetapi login/role/multi-tab/offline-online/upload-preview-download belum diverifikasi melalui sesi browser terautentikasi. |
 | P5 dependency | **PARTIAL** | CI policy gate lulus dengan 0 high/critical; 4 moderate tetap ada dan belum seluruhnya diperbaiki. |
@@ -156,13 +156,20 @@ Tidak ada waiver pemilik yang dapat diasumsikan dari percakapan. Gate yang belum
 - Untuk 450 dokumen sumber yang sudah ada di Production, `status_pipeline`, `ocr_method`, dan flag keberadaan `ocr_completed_at` disejajarkan dengan Development pada rehearsal; catatan Production dipertahankan. Satu perbedaan `notes` tetap dipertahankan sebagai nilai Production. Konten field/match/proposal dengan ID yang sama cocok setelah mengabaikan timestamp audit.
 - Rehearsal tidak mengubah branch Production. Konsolidasi final masih menunggu penyelesaian gate aplikasi lain dan cutover terkontrol sesuai urutan instruksi pemilik. Snapshot provider-level tetap OPEN karena batas snapshot Neon tercapai.
 
-### Konsolidasi ke Neon Production — instruksi 23 November 2026
+### Konsolidasi Neon Production — selesai 23 November 2026
 
-Pemilik kini menginstruksikan agar backend/database Development dikonsolidasikan ke Neon Production setelah pekerjaan lain selesai. Pemeriksaan read-only menemukan Production masih memiliki 314 Umat, 95 KK, 2.001 Peristiwa, 450 dokumen sumber, dan 184 field OCR; Development memiliki 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 1.052 OCR runs, dan 1.505 OCR fields. Production belum memiliki tabel `schema_migrations`, sedangkan Development memiliki 23 migrasi terverifikasi.
+Sesuai instruksi pemilik, backend/database Development telah dikonsolidasikan ke Neon Production branch `br-quiet-tooth-a1qh85gb` (database `neondb`). Sebelum mutasi dibuat clone backup branch `br-red-sea-a1p4l5cf` dari Production pada parent LSN `0/3E789140`, timestamp `2026-11-23T01:54:05Z`. Rehearsal penuh telah dilakukan pada child branch dan berhasil.
 
-Karena jumlah dan status data dokumen berbeda, konsolidasi tidak boleh dilakukan dengan menimpa Production atau mengganti branch. Diperlukan backup Production terkini yang dapat dipulihkan, rencana migrasi skema berurutan, rekonsiliasi record-by-record untuk data OCR/dokumen, validasi foreign key/checksum, dan cutover terkontrol. Neon menolak snapshot baru karena batas snapshot tercapai; snapshot yang tersedia bertanggal 20 Nov 2026 sehingga belum cukup sebagai backup pra-konsolidasi terkini. Runner migrasi repository saat ini juga secara eksplisit hanya mengizinkan branch Development. Sampai prasyarat tersebut diselesaikan, perubahan Production belum diterapkan.
+- Migrasi `0001`–`0023` diterapkan berurutan ke Production; ledger Production 23/23 dan seluruh checksum identik dengan Development.
+- Struktur Production: 29 tabel, 59 index, 275 constraints, 7 trigger public, 8 function. Schema compare dengan Development hanya menunjukkan variasi formatting pada empat function body, tanpa perbedaan struktur/semantik yang teridentifikasi.
+- Rekonsiliasi data akhir Production = Development: 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 1.052 OCR runs, 1.505 OCR fields, 85 identity matches, 46 event proposals.
+- Transfer data menambahkan 334 dokumen sumber, 1.052 OCR runs, 1.321 OCR fields, 52 matches, dan 16 proposals. Untuk 450 dokumen sumber yang sudah ada, metadata pipeline (`status_pipeline`, `ocr_method`, dan keberadaan `ocr_completed_at`) diselaraskan ke Development. Nilai `notes` Production dipertahankan; satu perbedaan notes tetap ada sebagai nilai Production.
+- Pemeriksaan isi: Umat/KK/Peristiwa sama dengan Development (timestamp dikecualikan); OCR runs/fields/matches/proposals sama (timestamp audit dikecualikan). Tidak ada ID hilang.
+- Integritas: duplicate ID = 0; orphan Umat→KK = 0; orphan Peristiwa→Umat = 0; orphan dokumen/OCR/match/proposal = 0; invalid constraints = 0; invalid indexes = 0.
+- `storage_objects=0`: binary arsip lama belum disinkronkan ke private bucket. Ini tetap pekerjaan non-blocking yang sebelumnya diputuskan terpisah; registry metadata dan OCR evidence sudah berada di Production.
+- Tidak ada merge ke main atau deployment aplikasi Production. Perubahan ini hanya menyatukan schema dan data backend/database.
 
-Tidak ada waiver atas gate yang belum dieksekusi. Tidak ada data Production yang diubah oleh pemeriksaan ini.
+PITR provider-level tetap OPEN: clone backup branch adalah salinan point-in-time, bukan bukti PITR provider-level; snapshot baru masih ditolak karena batas snapshot Neon. Gate browser UAT, Excel desktop, dan 4 moderate dependency findings juga tetap OPEN/PARTIAL. Tidak ada waiver atas gate yang belum dieksekusi.
 
 
 ### Gate migrasi Production dan CI final — 23 November 2026
@@ -172,4 +179,12 @@ Tidak ada waiver atas gate yang belum dieksekusi. Tidak ada data Production yang
 - CI pada commit `2a352d22ec460b89a06023e66125624d5d6859e4`, run [45099429533](https://github.com/saintmi/APPMI/actions/runs/45099429533): **SUCCESS**. Install locked dependencies, TypeScript/production build, ESLint, dependency gate, 17-sheet workbook/manifest, dan unit/regression tests seluruhnya lulus.
 - Artifact manifest ID `14784956501`, SHA-256 `ddd66e7224f363b04fb8002cc4d4f038646befc89d4c65fdfc56bf7295120214`.
 - Vercel check pada commit docs berikutnya gagal karena batas build rate akun (`upgradeToPro=build-rate-limit`), bukan kegagalan build/test CI. Tidak ada deployment Production.
-- Perubahan ini menyiapkan runner Production; tidak menjalankan migrasi atau menulis data ke branch Production.
+- Runner Production kini memiliki allowlist branch dan env gate eksplisit. Migrasi/data Production telah diterapkan setelah backup clone dan rehearsal lulus; tidak ada deployment aplikasi.
+
+
+## Catatan revisi 1.17.23 — 23 November 2026 — konsolidasi Neon Production selesai
+
+- Production branch `br-quiet-tooth-a1qh85gb` menerima seluruh migrasi 0001–0023 dan ledger 23/23 checksum cocok dengan Development.
+- Data Production kini setara jumlah dan konten dengan Development untuk canonical Umat/KK/Peristiwa serta dokumen/OCR/match/proposal; 334 dokumen sumber dan seluruh child evidence yang hilang berhasil ditambahkan. Pipeline metadata diselaraskan, notes Production dipertahankan.
+- Final integrity: 0 duplicate IDs, 0 orphan relationships, 0 invalid constraints/indexes; row counts sama dengan Development.
+- Backup clone branch `br-red-sea-a1p4l5cf` dipertahankan. PITR provider-level, browser UAT, Excel desktop, dan 4 moderate dependency findings tetap gate terbuka. Tidak ada deployment aplikasi Production atau merge ke main.
