@@ -1,6 +1,6 @@
 # APPMI — Panduan Operasional Petugas dan Pemulihan
 
-**Versi:** 1.1  
+**Versi:** 1.2  
 **Tanggal:** 23 November 2026  
 **Repository:** saintmi/APPMI  
 **Branch kerja:** develop/production-readiness  
@@ -136,11 +136,11 @@ Aturan:
 ## 11. Catatan risiko dan batas rilis
 
 - Dependency remediation: `glob` dipatok ke 14.0.2 dan `minimatch` ke 11.0.9 melalui overrides yang kompatibel dengan build saat ini. npm audit terbaru: 0 moderate, 0 high, 0 critical. CI kini menggagalkan build bila ada moderate/high/critical.
-- CI exact implementation commit `a314b9e2806617e8dc7a9c68b0f077655a19e9a8`, run [45110280670](https://github.com/saintmi/APPMI/actions/runs/45110280670), SUCCESS: TypeScript/production build, ESLint, dependency gate, 17-sheet workbook smoke/manifest, dan 43 test files / 254 tests lulus.
+- CI exact implementation commit `a314b9e2806617e8dc7a9c68b0f077655a19e9a8`, run [45110280670](https://github.com/saintmi/APPMI/actions/runs/45110280670), SUCCESS: TypeScript/production build, ESLint, dependency gate (0 moderate/high/critical), 17-sheet workbook smoke/manifest, dan 43 test files / 254 tests lulus. CI dokumentasi terbaru pada HEAD `6b0407951d92aff648fb2bf81dea8dd85842880c`, run [45113020542](https://github.com/saintmi/APPMI/actions/runs/45113020542), juga SUCCESS.
 - Neon Data API tidak digunakan oleh kode APPMI; backend menggunakan server-side `DATABASE_URL` dan endpoint `/api`. Data API dinonaktifkan untuk Development dan Production; role publik tidak lagi memiliki schema/table/sequence/function privileges. Readiness gate API juga fail-closed jika grant publik muncul kembali.
 - Neon Auth tidak digunakan oleh login APPMI yang memakai custom API/session. Pendaftaran Neon Auth dimatikan dan localhost origin ditolak pada branch yang mengaktifkan Neon Auth. Jumlah Neon Auth user pada Development dan Production sebelum penutupan: 0.
-- Vercel Preview API masih dilindungi deployment authentication. Tidak dibuat public share/bypass link karena aplikasi memuat data umat; authenticated runtime UAT belum dilakukan.
-- PITR provider-level tetap OPEN karena batas snapshot Neon. Backup clone branch Production tersedia, tetapi bukan bukti PITR provider-level.
+- Vercel Preview API masih dilindungi deployment authentication. Tidak dibuat public share/bypass link karena aplikasi memuat data umat; authenticated runtime UAT login/role, upload, preview/download, manual review, multi-tab dan offline/online belum dilakukan.
+- PITR provider-level Production telah diuji: snapshot `snap-damp-block-a1iwu3vb` pascakonsolidasi dipulihkan tanpa finalize ke `br-cool-mouse-a1do18xa`. Restore branch `ready`, ledger 24/24 dan seluruh row counts cocok dengan Production, invalid constraints/indexes = 0. Production tidak di-swap atau ditimpa. Backup clone pra-konsolidasi `br-red-sea-a1p4l5cf` tetap dipertahankan.
 - Excel desktop visual/pagination acceptance belum dilakukan. LibreOffice structural smoke dan manifest CI tidak menggantikan pemeriksaan Microsoft Excel desktop.
 - Production database telah dikonsolidasikan; merge ke main dan deployment aplikasi Production tetap terpisah dan belum dilakukan.
 
@@ -155,3 +155,12 @@ Aturan:
 - [ ] Konflik identitas dan pasangan ditangani secara manual.
 - [ ] Ekspor 17 sheet dapat diunduh dan peringatannya diperiksa.
 - [ ] Prosedur retry dan larangan submit ulang setelah timeout dipahami.
+
+
+## 13. Bukti PITR Production — verifikasi 23 November 2026
+
+1. Snapshot pascakonsolidasi: `snap-damp-block-a1iwu3vb`, sumber Production `br-quiet-tooth-a1qh85gb`, dibuat 23 November 2026 pukul 04:35:40Z.
+2. Snapshot dipulihkan dengan `finalize=false` ke branch `br-cool-mouse-a1do18xa` (`appmi-production-pitr-restore-check-20261123`). Status restore `restored`, branch `ready`; Production tetap menjadi branch utama dan tidak di-swap.
+3. Verifikasi Production dan restored branch: 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 1.052 OCR runs, 1.505 OCR fields, 85 matches, 46 proposals, 24 migration entries; invalid constraints/indexes = 0. Ledger checksum Production = Development = 24/24.
+4. Branch restored dipertahankan sebagai bukti drill. Jangan finalize atau swap branch ini ke Production tanpa instruksi baru dan rencana cutover yang disetujui.
+5. Backup clone pra-konsolidasi `br-red-sea-a1p4l5cf` tetap tersedia terpisah dari snapshot pascakonsolidasi.
