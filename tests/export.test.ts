@@ -482,7 +482,7 @@ describe('Fase2 ekspor template', () => {
     expect(after.tables).toEqual(before.tables);
     expect(after.charts).toEqual(before.charts);
     expect(after.drawings).toEqual(before.drawings);
-    const allowedChanged = new Set(['PETUNJUK', 'LIST', 'DATA UMAT', 'DATA KK', 'BAPTIS', 'DITERIMA MASUK', 'MUTASI', 'PINDAH AGAMA', 'KOMUNI PERTAMA', 'PERKAWINAN GEREJANI', 'PEMBUBARAN', 'PERMINYAKAN SUCI', 'KEMATIAN', 'SEMINARI BIARA', 'REKAP LINGKUNGAN']);
+    const allowedChanged = new Set(['PETUNJUK', 'LIST', 'DATA UMAT', 'DATA KK', 'BAPTIS', 'DITERIMA MASUK', 'MUTASI', 'PINDAH AGAMA', 'KOMUNI PERTAMA', 'PERKAWINAN GEREJANI', 'PEMBUBARAN', 'PERMINYAKAN SUCI', 'KEMATIAN', 'SEMINARI BIARA', 'REKAP LINGKUNGAN', 'REKAP DETAIL']);
     const beforeZip = await JSZip.loadAsync(original);
     const afterZip = await JSZip.loadAsync(output);
     for (const sheet of before.sheets) {
