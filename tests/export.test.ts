@@ -391,8 +391,10 @@ describe('Fase2 ekspor template', () => {
       'PERMINYAKAN SUCI', 'KEMATIAN', 'SEMINARI BIARA',
     ];
     const peristiwa: Peristiwa[] = Array.from({ length: 2001 }, (_, index) => {
-      const person = umat[index % umat.length];
-      const partner = umat[(index + 1) % umat.length];
+      // Keep at most one event of each summary type per Umat, as required by the canonical workbook model.
+      const personIndex = Math.floor(index / eventTypes.length);
+      const person = umat[personIndex];
+      const partner = umat[(personIndex + 1) % umat.length];
       const jenis = eventTypes[index % eventTypes.length];
       const base: Peristiwa = {
         id: 'EV-FULL-' + String(index + 1).padStart(5, '0'),
