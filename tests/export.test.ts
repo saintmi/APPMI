@@ -366,6 +366,72 @@ describe('Fase2 ekspor template', () => {
       .rejects.toThrow(/Kapasitas sheet MUTASI terlampaui: 1001\/1000/);
   }, 180_000);
 
+  it('exports current Development-scale volume: 314 Umat, 95 KK, and 2,001 Peristiwa', async () => {
+    const umat: Umat[] = Array.from({ length: 314 }, (_, index) => ({
+      id: 'UM' + String(index + 1).padStart(5, '0'),
+      idKK: 'KK' + String((index % 95) + 1).padStart(4, '0'),
+      nama: 'Umat Test ' + String(index + 1).padStart(3, '0'),
+      jenisKelamin: index % 2 === 0 ? 'Laki-laki' : 'Perempuan',
+      tanggalLahir: '01/01/1990',
+      agama: 'Katolik',
+      status: 'Aktif',
+      KUB: 'KUB-A',
+      alamat: 'Alamat Test',
+    }));
+    const kk: Kk[] = Array.from({ length: 95 }, (_, index) => ({
+      id: 'KK' + String(index + 1).padStart(4, '0'),
+      nomorKK: String(index + 1),
+      namaKepalaKeluarga: 'Kepala Test ' + String(index + 1),
+      alamat: 'Alamat Test',
+      KUB: 'KUB-A',
+    }));
+    const eventTypes: Peristiwa['jenis'][] = [
+      'BAPTIS', 'DITERIMA MASUK', 'MUTASI_KELUAR', 'PINDAH AGAMA',
+      'KOMUNI PERTAMA', 'PERKAWINAN GEREJANI', 'PEMBUBARAN',
+      'PERMINYAKAN SUCI', 'KEMATIAN', 'SEMINARI BIARA',
+    ];
+    const peristiwa: Peristiwa[] = Array.from({ length: 2001 }, (_, index) => {
+      const person = umat[index % umat.length];
+      const partner = umat[(index + 1) % umat.length];
+      const jenis = eventTypes[index % eventTypes.length];
+      const base: Peristiwa = {
+        id: 'EV-FULL-' + String(index + 1).padStart(5, '0'),
+        jenis,
+        idUmat: person.id,
+        nama: person.nama,
+        lingkungan: SET.namaLingkungan,
+        jenisKelamin: person.jenisKelamin,
+        tanggalLahir: person.tanggalLahir,
+        tanggal: '01/01/2026',
+        keterangan: 'Peristiwa uji volume ' + (index + 1),
+      };
+      if (jenis === 'BAPTIS') return { ...base, paroki: 'Paroki Test', nomorRegister: 'REG-' + index };
+      if (jenis === 'DITERIMA MASUK') return { ...base, asalGerejaKristen: 'Gereja Test', tanpaBaptis: false };
+      if (jenis === 'MUTASI_KELUAR') return { ...base, jenisMutasi: 'Keluar', ruteMutasi: 'KUB-A ke KUB-A', asalTujuan: 'Lingkungan Test' };
+      if (jenis === 'PINDAH AGAMA') return { ...base, agamaBaru: 'Islam' };
+      if (jenis === 'KOMUNI PERTAMA') return { ...base, paroki: 'Paroki Test' };
+      if (jenis === 'PERKAWINAN GEREJANI') return { ...base, idUmatPasangan: partner.id, agamaPasangan: 'Katolik' };
+      if (jenis === 'PEMBUBARAN') return { ...base, idUmatPasangan: partner.id, pelaksanaanLewat: 'Pengadilan Gereja' };
+      if (jenis === 'SEMINARI BIARA') return { ...base, jalurSeminariBiara: 'Seminari', statusSeminari: 'Mulai', tanggalMulaiStatus: '01/01/2026' };
+      return base;
+    });
+
+    const output = await patchTemplate(tplBuffer(), umat, kk, SET, peristiwa);
+    const zip = await JSZip.loadAsync(output);
+    const shared = parseSharedStrings(await zip.file('xl/sharedStrings.xml')!.async('text'));
+    const umatXml = await zip.file('xl/worksheets/sheet4.xml')!.async('text');
+    const kkXml = await zip.file('xl/worksheets/sheet3.xml')!.async('text');
+
+    expect(readCellText(umatXml, shared, 'A315')).toBe('UM00314');
+    expect(readCellText(kkXml, shared, 'A96')).toBe('KK0095');
+    for (const sheetNumber of Array.from({ length: 10 }, (_, index) => index + 5)) {
+      const xml = await zip.file('xl/worksheets/sheet' + sheetNumber + '.xml')!.async('text');
+      expect(getRowXml(xml, 201), 'event sheet ' + sheetNumber + ' has 200+ rows').not.toBeNull();
+    }
+    const audit = await auditWorkbook(output, 17);
+    expect(audit.sheets).toHaveLength(17);
+  }, 180_000);
+
   it('round-trips the complete 17-sheet workbook and changes only intended data sheets', async () => {
     const original = tplBuffer();
     const output = await patchTemplate(original, UMAT, KK, SET, PERISTIWA);
