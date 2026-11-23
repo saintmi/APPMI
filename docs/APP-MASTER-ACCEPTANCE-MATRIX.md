@@ -163,3 +163,13 @@ Pemilik kini menginstruksikan agar backend/database Development dikonsolidasikan
 Karena jumlah dan status data dokumen berbeda, konsolidasi tidak boleh dilakukan dengan menimpa Production atau mengganti branch. Diperlukan backup Production terkini yang dapat dipulihkan, rencana migrasi skema berurutan, rekonsiliasi record-by-record untuk data OCR/dokumen, validasi foreign key/checksum, dan cutover terkontrol. Neon menolak snapshot baru karena batas snapshot tercapai; snapshot yang tersedia bertanggal 20 Nov 2026 sehingga belum cukup sebagai backup pra-konsolidasi terkini. Runner migrasi repository saat ini juga secara eksplisit hanya mengizinkan branch Development. Sampai prasyarat tersebut diselesaikan, perubahan Production belum diterapkan.
 
 Tidak ada waiver atas gate yang belum dieksekusi. Tidak ada data Production yang diubah oleh pemeriksaan ini.
+
+
+### Gate migrasi Production dan CI final — 23 November 2026
+
+- `scripts/db-migrate.js` kini menggunakan `scripts/migration-target.js`: target Development/Production dipetakan ke branch ID exact. Production ditolak kecuali `ALLOW_PRODUCTION_MIGRATIONS=I_HAVE_VERIFIED_BACKUP_AND_REHEARSAL`; koneksi tetap diverifikasi terhadap `neon.branch_id` dan `neondb`; runner tetap menolak eksekusi otomatis di Vercel.
+- Ditambahkan 5 unit tests untuk target valid, target tidak dikenal, branch mismatch, blokir tanpa approval, dan izin dengan approval exact.
+- CI pada commit `2a352d22ec460b89a06023e66125624d5d6859e4`, run [45099429533](https://github.com/saintmi/APPMI/actions/runs/45099429533): **SUCCESS**. Install locked dependencies, TypeScript/production build, ESLint, dependency gate, 17-sheet workbook/manifest, dan unit/regression tests seluruhnya lulus.
+- Artifact manifest ID `14784956501`, SHA-256 `ddd66e7224f363b04fb8002cc4d4f038646befc89d4c65fdfc56bf7295120214`.
+- Vercel check pada commit docs berikutnya gagal karena batas build rate akun (`upgradeToPro=build-rate-limit`), bukan kegagalan build/test CI. Tidak ada deployment Production.
+- Perubahan ini menyiapkan runner Production; tidak menjalankan migrasi atau menulis data ke branch Production.
