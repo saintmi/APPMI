@@ -70,6 +70,23 @@ describe('new Umat source document intake', () => {
     expect(res.status).toHaveBeenCalledWith(413);
   });
 
+  it('returns the same completed document on a repeated prepare request', async () => {
+    const digest = createHash('sha256').update('UM-1:' + 'a'.repeat(64)).digest('hex');
+    const bytes = Buffer.from(digest.slice(0, 32), 'hex');
+    bytes[6] = (bytes[6] & 0x0f) | 0x50;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const uuid = bytes.toString('hex').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+    const docId = 'doc_' + uuid;
+    state.sql.mockResolvedValueOnce([{ branch_id: 'br-billowing-cherry-a11u5dsk', database_name: 'neondb' }]);
+    state.sql.mockResolvedValueOnce([{ id: 'UM-1', kub: 'KUB 1' }]);
+    state.sql.mockResolvedValueOnce([{ owner_id: docId }]);
+    const res = response();
+    await handler({ method: 'POST', headers: {}, body: bodyFor('prepare') }, res);
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.body).toEqual({ docId, alreadyCompleted: true, status: 'VERIFIED' });
+    expect(state.signedUrl).not.toHaveBeenCalled();
+  });
+
   it('creates a short-lived signed upload for a valid existing Umat', async () => {
     state.sql.mockResolvedValueOnce([{ branch_id: 'br-billowing-cherry-a11u5dsk', database_name: 'neondb' }]);
     state.sql.mockResolvedValueOnce([{ id: 'UM-1', kub: 'KUB 1' }]);
