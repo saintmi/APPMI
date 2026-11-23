@@ -21,15 +21,20 @@ export default async function handler(req, res) {
   if(!token) return json(res,401,{error:'Belum login.'});
   let actor;
   try { actor=await verifyToken(token); } catch { return json(res,401,{error:'Token tidak valid.'}); }
-  if(actor.role!=='admin') return json(res,403,{error:'Hanya admin yang dapat mengubah status administratif.'});
+  if(req.method==='PATCH' && actor.role!=='admin') return json(res,403,{error:'Hanya admin yang dapat mengubah status administratif.'});
   try { await assertSchemaReady(); } catch { return json(res,503,{error:'Skema status administratif belum siap.'}); }
 
   try {
     if(req.method==='GET') {
       const id=req.query?.idUmat;
-      if(!validText(id,160)) return json(res,400,{error:'ID Umat wajib diisi.'});
+      if(id===undefined) {
+        const items=await sql`SELECT id_umat,status,tanggal_efektif FROM umat_status_administratif ORDER BY id_umat`;
+        return json(res,200,{items});
+      }
+      if(!validText(id,160)) return json(res,400,{error:'ID Umat tidak valid.'});
       const [current]=await sql`SELECT id_umat,status,kategori_alasan,alasan,tanggal_efektif,updated_by,updated_at
         FROM umat_status_administratif WHERE id_umat=${id}`;
+      if(actor.role!=='admin') return json(res,200,{current:current?{id_umat:current.id_umat,status:current.status,tanggal_efektif:current.tanggal_efektif}:null,history:[]});
       const history=await sql`SELECT id,request_id,actor,aksi,sebelum,sesudah,created_at
         FROM umat_status_administratif_history WHERE id_umat=${id} ORDER BY created_at DESC,id DESC LIMIT 100`;
       return json(res,200,{current:current||null,history});

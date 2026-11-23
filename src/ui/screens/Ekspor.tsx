@@ -9,7 +9,8 @@ import { patchTemplate, summarizeExport } from '../../export/template-patcher';
 export default function Ekspor({ st }: { st: AplikasiState }) {
   const [siap, setSiap] = useState(false);
   const [pesan, setPesan] = useState('');
-  const ringkasan = summarizeExport(st.umat, st.kk, st.peristiwa, st.riwayat);
+  const umatExport = st.umat.map(person => ({ ...person, statusAdministratif: st.statusAdministratifById[person.id] ?? null }));
+  const ringkasan = summarizeExport(umatExport, st.kk, st.peristiwa, st.riwayat);
   const jumlahPeristiwa = st.peristiwa.length + st.riwayat.filter((item) =>
     !st.peristiwa.some((event) => event.jenis === 'PINDAH ALAMAT' && event.idUmat === item.idUmat && event.tanggal === item.tanggal)
   ).length;
@@ -21,7 +22,7 @@ export default function Ekspor({ st }: { st: AplikasiState }) {
       const res = await fetch('/template/Form_Statistik_Umat.xlsx');
       if (!res.ok) throw new Error('Template tidak ditemukan di /template/Form_Statistik_Umat.xlsx');
       const buffer = await res.arrayBuffer();
-      const out = await patchTemplate(buffer, st.umat, st.kk, {
+      const out = await patchTemplate(buffer, umatExport, st.kk, {
         namaLingkungan: st.settings?.namaLingkungan ?? '',
         daftarKUB: st.settings?.daftarKUB ?? [],
         tahunStatistik: st.settings?.tahunStatistik ?? 2026,

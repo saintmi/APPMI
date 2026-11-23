@@ -11,7 +11,7 @@
 import JSZip from 'jszip';
 import type { Umat, Kk, Settings, Peristiwa, RiwayatPindahAlamat } from '../engine/types.ts';
 import { dateToExcelSerial, parseTanggalIndonesia } from './excel-serial.ts';
-import { hitungUmur, terapkanStatus } from '../engine/status.ts';
+import { hitungUmur, terapkanStatus, statusEfektifUmat } from '../engine/status.ts';
 import { isStatusAktif } from '../engine/types.ts';
 import { EVENT_SHEET_TYPES, SUMMARY_ONLY_EVENT_TYPES, WORKBOOK_SHEET_NAMES, WORKBOOK_TABLE_HEADERS } from './workbook-schema.ts';
 
@@ -539,7 +539,7 @@ function coupleReligionCategory(primary: Umat, partner: Umat, supplied?: string)
 function validateWorkbookDropdownValues(umat: Umat[], kkList: Kk[], peristiwa: Peristiwa[]): void {
   const genders = new Set(['Pria/Laki-laki', 'Wanita/Perempuan']);
   const religions = new Set(['Katolik', 'Kristen Lain', 'Islam', 'Hindu', 'Buddha', 'Konghucu', 'Lain-lain']);
-  const statuses = new Set(['Aktif', 'Meninggal', 'Pindah Keluar', 'Pindah Agama']);
+  const statuses = new Set(['Aktif', 'Nonaktif', 'Meninggal', 'Pindah Keluar', 'Pindah Agama']);
   const marriageCategories = new Set(['Keduanya Katolik', 'Katolik dan Katekumen', 'Katolik dan Kristen Lain', 'Katolik dan Non-Kristen']);
   const routes = new Set(['Paroki lain dalam keuskupan', 'Keuskupan lain']);
   const mutationKinds = new Set(['Masuk', 'Keluar', 'Pindah Alamat']);
@@ -831,7 +831,8 @@ export async function patchTemplate(
   peristiwa: Peristiwa[] = [],
   riwayat: RiwayatPindahAlamat[] = [],
 ): Promise<Uint8Array> {
-  const umat = terapkanStatus(umatInput, peristiwa, settings.tanggalAcuan || '31/12/' + settings.tahunStatistik);
+  const umatDerived = terapkanStatus(umatInput, peristiwa, settings.tanggalAcuan || '31/12/' + settings.tahunStatistik);
+  const umat = umatDerived.map(person => ({ ...person, status: statusEfektifUmat(person) }));
   validateExportInput(umat, kkList, peristiwa, riwayat);
   validateWorkbookDropdownValues(umat, kkList, peristiwa);
 
@@ -1067,6 +1068,8 @@ export async function patchTemplate(
   const listPart = fileByName.LIST!;
   let listXml = await zip.file(listPart)!.async('text');
   listXml = writeTypedCell(listXml, 'D4', styleForCell(listXml, 'D3'), 'Pindah Alamat', intern);
+  listXml = writeTypedCell(listXml, 'C6', styleForCell(listXml, 'C5'), 'Nonaktif', intern);
+  umatValidationXml = umatValidationXml.replace('LIST!$C$2:$C$5', 'LIST!$C$2:$C$6');
   if (kubOptions.length) {
     const lastKubRow = kubOptions.length + 1;
     listXml = ensureRowsExist(listXml, 1, lastKubRow);

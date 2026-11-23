@@ -144,6 +144,21 @@ describe('Fase2 ekspor template', () => {
     expect(readCellText(rx, ss, 'C5')).toBe('1');
   }, 180_000);
 
+  it('exports administrative Nonaktif as the effective status without hiding event history', async () => {
+    const umat = [{ ...UMAT[0], statusAdministratif: { status: 'NONAKTIF' as const, tanggalEfektif: '2026-11-23' } }, UMAT[1]];
+    const out = await patchTemplate(tplBuffer(), umat, KK, SET, PERISTIWA);
+    const zip = await JSZip.loadAsync(out);
+    const ss = parseSharedStrings(await zip.file('xl/sharedStrings.xml')!.async('text'));
+    const umatXml = await zip.file('xl/worksheets/sheet4.xml')!.async('text');
+    const listXml = await zip.file('xl/worksheets/sheet2.xml')!.async('text');
+    const rekapXml = await zip.file('xl/worksheets/sheet15.xml')!.async('text');
+    expect(readCellText(umatXml, ss, 'K2')).toBe('Nonaktif');
+    expect(readCellText(umatXml, ss, 'K3')).toBe('Meninggal');
+    expect(readCellText(listXml, ss, 'C6')).toBe('Nonaktif');
+    expect(umatXml).toContain('LIST!$C$2:$C$6');
+    expect(readCellText(rekapXml, ss, 'C5')).toBe('0');
+  }, 180_000);
+
   it('kolom Status ditulis dari status turunan peristiwa', async () => {
     const resolved = terapkanStatus(UMAT, PERISTIWA, SET.tanggalAcuan);
     const out = await patchTemplate(tplBuffer(), resolved, KK, SET, PERISTIWA);

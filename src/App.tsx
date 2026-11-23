@@ -3,6 +3,7 @@ import { muatAplikasi, aktifkanAutoSimpan, onSimpanDarurat } from './state/autoS
 import AppShell from './ui/AppShell.tsx';
 import { ensureSession } from './auth/auth.ts';
 import Login from './ui/screens/Login.tsx';
+import { useAplikasi } from './state/store.ts';
 
 export default function App() {
   const [siap, setSiap] = useState(false);
@@ -22,6 +23,15 @@ export default function App() {
     (async () => {
       try {
         await muatAplikasi();
+        try {
+          const response = await fetch('/api/umat-status', { credentials: 'include' });
+          if (response.ok) {
+            const data = await response.json();
+            useAplikasi.getState().setStatusAdministratifBulk(Array.isArray(data.items) ? data.items : []);
+          }
+        } catch (error) {
+          console.warn('[status-administratif] gagal memuat overlay; status event tetap dipakai:', error);
+        }
       } finally {
         if (aktif) {
           aktifkanAutoSimpan();

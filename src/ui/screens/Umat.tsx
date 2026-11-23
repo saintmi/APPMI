@@ -257,7 +257,7 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
                 <td>{u.jenisKelamin}</td>
                 <td>{u.KUB || '—'}</td>
                 <td>{u.idKK || '—'}</td>
-                <td><span className="badge badge--status">{statusEfektifUmat(u)}</span></td>
+                <td><span className="badge badge--status">{statusEfektifUmat(u, st.statusAdministratifById[u.id] ?? null)}</span></td>
                 <td className="cluster" style={{ gap: 4 }}>
                   <select
                     className="field__control"
@@ -318,6 +318,7 @@ function KartuDetail({ id }: { id: string }) {
         if (!response.ok) throw new Error(data.error || 'Status administratif belum tersedia.');
         if (!active) return;
         setAdminStatus(data.current);
+        st.setStatusAdministratif(id, data.current ? { status: data.current.status, kategoriAlasan: data.current.kategori_alasan, alasan: data.current.alasan, tanggalEfektif: String(data.current.tanggal_efektif).slice(0,10), updatedBy: data.current.updated_by, updatedAt: data.current.updated_at } : null);
         setAdminHistory(data.history || []);
         if (data.current) setAdminForm({
           status: data.current.status,
@@ -346,6 +347,7 @@ function KartuDetail({ id }: { id: string }) {
       const latest = await refreshed.json();
       if (!refreshed.ok) throw new Error(latest.error || 'Status tersimpan, tetapi riwayat gagal dimuat.');
       setAdminStatus(latest.current);
+      st.setStatusAdministratif(id, latest.current ? { status: latest.current.status, kategoriAlasan: latest.current.kategori_alasan, alasan: latest.current.alasan, tanggalEfektif: String(latest.current.tanggal_efektif).slice(0,10), updatedBy: latest.current.updated_by, updatedAt: latest.current.updated_at } : null);
       setAdminHistory(latest.history || []);
       setAdminMessage(data.idempotent ? 'Status sudah tercatat.' : 'Status administratif tersimpan dan riwayat tercatat.');
     } catch (error) { setAdminMessage(error instanceof Error ? error.message : String(error)); }

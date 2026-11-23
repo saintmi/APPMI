@@ -78,7 +78,7 @@ export interface Umat {
   tanggalLahir: Tanggal;
   agama: string;
   status: string;       // dihitung, tidak boleh diketik langsung
-  statusAdministratif?: { status: 'AKTIF' | 'NONAKTIF'; kategoriAlasan: string; alasan: string; tanggalEfektif: string; updatedBy: string; updatedAt: string } | null;
+  statusAdministratif?: { status: 'AKTIF' | 'NONAKTIF'; kategoriAlasan?: string; alasan?: string; tanggalEfektif?: string; updatedBy?: string; updatedAt?: string } | null;
   KUB: string;
   alamat: string;
   lampiran: Lampiran[]; // scan KTP, KK, Kartu Baptis, dll.

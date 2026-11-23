@@ -57,6 +57,7 @@ export interface PermintaanKonfirmasi {
 export interface AplikasiState {
   settings: Settings | null;
   umat: Umat[];
+  statusAdministratifById: Record<string, NonNullable<Umat['statusAdministratif']>>;
   kk: Kk[];
   peristiwa: Peristiwa[];
   riwayat: RiwayatPindahAlamat[];
@@ -75,6 +76,8 @@ export interface AplikasiState {
   tandaiStatus(status: StatusSimpan, pesan?: string | null): void;
   persistedPerangkatMuat(persistensi: Persistensi): Promise<void>;
   setSettings(s: Settings): void;
+  setStatusAdministratif(id: string, status: NonNullable<Umat['statusAdministratif']> | null): void;
+  setStatusAdministratifBulk(items: Array<{ id_umat: string; status: 'AKTIF' | 'NONAKTIF'; tanggal_efektif: string }>): void;
   tambahUmat(u: Umat): void;
   ubahUmat(id: string, patch: Partial<Umat>): void;
   hapusUmat(id: string): void;
@@ -153,6 +156,7 @@ let penghitungPesan = 0;
 export const useAplikasi = create<AplikasiState>((set, get) => ({
   settings: null,
   umat: [],
+  statusAdministratifById: {},
   kk: [],
   peristiwa: [],
   riwayat: [],
@@ -200,6 +204,24 @@ export const useAplikasi = create<AplikasiState>((set, get) => ({
   async persistedPerangkatMuat(persistensi: Persistensi) {
     const s = await persistensi.muat();
     if (s) get().muatDariSnapshot(s);
+  },
+
+  setStatusAdministratif(id, status) {
+    set((st) => {
+      const next = { ...st.statusAdministratifById };
+      if (status) next[id] = status;
+      else delete next[id];
+      return { statusAdministratifById: next };
+    });
+  },
+
+  setStatusAdministratifBulk(items) {
+    const next: Record<string, NonNullable<Umat['statusAdministratif']>> = {};
+    for (const item of items) {
+      if (!item.id_umat || !['AKTIF','NONAKTIF'].includes(item.status)) continue;
+      next[item.id_umat] = { status: item.status, tanggalEfektif: String(item.tanggal_efektif).slice(0,10) };
+    }
+    set({ statusAdministratifById: next });
   },
 
   setSettings(s: Settings) {
