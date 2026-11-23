@@ -87,6 +87,7 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
         golonganDarah: '', nik: '', telp: '', email: '', keterangan: '',
       });
       let uploadedScans = 0;
+      let metadataCleanupFailed = false;
       const failedScans: Array<{ item: Lampiran; reason: string }> = [];
       for (const item of lampiran) {
         try {
@@ -104,21 +105,23 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
             storageError: reason,
           })),
         });
-        await persistensiAktif().simpan(snapshotDari(useAplikasi.getState())).catch(() => undefined);
+        try { await persistensiAktif().simpan(snapshotDari(useAplikasi.getState())); }
+        catch { metadataCleanupFailed = true; }
       } else if (lampiran.length) {
         // The audited source-document registry now owns these scans. Remove
         // duplicate generic lampiran metadata while retaining the private
         // source object and its pending human-review relationship.
         st.ubahUmat(createdId, { lampiran: [] });
-        await persistensiAktif().simpan(snapshotDari(useAplikasi.getState()));
+        try { await persistensiAktif().simpan(snapshotDari(useAplikasi.getState())); }
+        catch { metadataCleanupFailed = true; }
       }
       setScanBaru([]); setScanPrepared([]); setScanPreview([]);
       if (!lampiran.length) {
         setPesan('Umat ' + form.nama + ' ditambahkan.');
       } else if (failedScans.length) {
-        setPesan(`Umat ${createdId} tersimpan. ${uploadedScans}/${lampiran.length} scan berhasil masuk antrean dokumen privat; ${failedScans.length} scan gagal dan tetap tersimpan lokal. Buka Kartu Umat untuk mengunggah ulang scan yang tertunda.`);
+        setPesan(`Umat ${createdId} tersimpan. ${uploadedScans}/${lampiran.length} scan berhasil masuk antrean dokumen privat; ${failedScans.length} scan gagal dan tetap tersimpan lokal. Buka Kartu Umat untuk mengunggah ulang scan yang tertunda.${metadataCleanupFailed ? ' Sinkronisasi metadata lampiran tertunda; jangan buat ulang Umat ini.' : ''}`);
       } else {
-        setPesan(`Umat ${createdId} dan ${uploadedScans} scan berhasil disimpan ke penyimpanan privat. Semua dokumen menunggu verifikasi petugas; OCR tidak wajib.`);
+        setPesan(`Umat ${createdId} dan ${uploadedScans} scan berhasil disimpan ke penyimpanan privat. Semua dokumen menunggu verifikasi petugas; OCR tidak wajib.${metadataCleanupFailed ? ' Pembersihan metadata lampiran lokal belum tersinkron; jangan buat ulang Umat ini.' : ''}`);
       }
       setTimeout(() => setPesan(''), 8000);
     } catch (err) {
