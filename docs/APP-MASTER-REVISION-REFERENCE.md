@@ -2078,3 +2078,12 @@ CI GitHub Actions run `44995626534` — **success**:
 - Dependency audit 0 moderate/high/critical; overrides `glob@14.0.2`, `minimatch@11.0.9`. Exact implementation CI `45110280670` pada SHA `a314b9e2806617e8dc7a9c68b0f077655a19e9a8`: 43 test files / 254 tests lulus. CI dokumentasi pada SHA `6b0407951d92aff648fb2bf81dea8dd85842880c`, run `45113020542`, SUCCESS.
 - Acceptance matrix dibersihkan agar status PITR PASS dan remaining gates yang belum dilakukan tetap OPEN: authenticated browser UAT, app-level storage verification, Microsoft Excel desktop visual/pagination, dan integrated browser E2E.
 - Runbook diperbarui untuk mencerminkan PITR restore evidence; Production tidak di-finalize/swap. Tidak ada merge ke `main` atau deployment aplikasi Production.
+
+
+## Catatan revisi 1.17.26 — 23 November 2026 — batas pemulihan object storage dan gate CI
+
+- Diperjelas bahwa snapshot/restore Neon yang berhasil menguji pemulihan PostgreSQL branch, bukan pemulihan Neon Object Storage bucket. Bucket tidak muncul pada branch PITR hasil restore dan harus memiliki mekanisme backup/retensi terpisah.
+- Pada verifikasi saat ini `storage_objects=0` untuk arsip lama; karena itu tidak ada binary arsip terdaftar yang perlu dipulihkan dari bucket. Bucket Production private tetap lulus probe sintetis PUT→GET, tetapi aplikasi-credential HEAD/GET dan authenticated upload/preview UAT tetap OPEN.
+- Label step CI dependency gate dikoreksi agar akurat menyebut moderate/high/critical. Kebijakan gate sudah menolak ketiganya; audit terakhir 0 moderate/high/critical.
+- PITR PostgreSQL Production tetap PASS: snapshot `snap-damp-block-a1iwu3vb` berhasil direstore tanpa finalize ke `br-cool-mouse-a1do18xa`; 24 migrasi/checksum dan data counts cocok, invalid constraints/indexes 0. Production tidak disentuh saat drill.
+- Remaining acceptance: authenticated browser UAT (login/role, multi-tab/offline-online, scan/upload, preview/download, manual review), application-credential storage verification, dan Microsoft Excel desktop visual/pagination. Tidak ada Production app deployment atau merge ke `main`.
