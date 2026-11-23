@@ -9,7 +9,7 @@ export const sql = neon(process.env.DATABASE_URL);
  * attempting CREATE/ALTER on the request path.
  */
 export async function assertSchemaReady() {
-  const [tables, columns, routines, publicApiAccess] = await Promise.all([
+  const [tables, columns, routines, publicApiAccess, branchIdentity] = await Promise.all([
     sql`SELECT required.name
       FROM (VALUES
         ('settings'), ('kk'), ('umat'), ('peristiwa'), ('umat_status_administratif'), ('umat_status_administratif_history'), ('riwayat_pindah_alamat'),
@@ -114,13 +114,21 @@ export async function assertSchemaReady() {
           )
       )
     ) AS unsafe`,
+    sql`SELECT current_setting('neon.branch_id', true) AS branch_id, current_database() AS database_name`,
   ]);
-  if (tables.length || columns.length || routines.length || publicApiAccess[0]?.unsafe) {
+  const expectedBranchId = process.env.EXPECTED_NEON_BRANCH_ID;
+  const branch = branchIdentity[0];
+  const branchIdentityMissing = process.env.VERCEL === '1' && !expectedBranchId;
+  const branchIdentityMismatch = !!expectedBranchId &&
+    (branch?.branch_id !== expectedBranchId || branch?.database_name !== 'neondb');
+  if (tables.length || columns.length || routines.length || publicApiAccess[0]?.unsafe || branchIdentityMissing || branchIdentityMismatch) {
     const missing = [
       ...tables.map((row) => String(row.name)),
       ...columns.map((row) => String(row.table_name) + '.' + String(row.column_name)),
       ...routines.map((row) => String(row.name)),
       ...(publicApiAccess[0]?.unsafe ? ['public_api_roles_have_access'] : []),
+      ...(branchIdentityMissing ? ['expected_neon_branch_id_missing'] : []),
+      ...(branchIdentityMismatch ? ['neon_branch_identity_mismatch'] : []),
     ];
     throw new Error('Schema APPMI belum siap: ' + missing.join(', '));
   }
