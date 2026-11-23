@@ -14,7 +14,7 @@
 | P0 | Migrasi dan schema Production | **PASS** | Migrasi 0001–0024 diterapkan; ledger Development dan Production 24/24, checksum identik. Struktur schema telah dibandingkan. |
 | P0 | Rekonsiliasi data Production | **PASS** | Production dan Development: 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 1.052 OCR runs, 1.505 OCR fields, 85 identity matches, 46 event proposals. Duplicate/orphan/invalid constraints/indexes = 0. |
 | P0 | Backup sebelum konsolidasi | **PASS** | Clone pra-konsolidasi `br-red-sea-a1p4l5cf` dipertahankan dari Production pada LSN `0/3E789140`. |
-| P0 | Provider-level PITR Production | **PASS — RESTORE VERIFIED** | Snapshot `snap-damp-block-a1iwu3vb` dibuat dari Production pascakonsolidasi. Dipulihkan tanpa finalize ke `br-cool-mouse-a1do18xa`. Branch restore siap; 24 migrasi/checksum dan seluruh row counts cocok dengan Production; invalid constraints/indexes = 0. Production tidak di-swap atau ditimpa saat drill. |
+| P0 | Provider-level PITR Production | **PASS — RESTORE VERIFIED** | Snapshot `snap-damp-block-a1iwu3vb` dibuat dari Production pascakonsolidasi. Dipulihkan tanpa finalize ke `br-cool-mouse-a1do18xa`. Branch restore siap; 24 migrasi/checksum dan seluruh row counts PostgreSQL cocok dengan Production; invalid constraints/indexes = 0. Production tidak di-swap atau ditimpa saat drill. Neon Object Storage bucket tidak ikut muncul pada restored branch dan membutuhkan backup/retensi terpisah; saat ini storage_objects=0. |
 | P0 | Public Data API / database role isolation | **PASS** | Data API dinonaktifkan pada Production/Development dan branch aktif terkait; PUBLIC/anonymous/authenticated privileges serta default grants dicabut; schema readiness API fail-closed; Neon Auth signup dinonaktifkan pada branch terkait. |
 | P1 | Local persistence dan restore validation | **PASS IN AUTOMATED TESTS; BROWSER UAT OPEN** | Dexie transaction/rollback, recovery write, snapshot malformed/partial/duplicate/orphan rejection diuji. |
 | P1 | Conflict-safe remote persistence | **PASS IN AUTOMATED TESTS; MULTI-TAB UAT OPEN** | CAS stale-writer rejection dan perlindungan local edits diuji; multi-tab/offline-online belum diuji dalam browser terautentikasi. |
@@ -56,7 +56,7 @@
 
 ## Closure rule
 
-A gate closes only when the evidence listed for that gate exists. “Implemented” and automated tests do not substitute for authenticated browser UAT or Microsoft Excel desktop acceptance. A successful PITR restore branch is evidence of recovery capability, but it does not replace routine backup monitoring and retention checks.
+A gate closes only when the evidence listed for that gate exists. “Implemented” and automated tests do not substitute for authenticated browser UAT or Microsoft Excel desktop acceptance. A successful PITR restore branch is evidence of PostgreSQL recovery capability, not Neon Object Storage recovery. Object-storage backup/retention must be managed and tested separately. It also does not replace routine backup monitoring and retention checks.
 
 
 ### Metadata verifikasi terakhir
