@@ -106,7 +106,7 @@ Aturan:
 6. Neon Data API telah dinonaktifkan pada Development, Production, rehearsal, dan branch lama yang masih memilikinya. Hak akses `PUBLIC`, `anonymous`, dan `authenticated` pada schema `public` serta default privileges telah dicabut. Neon Auth signup dinonaktifkan dan localhost tidak diizinkan pada branch yang memiliki Neon Auth.
 7. Production bucket private `appmi-source-documents` telah dibuat. Probe sintetis 50 byte melalui presigned PUT lalu presigned GET berhasil; SHA-256 sumber/unduhan cocok dan metadata listing menunjukkan ukuran 50 byte. Objek uji langsung dihapus. HEAD melalui kredensial aplikasi dan alur API terautentikasi masih belum diuji; jangan menandai objek VERIFIED sebelum seluruh pemeriksaan tersebut cocok.
 8. `storage_objects=0` untuk arsip lama. Metadata registry dan OCR evidence sudah dikonsolidasikan; binary arsip lama tetap pekerjaan non-blocking dan tidak boleh ditandai VERIFIED sebelum sinkronisasi serta checksum read-back berhasil.
-9. PITR provider-level belum diuji karena Neon menolak snapshot baru akibat batas snapshot. Backup clone branch adalah salinan point-in-time, bukan PITR provider-level. Lakukan snapshot/restore provider-level saat kuota tersedia.
+9. PITR provider-level Production telah diuji: snapshot pascakonsolidasi `snap-damp-block-a1iwu3vb` berhasil dipulihkan dan diverifikasi tanpa finalize/swap ke Production.
 10. Periksa kapasitas dengan `npm run db:storage-budget` sebelum transfer massal.
 11. Jangan menyimpan connection string, access key, secret, token, atau dump plaintext di repository, issue, atau log.
 
@@ -115,7 +115,8 @@ Aturan:
 - Logical restore rehearsal 23 November 2026 berhasil pada branch recovery yang sudah ada, branch ID br-broad-union-a1y2u6tt, schema appmi_restore_poc_20261123: 29 tabel, 8 routine/function, 5 sequence, 59 index, 275 constraint, dan 11 trigger. Seluruh row count serta digest tabel cocok dengan Development.
 - Rehearsal tersebut adalah logical schema/data restore, **bukan** bukti PITR provider-level. Restore dilakukan ke schema terisolasi di branch recovery yang sudah ada; destructive pg_restore --clean pada schema public tidak digunakan karena schema tersebut dikelola provider dan berisi extension Neon.
 - Clone backup Production `br-red-sea-a1p4l5cf` dibuat sebelum konsolidasi dan tetap tersedia. Ini salinan branch point-in-time, bukan restore dari snapshot provider.
-- Clone backup branch Production dibuat pada 23 November 2026 sebelum mutasi dan tetap dipertahankan. Ini bukan PITR provider-level. Neon menolak snapshot baru karena batas snapshot tercapai; lakukan provider-level PITR saat kuota snapshot tersedia.
+- Snapshot lama 20 November (`snap-cold-leaf-a1hrmak9`) diganti dengan snapshot Production pascakonsolidasi (`snap-damp-block-a1iwu3vb`) karena kuota snapshot hanya mengizinkan satu snapshot. Clone branch pra-konsolidasi `br-red-sea-a1p4l5cf` tetap dipertahankan sebagai backup sebelum perubahan.
+- Snapshot baru dipulihkan tanpa finalize ke branch `br-cool-mouse-a1do18xa` (`appmi-production-pitr-restore-check-20261123`). Restore branch siap, schema sama dengan Production, ledger 24/24 cocok, row counts identik, orphan/duplicate/invalid constraint/index = 0, dan Neon Data API nonaktif. Branch ini dipertahankan sebagai bukti pemulihan.
 - Sebelum pemulihan apa pun, verifikasi neon.branch_id dan nama database dari koneksi yang digunakan. Hentikan proses jika identitas tidak tepat.
 - Simpan backup dalam media terenkripsi dengan akses terbatas dan retensi yang jelas. Jangan mengunggah dump plaintext ke GitHub atau Vercel artifact.
 - Uji pemulihan pada branch recovery/lingkungan terisolasi terlebih dahulu. Jangan melakukan eksperimen restore pada Production.
