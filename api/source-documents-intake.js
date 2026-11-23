@@ -5,9 +5,16 @@ import { sql } from './_lib/db.js';
 import { verifyToken, getBearerToken } from './_lib/auth.js';
 import { setCors, handleOptions } from './_lib/cors.js';
 
-const EXPECTED_BRANCH = 'br-billowing-cherry-a11u5dsk';
-const EXPECTED_BUCKET = 'appmi-source-documents';
-const EXPECTED_ENDPOINT = 'https://br-billowing-cherry-a11u5dsk.storage.c-1.ap-southeast-1.aws.neon.tech';
+const STORAGE_TARGETS = {
+  'br-billowing-cherry-a11u5dsk': {
+    bucket: 'appmi-source-documents',
+    endpoint: 'https://br-billowing-cherry-a11u5dsk.storage.c-1.ap-southeast-1.aws.neon.tech',
+  },
+  'br-quiet-tooth-a1qh85gb': {
+    bucket: 'appmi-source-documents',
+    endpoint: 'https://br-quiet-tooth-a1qh85gb.storage.c-1.ap-southeast-1.aws.neon.tech',
+  },
+};
 const MAX_BYTES = 2 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
 
@@ -32,15 +39,21 @@ function safeName(value) {
 function validCategory(value) {
   return typeof value === 'string' && value.trim().length > 0 && value.length <= 80;
 }
-function s3Ready() {
-  return process.env.AWS_BUCKET === EXPECTED_BUCKET && process.env.AWS_ENDPOINT_URL_S3 === EXPECTED_ENDPOINT &&
-    !!process.env.DATABASE_URL && !!process.env.AWS_ACCESS_KEY_ID && !!process.env.AWS_SECRET_ACCESS_KEY;
+function storageCredentialsReady() {
+  return !!process.env.DATABASE_URL && !!process.env.AWS_BUCKET &&
+    !!process.env.AWS_ENDPOINT_URL_S3 && !!process.env.AWS_ACCESS_KEY_ID &&
+    !!process.env.AWS_SECRET_ACCESS_KEY;
 }
-async function assertDevelopmentDatabase() {
+async function assertAllowedDatabaseTarget() {
   const [identity] = await sql`SELECT current_setting('neon.branch_id', true) AS branch_id, current_database() AS database_name`;
-  if (identity?.branch_id !== EXPECTED_BRANCH || identity.database_name !== 'neondb') {
-    throw new Error('Target database mismatch: APPMI new-document intake is restricted to Neon Development.');
+  const target = STORAGE_TARGETS[identity?.branch_id];
+  if (!target || identity.database_name !== 'neondb') {
+    throw new Error('Target database mismatch: APPMI intake hanya mengizinkan Neon Development atau Production yang terdaftar.');
   }
+  if (process.env.AWS_BUCKET !== target.bucket || process.env.AWS_ENDPOINT_URL_S3 !== target.endpoint) {
+    throw new Error('Storage target mismatch: bucket/endpoint tidak cocok dengan branch database aktif.');
+  }
+  return target;
 }
 async function authenticatedActor(req) {
   const token = getBearerToken(req);
@@ -59,10 +72,10 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return json(res, 405, { error: 'Method not allowed.' });
   const actor = await authenticatedActor(req);
   if (!actor) return json(res, 403, { error: 'Hanya petugas admin yang dapat mendaftarkan scan dokumen umat.' });
-  if (!s3Ready()) return json(res, 503, { error: 'Penyimpanan private Neon Development belum dikonfigurasi.' });
+  if (!storageCredentialsReady()) return json(res, 503, { error: 'Kredensial private object storage belum dikonfigurasi.' });
 
   try {
-    await assertDevelopmentDatabase();
+    const storageTarget = await assertAllowedDatabaseTarget();
     const body = req.body || {};
     const { action, umatId, docId, fileName, contentType, size, sha256, category } = body;
     if (!validId(umatId)) return json(res, 400, { error: 'ID Umat tidak valid.' });
@@ -76,7 +89,7 @@ export default async function handler(req, res) {
     const [umat] = await sql`SELECT id, kub FROM umat WHERE id = ${umatId} LIMIT 1`;
     if (!umat) return json(res, 404, { error: 'Umat tujuan tidak ditemukan.' });
 
-    const bucket = EXPECTED_BUCKET;
+    const bucket = storageTarget.bucket;
     if (action === 'prepare') {
       // A stable document ID makes prepare/PUT/complete safe to retry after
       // a network timeout. The same bytes for the same Umat resolve to the
@@ -259,7 +272,7 @@ export default async function handler(req, res) {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    if (message.includes('Target database mismatch')) return json(res, 503, { error: message });
+    if (message.includes('Target database mismatch') || message.includes('Storage target mismatch')) return json(res, 503, { error: message });
     return json(res, 500, { error: 'Gagal mendaftarkan scan umat ke penyimpanan private.' });
   }
 }
