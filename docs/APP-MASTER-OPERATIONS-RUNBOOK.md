@@ -100,7 +100,7 @@ Aturan:
 
 ## 9. Backup dan pemulihan
 
-- Logical restore rehearsal 23 November 2026 berhasil pada branch recovery yang sudah ada: 29 tabel, 8 routine/function, dan 5 sequence; seluruh row count dan digest tabel cocok dengan Development.
+- Logical restore rehearsal 23 November 2026 berhasil pada branch recovery yang sudah ada, branch ID br-broad-union-a1y2u6tt, schema appmi_restore_poc_20261123: 29 tabel, 8 routine/function, 5 sequence, 59 index, 275 constraint, dan 11 trigger. Seluruh row count serta digest tabel cocok dengan Development.
 - Rehearsal tersebut adalah logical schema/data restore, **bukan** bukti PITR provider-level. Restore dilakukan ke schema terisolasi di branch recovery yang sudah ada; destructive pg_restore --clean pada schema public tidak digunakan karena schema tersebut dikelola provider dan berisi extension Neon.
 - Neon menolak pembuatan snapshot manual pada branch Development non-root. Snapshot root yang tersedia lebih lama dari skema OCR saat ini. Karena itu PITR terbaru masih memerlukan jalur pemulihan yang didukung provider.
 - Sebelum pemulihan apa pun, verifikasi neon.branch_id dan nama database dari koneksi yang digunakan. Hentikan proses jika identitas tidak tepat.
@@ -115,12 +115,14 @@ Aturan:
 - Metadata registry dan binary object storage terpisah. storage_objects hanya menyatakan objek tersedia setelah verifikasi ukuran/checksum.
 - Sinkronisasi arsip lama KUB 1–4 dan OCR massal adalah pekerjaan tindak lanjut non-blocking sesuai keputusan pemilik 22 November. Jangan menahan operasional petugas hanya karena OCR/arsip massal belum selesai.
 - Pada pemeriksaan terakhir, source artifact 784 scan berhasil dikemas, tetapi objek arsip lama belum disinkronkan ke bucket (storage_objects=0). Dokumen baru yang diunggah melalui alur intake akan masuk ke registry/private storage secara individual.
+- Probe sintetis 44 byte pada 23 November berhasil PUT, HEAD, dan GET read-back dengan SHA-256 cocok melalui presigned URL Neon; objek probe langsung dihapus. Ini membuktikan endpoint bucket, bukan pengujian login/API aplikasi end-to-end.
 - Sebelum menjalankan sinkronisasi arsip, lakukan dry-run, pastikan target 225 MiB, cocokkan source hash/size, dan jangan mengunggah sumber yang mismatch sebagai VERIFIED.
 
 ## 11. Catatan risiko dan batas rilis
 
 - Audit dependency terakhir menemukan 4 moderate dan 0 low/high/critical. Temuan berada pada rantai build PWA/Workbox/glob/minimatch. Opsi perbaikan otomatis yang ditawarkan menurunkan vite-plugin-pwa ke 1.1.0, yang tidak mendukung Vite 8; jangan melakukan downgrade tanpa pengganti yang kompatibel dan regression penuh.
-- CI hijau tidak menggantikan browser UAT, uji lintas tab, pengujian login/session live, pemeriksaan Excel desktop, atau PITR provider-level.
+- CI terbaru pada run 45091865215 lulus: 42 test files / 248 tests; termasuk ekspor sintetis sesuai volume Development (314 Umat, 95 KK, 2.001 Peristiwa) dan 17 sheet. CI hijau tidak menggantikan browser UAT, uji lintas tab, pengujian login/session live, pemeriksaan Excel desktop, atau PITR provider-level.
+- Endpoint API pada Vercel Preview masih dilindungi deployment authentication. Tidak dibuat public share/bypass link karena aplikasi memuat data umat; authenticated runtime UAT belum dilakukan.
 - Merge ke main, deployment Production, dan perubahan Neon Production berada di luar lingkup panduan ini dan tetap memerlukan persetujuan pemilik aplikasi.
 
 ## 12. Checklist sebelum petugas mulai bekerja
