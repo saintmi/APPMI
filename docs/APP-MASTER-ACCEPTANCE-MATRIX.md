@@ -1,23 +1,25 @@
 # APPMI — P0–P6 Acceptance Matrix
 
 **Branch:** `develop/production-readiness`  
-**Latest implementation HEAD (audit 23 Nov 2026):** `c6aaba544424c9eaa47e96f2f44a093a70582b95`; latest full CI evidence: `45091865215` on this exact SHA  
+**Latest tested implementation HEAD (23 Nov 2026):** `a314b9e2806617e8dc7a9c68b0f077655a19e9a8`; latest full CI evidence: `45110280670` on this exact SHA  
 **Deployment:** Production deployment explicitly excluded; branch CI/Preview only. No Production promotion.  
-**Protected scope:** do not merge to `main`; do not mutate Neon Production.
+**Protected scope:** do not merge to `main`; Neon Production database consolidation has been completed under the owner's explicit instruction; any future Production mutation requires a fresh backup and rehearsal.
 
 | Priority | Acceptance gate | Evidence required | Current status |
 |---|---|---|---|
 | P0 | No request-time DDL; read-only schema gate | Audit all 15 API JS files + runtime schema readiness | **PASS** — no request-time CREATE/ALTER/DROP found |
-| P0 | Ordered, checksum-verified migrations | Development migration ledger and checksum equality | **PASS** — 23/23 migration files SHA-256 match the Development ledger; latest migration 0023 |
-| P0 | Data integrity | Canonical row counts, duplicate IDs, orphan FK checks | **PASS** — 314 Umat, 95 KK, 2,001 Peristiwa; 0 duplicate IDs and 0 orphan FKs |
-| P0 | Recovery rehearsal | Clone schema, constraints, routines, sequences, row counts and digests match Development | **PASS — logical restore rehearsal** — isolated recovery schema has 29 tables, 8 routines, 5 sequences, 59 indexes, 275 constraints and 11 triggers; all row counts/digests match |
+| P0 | Ordered, checksum-verified migrations | Development migration ledger and checksum equality | **PASS** — Development and Production ledgers are 24/24 and all checksums match; latest migration 0024 |
+| P0 | Data integrity | Canonical row counts, duplicate IDs, orphan FK checks | **PASS** — both branches match: 314 Umat, 95 KK, 2,001 Peristiwa, 784 dokumen sumber, 1,052 OCR runs, 1,505 OCR fields, 85 matches, 46 proposals; 0 duplicate IDs/orphans/invalid constraints/indexes |
+| P0 | Recovery rehearsal | Clone schema, constraints, routines, sequences, row counts and digests match Development | **PASS — logical restore + Production branch clone** — isolated recovery schema has 29 tables, 8 routines, 5 sequences, 59 indexes, 275 constraints and 11 triggers; all row counts/digests match. Production pre-cutover clone `br-red-sea-a1p4l5cf` retained at parent LSN `0/3E789140` |
 | P0 | Full point-in-time restore from latest Development state | Restored latest snapshot includes core + OCR schema and matching row digests | **OPEN** — Neon refuses manual snapshot creation on this non-root branch; existing root snapshot predates OCR schema |
 | P1 | Atomic local persistence | Dexie transaction tests and rollback under browser runtime | **PASS IN AUTOMATED TESTS** — transaction rollback and failed-write recovery pass; real browser/multi-tab UAT remains open |
 | P1 | Conflict-safe remote persistence | CAS success/stale writer and no overwrite of later local edits | **PASS IN AUTOMATED TESTS** — CAS rejects stale writers; browser multi-tab UAT remains open |
 | P1 | Restore validation | JSON/Git snapshot rejects malformed/partial/duplicate/orphan data | **PASS IN AUTOMATED TESTS** — malformed, partial, duplicate and orphan snapshots rejected |
+| P0 | Neon Data API and database role isolation | Public/anonymous/authenticated grants, default ACL, Data API state, Neon Auth signup | **PASS** — Data API disabled on Development/Production and all active data-bearing clones; PUBLIC/anonymous/authenticated privileges and default grants revoked; API schema gate fails closed; Neon Auth signup disabled and localhost rejected |
+| P0 | Neon Production consolidation | Schema, migration ledger, canonical data, OCR/document evidence, duplicate/orphan checks | **PASS** — migrations 0001–0024 and 24/24 checksums; Production data equals Development without overwriting canonical records |
 | P1 | New-member registration with scan | Petugas dapat membuat umat baru, memindai/mengunggah beberapa dokumen, pratinjau, OCR optional/manual correction, retry dan duplicate-safe | **IMPLEMENTED + AUTOMATED TESTED; UAT OPEN** — multi-scan (maks. 20 file/40 MB turunan per batch), kompresi gambar, PDF preserve, private source registry, deterministic per-document idempotency, partial-failure local retention dan retry; identitas Umat disimpan lebih dahulu, sehingga transaksi lintas seluruh Umat+scan masih staged, bukan satu commit atomik |
 | P2 | Document registry/provenance | Category, source SHA, size, OCR confidence, review state round-trip | **PARTIAL** — 784 source registry rows; one historical SHA/size mismatch remains quarantined for manual provenance review; latest Development snapshot has 1,052 OCR runs, 1,505 OCR fields, 85 identity matches and 46 event proposals |
-| P2 | Private object storage upload | Private Development bucket, PUT/HEAD/GET read-back SHA-256, then register VERIFIED | **PASS AT STORAGE/TEST LEVEL; APP RUNTIME UAT OPEN** — synthetic presigned PUT/GET SHA-256 probe passed and object was deleted; source-documents API and generic attachment GET read-back have regression tests; legacy archive remains unsynced |
+| P2 | Private object storage upload | Private Development bucket, PUT/HEAD/GET read-back SHA-256, then register VERIFIED | **PARTIAL** — Development synthetic presigned PUT/GET SHA-256 probe passed; private Production bucket `appmi-source-documents` has been created, but Production PUT/GET read-back UAT is still open; legacy archive remains unsynced |
 | P2 | Private preview/download | Authenticated review preview, signed short-lived URL, access audit before redirect | **IMPLEMENTED, RUNTIME UAT OPEN** — API path and audit gates are covered by tests; authenticated Vercel Preview API cannot be exercised through current protected session |
 | P2 | Manual document review without OCR | Document approve/reject/needs-confirmation with audit; no OCR or canonical mutation required | **PASS IN DB/API/UI TESTS** — review without OCR is supported; canonical promotion remains human-gated; browser UAT remains open |
 | P2 | OCR review | Confidence, human review, canonical conflict safety | **PASS FOR APPLICATION WORKFLOW; ARCHIVE OCR NON-BLOCKING** — manual review works without OCR; mass OCR and legacy archive reconciliation remain separate non-blocking work per owner decision |
@@ -29,11 +31,11 @@
 | P4 | Navigation | Route round-trip, malformed URI safety, menu registry | **PASS IN AUTOMATED TESTS** |
 | P4 | Full UI acceptance | All pages/forms/dialogs, offline/online, accessibility and role flows | **PARTIAL** — automated UI coverage includes new-member multi-scan and manual review; authenticated browser UAT across roles and offline/online transitions remains open |
 | P5 | Authentication | Revocable server sessions, persistent rate limiting, cookie/CORS controls | **PASS IN AUTOMATED TESTS; LIVE UAT OPEN** |
-| P5 | Dependency security | No high/critical npm audit findings; low/moderate triage | **PARTIAL** — 4 moderate, 0 low/high/critical. Automated fix downgrades vite-plugin-pwa to 1.1.0, incompatible with Vite 8; no safe compatible upstream patch identified |
-| P5 | Privacy | No new raw personal fixtures; hashed IP in auth metadata; private object bucket | **PARTIAL** — synthetic private-storage probe passed and was removed; app upload/preview audit trail still needs authenticated runtime UAT |
-| P6 | Full regression | TypeScript/build, ESLint, dependency gate, workbook manifest, Vitest on same SHA | **PASS ON CURRENT IMPLEMENTATION** — CI run 45091865215 on `c6aaba544424c9eaa47e96f2f44a093a70582b95`; build, ESLint, dependency gate, 17-sheet smoke/manifest, full-volume export and **42 files / 248 tests passed** |
+| P5 | Dependency security | npm audit and policy gate on same commit | **PASS** — `glob` 14.0.2 and `minimatch` 11.0.9 overrides; npm audit 0 moderate, 0 high, 0 critical; CI now blocks moderate/high/critical findings |
+| P5 | Privacy | No public data API access; private object storage; authenticated preview audit | **PASS FOR DB ACCESS CONTROL; RUNTIME UAT OPEN** — public Data API disabled and public roles revoked; Production bucket private; upload/preview runtime still needs authenticated UAT |
+| P6 | Full regression | TypeScript/build, ESLint, dependency gate, workbook manifest, Vitest on same SHA | **PASS** — CI run [45110280670](https://github.com/saintmi/APPMI/actions/runs/45110280670) on `a314b9e2806617e8dc7a9c68b0f077655a19e9a8`; npm audit 0 moderate/high/critical, build, lint, 17-sheet smoke/manifest, and **43 files / 254 tests passed** |
 | P6 | Full E2E | Browser workflows across auth, data entry, document review, export and recovery | **OPEN** — component/API regression passes, but authenticated browser E2E against the protected Development Preview has not been performed |
-| P6 | Final sign-off | Independent audit, operational UAT and go/no-go | **BLOCKED BY EXTERNAL ACCEPTANCE** — provider-level PITR, authenticated browser UAT, Excel desktop review and moderate dependency risk decision remain |
+| P6 | Final sign-off | Independent audit, operational UAT and go/no-go | **BLOCKED BY EXTERNAL ACCEPTANCE** — provider-level PITR, authenticated browser UAT, Excel desktop review, and Production private-storage runtime verification remain |
 
 ## Closure rule
 
@@ -41,10 +43,10 @@ A priority closes only when every required evidence item is satisfied. “Implem
 
 ### Remaining external acceptance blockers
 
-1. **P0 PITR:** Neon does not permit manual snapshot creation on the non-root Development branch. The logical restore rehearsal passed, but provider-level PITR for the latest Development state still needs a Neon-supported recovery path. Do not use Production for experiments.
+1. **P0 PITR:** Neon snapshot quota currently prevents a new provider snapshot. Production pre-cutover clone is retained and logical restore rehearsal passed, but this is not provider-level PITR. Re-test when Neon snapshot quota allows.
 2. **P4/P6 authenticated UAT:** Vercel Preview API endpoints are protected by deployment authentication. The available integration does not expose the session secret; no public share/bypass link was created because the app contains personal data. Login, role, multi-tab, offline/online and end-to-end petugas flows remain to be verified in an authenticated browser.
 3. **P3 Excel desktop:** full Development-scale export passes CI and LibreOffice structural checks; Microsoft Excel desktop visual/pagination acceptance remains outstanding.
-4. **P5 dependency risk:** 4 moderate build-chain advisories remain. The automated downgrade proposal is incompatible with Vite 8; resolve through an upstream compatible patch or an explicit risk decision.
+4. **P2 Production storage runtime:** private bucket exists, but actual Production PUT/HEAD/GET read-back has not been executed from an authenticated app runtime. Do not mark uploaded objects VERIFIED until checksum and size match.
 
 Legacy KUB archive object transfer and mass OCR remain non-blocking follow-up work per owner decision. The 784-source artifact is packaged; the old archive has not been bulk-synced to object storage. One historical provenance mismatch remains quarantined for manual review.
 
@@ -188,3 +190,14 @@ PITR provider-level tetap OPEN: clone backup branch adalah salinan point-in-time
 - Data Production kini setara jumlah dan konten dengan Development untuk canonical Umat/KK/Peristiwa serta dokumen/OCR/match/proposal; 334 dokumen sumber dan seluruh child evidence yang hilang berhasil ditambahkan. Pipeline metadata diselaraskan, notes Production dipertahankan.
 - Final integrity: 0 duplicate IDs, 0 orphan relationships, 0 invalid constraints/indexes; row counts sama dengan Development.
 - Backup clone branch `br-red-sea-a1p4l5cf` dipertahankan. PITR provider-level, browser UAT, Excel desktop, dan 4 moderate dependency findings tetap gate terbuka. Tidak ada deployment aplikasi Production atau merge ke main.
+
+
+### Bukti security hardening dan dependency closure — 23 November 2026
+
+- Migration `0024_restrict_public_data_api_roles` applied to Development and Production. Ledger both branches 24/24, exact checksum match.
+- Neon Data API disabled on Development and Production; also disabled on active rehearsal/recovery/legacy branches that previously had an endpoint. Neon Auth sign-up disabled and localhost disallowed on branches where Neon Auth existed.
+- Revoked `PUBLIC`, `anonymous`, and `authenticated` access to public schema/tables/sequences/functions, including default privileges for future objects. Verified current and default grants = 0; owner access still reads canonical data. Neon Auth users on Development and Production = 0.
+- `api/_lib/db.js` schema readiness now fails closed if public Data API role grants/default ACL are reintroduced. Added regression test.
+- Dependency overrides resolve `glob@14.0.2` and `minimatch@11.0.9`. CI audit summary: 0 info, 0 low, 0 moderate, 0 high, 0 critical. The CI policy now blocks moderate/high/critical vulnerabilities.
+- Latest exact implementation CI: run `45110280670`, 43 test files / 254 tests passed; TypeScript/build, ESLint, workbook smoke/manifest, and dependency gate all SUCCESS.
+- Neon private object storage bucket `appmi-source-documents` created on Production. Production runtime upload/read-back test remains OPEN because authenticated Vercel runtime access has not been exercised.
