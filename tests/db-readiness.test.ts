@@ -12,19 +12,39 @@ vi.mock('@neondatabase/serverless', () => ({ neon: () => db.sql }));
 import { assertSchemaReady } from '../api/_lib/db.js';
 
 describe('database schema readiness gate', () => {
-  beforeEach(() => db.sql.mockReset());
+  beforeEach(() => {
+    db.sql.mockReset();
+    delete process.env.EXPECTED_NEON_BRANCH_ID;
+    delete process.env.VERCEL;
+  });
 
   it('uses catalog reads only and accepts a complete schema', async () => {
-    db.sql.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ unsafe: false }]);
+    db.sql.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ unsafe: false }]).mockResolvedValueOnce([{ branch_id: 'br-billowing-cherry-a11u5dsk', database_name: 'neondb' }]);
     await expect(assertSchemaReady()).resolves.toBe(true);
-    expect(db.sql).toHaveBeenCalledTimes(4);
+    expect(db.sql).toHaveBeenCalledTimes(5);
     for (const call of db.sql.mock.calls) {
       const query = call[0].join('');
       expect(query).not.toMatch(/\b(?:CREATE|ALTER|DROP|TRUNCATE|INSERT|UPDATE|DELETE)\b/i);
-      expect(query).toMatch(/information_schema|to_regclass|to_regprocedure|has_schema_privilege|pg_default_acl/i);
+      expect(query).toMatch(/information_schema|to_regclass|to_regprocedure|has_schema_privilege|pg_default_acl|current_setting/i);
     }
   });
 
+
+  it('fails closed when the connected Neon branch differs from the expected branch', async () => {
+    process.env.EXPECTED_NEON_BRANCH_ID = 'br-quiet-tooth-a1qh85gb';
+    db.sql.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ unsafe: false }])
+      .mockResolvedValueOnce([{ branch_id: 'br-billowing-cherry-a11u5dsk', database_name: 'neondb' }]);
+    await expect(assertSchemaReady()).rejects.toThrow(/neon_branch_identity_mismatch/);
+  });
+
+  it('fails closed on Vercel when the expected Neon branch is not configured', async () => {
+    process.env.VERCEL = '1';
+    db.sql.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ unsafe: false }])
+      .mockResolvedValueOnce([{ branch_id: 'br-quiet-tooth-a1qh85gb', database_name: 'neondb' }]);
+    await expect(assertSchemaReady()).rejects.toThrow(/expected_neon_branch_id_missing/);
+  });
 
   it('fails closed when Neon Data API roles retain public schema access', async () => {
     db.sql.mockResolvedValueOnce([]).mockResolvedValueOnce([])
