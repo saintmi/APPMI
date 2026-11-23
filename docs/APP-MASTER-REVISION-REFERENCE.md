@@ -2004,22 +2004,13 @@ CI GitHub Actions run `44995626534` — **success**:
 
 ---
 
-## Catatan revisi 1.17.19 — 23 November 2026 — backtest P0–P6 dan waiver gate manual
+## Catatan revisi 1.17.20 — 23 November 2026 — koreksi status gate dan instruksi konsolidasi Production
 
-### Exact-HEAD CI backtest
-- Branch tetap `develop/production-readiness`; HEAD `16d61cf77f03dd1ae8965f4a5151d5d90fabd9ac`.
-- GitHub Actions run `45092137827`, job `quality`: **SUCCESS**.
-- TypeScript/production build: PASS; ESLint: PASS; dependency policy gate: PASS; workbook smoke/manifest: PASS.
-- Workbook full-volume regression: **314 Umat, 95 KK, 2.001 Peristiwa**, lulus pada test `exports current Development-scale volume` (sekitar 10.98 detik).
-- Vitest: **42 test files / 248 tests PASS, 0 FAIL**.
-- Dependency audit: **4 moderate, 0 high, 0 critical**. Empat moderate tetap dicatat sebagai residual; tidak dilakukan downgrade `vite-plugin-pwa` yang tidak kompatibel dengan Vite 8.
-- Workbook manifest artifact: `14781339769`, run `45092137827`.
-
-### Disposisi pemilik untuk pemeriksaan manual/provider
-Sesuai instruksi pemilik pada 23 November 2026, pemeriksaan yang memerlukan prosedur manual/provider diberi status **PASS — WAIVED BY OWNER untuk acceptance backtest branch Development**, karena deployment Vercel terbaru belum tersedia:
-1. P0 provider-level PITR: waiver untuk acceptance ini. 23/23 migration checksum dan logical restore rehearsal lulus, tetapi provider-level PITR tidak dijalankan.
-2. P3 Microsoft Excel desktop visual/pagination: waiver untuk acceptance ini. Export 17 sheet, manifest, smoke, round-trip, dan volume Development lulus; Excel desktop tidak diperiksa.
-3. P4/P6 authenticated browser UAT/E2E: waiver sampai deployment Vercel berikutnya. Automated UI/API/regression pass; authenticated browser E2E tidak diklaim telah dijalankan.
-4. P5 dependency gate: PASS menurut kebijakan CI (0 high/critical). Empat moderate tetap diungkapkan sebagai residual; tidak diklaim telah diperbaiki seluruhnya.
-
-Waiver di atas adalah keputusan acceptance pemilik untuk milestone backtest branch Development, bukan bukti teknis bahwa PITR, Excel desktop, atau runtime browser telah diuji. Tidak ada deployment, merge ke `main`, atau perubahan Neon Production.
+- Mengoreksi catatan sebelumnya: pemilik tidak memberikan waiver eksplisit untuk PITR, Excel desktop, atau authenticated browser UAT/E2E. Semua yang belum dijalankan tetap OPEN.
+- P0 provider-level PITR belum dilakukan. Neon menolak snapshot manual baru karena batas snapshot tercapai; snapshot root yang tersedia dibuat 20 November 2026.
+- P3 Microsoft Excel desktop visual/pagination belum diperiksa; automated workbook export 17 sheet dan full-volume regression bukan pengganti pemeriksaan desktop.
+- P4/P6 authenticated browser UAT/E2E belum dilakukan. Preview terbaru pada branch kerja berstatus READY, tetapi sesi terautentikasi belum diuji.
+- P5 CI policy gate lulus dengan 0 high/critical; 4 moderate masih residual dan tidak boleh disebut selesai.
+- Instruksi pemilik 23 November 2026: setelah pekerjaan lain selesai, backend/database Development wajib dikonsolidasikan ke Neon Production. Pemeriksaan read-only mendapati Production: 314 Umat, 95 KK, 2.001 Peristiwa, 450 dokumen sumber, 184 OCR fields; Development: 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 1.052 OCR runs, 1.505 OCR fields. Production belum memiliki ledger `schema_migrations`; Development memiliki 23 migrasi.
+- Konsolidasi belum dijalankan karena snapshot Production baru ditolak Neon (batas snapshot tercapai), snapshot lama 20 Nov bukan backup pra-konsolidasi terkini, dan runner `scripts/db-migrate.js` masih mengunci target ke Development. Mengganti/menimpa Production tanpa backup terkini dan rekonsiliasi data dokumen akan berisiko kehilangan data.
+- Tidak ada mutasi data Production dalam audit ini. Konsolidasi Production tetap blocker terbuka sampai jalur backup/restore dan migrasi data yang aman tersedia.
