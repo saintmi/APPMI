@@ -15,6 +15,7 @@ export async function uploadSourceDocumentForUmat(
   umatId: string,
   attachment: Lampiran,
   category: string = attachment.kategoriDokumen ?? 'LAINNYA',
+  ocr: { rawText?: string; confidence?: number; failed?: boolean } | null = null,
 ): Promise<IntakeResult> {
   if (!umatId.trim()) throw new Error('ID Umat wajib tersedia sebelum scan diunggah.');
   if (!attachment.data || !attachment.sha256) throw new Error('Binary atau SHA-256 scan tidak tersedia.');
@@ -59,7 +60,7 @@ export async function uploadSourceDocumentForUmat(
       action: 'complete',
       ...metadata,
       docId: preparation.docId,
-      ocr: null,
+      ocr,
     }),
   });
   const completed = await responseJson(completeResponse);
