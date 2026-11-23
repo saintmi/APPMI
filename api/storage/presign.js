@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { verifyToken, getBearerToken } from '../_lib/auth.js';
@@ -85,9 +86,22 @@ export default async function handler(req, res) {
     }
     if (action === 'verify') {
       const head = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
-      const verified = Number(head.ContentLength) === expectedSize && head.ContentType === contentType && String(head.Metadata?.sha256 || '').toLowerCase() === sha256.toLowerCase();
-      if (!verified) { res.status(409).json({ error: 'Verifikasi ukuran, MIME, atau SHA-256 object storage tidak cocok.' }); return; }
-      res.status(200).json({ verified: true, key, size: head.ContentLength, contentType: head.ContentType, sha256: head.Metadata.sha256 });
+      const headVerified = Number(head.ContentLength) === expectedSize &&
+        head.ContentType === contentType &&
+        String(head.Metadata?.sha256 || '').toLowerCase() === sha256.toLowerCase();
+      if (!headVerified) { res.status(409).json({ error: 'Verifikasi ukuran, MIME, atau metadata SHA-256 object storage tidak cocok.' }); return; }
+      const object = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+      if (!object.Body?.transformToByteArray) {
+        res.status(502).json({ error: 'Object storage tidak dapat dibaca ulang untuk verifikasi checksum.' });
+        return;
+      }
+      const bytes = Buffer.from(await object.Body.transformToByteArray());
+      const actualSha256 = createHash('sha256').update(bytes).digest('hex');
+      if (bytes.length !== expectedSize || actualSha256 !== sha256.toLowerCase()) {
+        res.status(409).json({ error: 'Checksum SHA-256 atau ukuran read-back object storage tidak cocok.' });
+        return;
+      }
+      res.status(200).json({ verified: true, key, size: bytes.length, contentType: head.ContentType, sha256: actualSha256 });
       return;
     }
     if (action === 'delete') {
