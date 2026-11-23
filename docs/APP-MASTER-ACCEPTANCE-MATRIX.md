@@ -1,51 +1,52 @@
 # APPMI — P0–P6 Acceptance Matrix
 
 **Branch:** `develop/production-readiness`  
-**Latest source HEAD (audit 23 Nov 2026):** `f7ad57d540a9ace48df649241a3ae848acb87c7d`; latest full CI evidence: `45088038578` on this exact SHA  
-**Deployment:** explicitly excluded; Vercel deployment quota remains protected.  
+**Latest implementation HEAD (audit 23 Nov 2026):** `c6aaba544424c9eaa47e96f2f44a093a70582b95`; latest full CI evidence: `45091865215` on this exact SHA  
+**Deployment:** Production deployment explicitly excluded; branch CI/Preview only. No Production promotion.  
 **Protected scope:** do not merge to `main`; do not mutate Neon Production.
 
 | Priority | Acceptance gate | Evidence required | Current status |
 |---|---|---|---|
 | P0 | No request-time DDL; read-only schema gate | Audit all 15 API JS files + runtime schema readiness | **PASS** — no request-time CREATE/ALTER/DROP found |
-| P0 | Ordered, checksum-verified migrations | Development migration ledger and checksum equality | **PARTIAL** — Development ledger now contains 0001–0023; full checksum parity across all 23 files must be rechecked against current branch |
+| P0 | Ordered, checksum-verified migrations | Development migration ledger and checksum equality | **PASS** — 23/23 migration files SHA-256 match the Development ledger; latest migration 0023 |
 | P0 | Data integrity | Canonical row counts, duplicate IDs, orphan FK checks | **PASS** — 314 Umat, 95 KK, 2,001 Peristiwa; 0 duplicate IDs and 0 orphan FKs |
-| P0 | Recovery rehearsal | Clone row counts and ordered row digests match Development | **PASS** — 9 tables match exactly on isolated recovery clone |
+| P0 | Recovery rehearsal | Clone schema, constraints, routines, sequences, row counts and digests match Development | **PASS — logical restore rehearsal** — isolated recovery schema has 29 tables, 8 routines, 5 sequences, 59 indexes, 275 constraints and 11 triggers; all row counts/digests match |
 | P0 | Full point-in-time restore from latest Development state | Restored latest snapshot includes core + OCR schema and matching row digests | **OPEN** — Neon refuses manual snapshot creation on this non-root branch; existing root snapshot predates OCR schema |
-| P1 | Atomic local persistence | Dexie transaction tests and rollback under browser runtime | **PARTIAL** — automated transaction rollback tests pass; real browser/multi-tab UAT open |
-| P1 | Conflict-safe remote persistence | CAS success/stale writer and no overwrite of later local edits | **PARTIAL** — PostgreSQL clone CAS evidence exists; browser multi-tab UAT open |
-| P1 | Restore validation | JSON/Git snapshot rejects malformed/partial/duplicate/orphan data | **IMPLEMENTED** — retain final CI and browser restore evidence |
-| P1 | New-member registration with scan | Petugas dapat membuat umat baru, memindai/mengunggah beberapa dokumen, pratinjau, OCR optional/manual correction, persistensi atomic/retry, duplicate-safe | **PARTIAL** — form Umat baru sudah menerima satu scan opsional, mengompres gambar (maks. 100 MB sumber → 2 MB turunan), menyimpan metadata hash asli/turunan dan status MENUNGGU ke snapshot; unggahan multi-dokumen ke object storage dan retry/idempotensi intake belum teruji end-to-end |
+| P1 | Atomic local persistence | Dexie transaction tests and rollback under browser runtime | **PASS IN AUTOMATED TESTS** — transaction rollback and failed-write recovery pass; real browser/multi-tab UAT remains open |
+| P1 | Conflict-safe remote persistence | CAS success/stale writer and no overwrite of later local edits | **PASS IN AUTOMATED TESTS** — CAS rejects stale writers; browser multi-tab UAT remains open |
+| P1 | Restore validation | JSON/Git snapshot rejects malformed/partial/duplicate/orphan data | **PASS IN AUTOMATED TESTS** — malformed, partial, duplicate and orphan snapshots rejected |
+| P1 | New-member registration with scan | Petugas dapat membuat umat baru, memindai/mengunggah beberapa dokumen, pratinjau, OCR optional/manual correction, retry dan duplicate-safe | **IMPLEMENTED + AUTOMATED TESTED; UAT OPEN** — multi-scan (maks. 20 file/40 MB turunan per batch), kompresi gambar, PDF preserve, private source registry, deterministic per-document idempotency, partial-failure local retention dan retry; identitas Umat disimpan lebih dahulu, sehingga transaksi lintas seluruh Umat+scan masih staged, bukan satu commit atomik |
 | P2 | Document registry/provenance | Category, source SHA, size, OCR confidence, review state round-trip | **PARTIAL** — 784 source registry rows; one historical SHA/size mismatch remains quarantined for manual provenance review; latest Development snapshot has 1,052 OCR runs, 1,505 OCR fields, 85 identity matches and 46 event proposals |
-| P2 | Private object storage upload | Upload source bytes to private Development bucket, HEAD size + SHA-256 verification, then register VERIFIED | **BLOCKED** — workflow added; GitHub Actions DB/S3 secrets are absent, so upload step was not run |
-| P2 | Private preview/download | Authenticated review preview, signed short-lived URL, access audit before redirect | **IMPLEMENTED, RUNTIME UNVERIFIED** — API path and audit gates exist; no VERIFIED objects to exercise |
-| P2 | Manual document review without OCR | Document approve/reject/needs-confirmation with audit; no OCR or canonical mutation required | **PASS AT DB/API LEVEL** — rollback-only Neon function probe passed; API test passed; UI controls added |
-| P2 | OCR review | Confidence, human review, canonical conflict safety | **PARTIAL** — API and review flow tests pass; OCR extraction and manual review of all source files remain separate work |
+| P2 | Private object storage upload | Private Development bucket, PUT/HEAD/GET read-back SHA-256, then register VERIFIED | **PASS AT STORAGE/TEST LEVEL; APP RUNTIME UAT OPEN** — synthetic presigned PUT/GET SHA-256 probe passed and object was deleted; source-documents API and generic attachment GET read-back have regression tests; legacy archive remains unsynced |
+| P2 | Private preview/download | Authenticated review preview, signed short-lived URL, access audit before redirect | **IMPLEMENTED, RUNTIME UAT OPEN** — API path and audit gates are covered by tests; authenticated Vercel Preview API cannot be exercised through current protected session |
+| P2 | Manual document review without OCR | Document approve/reject/needs-confirmation with audit; no OCR or canonical mutation required | **PASS IN DB/API/UI TESTS** — review without OCR is supported; canonical promotion remains human-gated; browser UAT remains open |
+| P2 | OCR review | Confidence, human review, canonical conflict safety | **PASS FOR APPLICATION WORKFLOW; ARCHIVE OCR NON-BLOCKING** — manual review works without OCR; mass OCR and legacy archive reconciliation remain separate non-blocking work per owner decision |
 | P3 | Workbook structural manifest | 17-sheet manifest, formulas, validations, names, tables, drawings | **PASS IN CI** — artifact generated and uploaded |
 | P3 | Workbook business mapping | All supported fields/events mapped; unmapped fields explicitly warned | **PASS IN CODE/CI** — 17-sheet mapping and fail-closed regression pass |
 | P3 | Round-trip compatibility | 17-sheet XML round-trip and regression | **PASS IN CI** — structural round-trip test passes |
-| P3 | Visual workbook acceptance | Open generated export in LibreOffice; inspect sheet/table/formula round-trip and compare print pagination with source template | **PASS — basic smoke** — generated synthetic XLSX opens and round-trips in LibreOffice; 17 sheets, 13 tables, formulas preserved. 81-page print behavior matches original template, including inherited blank/overlap pages. Excel desktop and full production-volume data remain follow-up checks |
+| P3 | Visual workbook acceptance | 17-sheet structure, production-volume data, formulas/tables and desktop Excel inspection | **PASS IN CI FOR FULL DEVELOPMENT VOLUME** — synthetic 314 Umat, 95 KK, 2,001 Peristiwa exports to 17 sheets; LibreOffice structural smoke passes. Excel desktop visual acceptance remains open |
 | P4 | Import semantics | Add/enrich/skip, ID remapping, duplicate and unknown-sheet handling | **PASS IN AUTOMATED TESTS** |
 | P4 | Navigation | Route round-trip, malformed URI safety, menu registry | **PASS IN AUTOMATED TESTS** |
-| P4 | Full UI acceptance | All pages/forms/dialogs, offline/online, accessibility and role flows | **OPEN** — browser UAT not performed; current app authorization model remains admin-focused |
+| P4 | Full UI acceptance | All pages/forms/dialogs, offline/online, accessibility and role flows | **PARTIAL** — automated UI coverage includes new-member multi-scan and manual review; authenticated browser UAT across roles and offline/online transitions remains open |
 | P5 | Authentication | Revocable server sessions, persistent rate limiting, cookie/CORS controls | **PASS IN AUTOMATED TESTS; LIVE UAT OPEN** |
-| P5 | Dependency security | No high/critical npm audit findings; low/moderate triage | **PARTIAL** — remediation reduced 14 advisories (1 low, 13 moderate) to 4 moderate, 0 low/high/critical; remaining 4 moderate require planned major upgrade or accepted risk review |
-| P5 | Privacy | No new raw personal fixtures; hashed IP in auth metadata; private object bucket | **PARTIAL** — private bucket verified; upload/preview access logs not yet exercised |
-| P6 | Full regression | TypeScript/build, ESLint, dependency gate, workbook manifest, Vitest on same SHA | **PASS ON CURRENT HEAD** — CI run 45054845106 on `3342caa03105ccbe05069bc94a04080b11351ac6`; build, ESLint, high/critical dependency gate, 17-sheet workbook smoke/manifest and Vitest all pass; 38 files, 231/231 tests |
-| P6 | Full E2E | Browser workflows across auth, data entry, document review, export and recovery | **OPEN** — no browser E2E against an executable Development runtime |
-| P6 | Final sign-off | Independent audit, operational UAT and go/no-go | **BLOCKED** — P0 PITR, P2 storage/preview, P3 visual check, P4 UAT and P5 live security evidence remain open |
+| P5 | Dependency security | No high/critical npm audit findings; low/moderate triage | **PARTIAL** — 4 moderate, 0 low/high/critical. Automated fix downgrades vite-plugin-pwa to 1.1.0, incompatible with Vite 8; no safe compatible upstream patch identified |
+| P5 | Privacy | No new raw personal fixtures; hashed IP in auth metadata; private object bucket | **PARTIAL** — synthetic private-storage probe passed and was removed; app upload/preview audit trail still needs authenticated runtime UAT |
+| P6 | Full regression | TypeScript/build, ESLint, dependency gate, workbook manifest, Vitest on same SHA | **PASS ON CURRENT IMPLEMENTATION** — CI run 45091865215 on `c6aaba544424c9eaa47e96f2f44a093a70582b95`; build, ESLint, dependency gate, 17-sheet smoke/manifest, full-volume export and **42 files / 248 tests passed** |
+| P6 | Full E2E | Browser workflows across auth, data entry, document review, export and recovery | **OPEN** — component/API regression passes, but authenticated browser E2E against the protected Development Preview has not been performed |
+| P6 | Final sign-off | Independent audit, operational UAT and go/no-go | **BLOCKED BY EXTERNAL ACCEPTANCE** — provider-level PITR, authenticated browser UAT, Excel desktop review and moderate dependency risk decision remain |
 
 ## Closure rule
 
 A priority closes only when every required evidence item is satisfied. “Implemented” is not equivalent to “verified.” A green CI run does not replace real file transfer, authenticated preview, browser UAT, restore validation, or workbook visual inspection.
 
-### Immediate blockers to close
+### Remaining external acceptance blockers
 
-1. Add GitHub Actions secrets `APPMI_DEV_DATABASE_URL`, `NEON_STORAGE_ACCESS_KEY_ID`, and `NEON_STORAGE_SECRET_ACCESS_KEY` (or the workflow's documented fallback names). The DB URL must resolve to the pinned Development branch; the script rejects any other branch.
-2. Reconcile the single source file whose Git blob SHA and registered size differ. Do not overwrite the registry hash or upload it as VERIFIED until the source has been checked.
-3. Run `Sync APPMI source documents to private Neon storage`; require all matching files to pass PUT → HEAD Content-Length/SHA-256 → VERIFIED registration.
-4. Verify preview/download and audit trail using a real VERIFIED Development object; then run manual document review without OCR in the browser.
-5. Complete latest-Development PITR, Excel/LibreOffice visual smoke test, browser UAT, E2E and low/moderate dependency triage.
+1. **P0 PITR:** Neon does not permit manual snapshot creation on the non-root Development branch. The logical restore rehearsal passed, but provider-level PITR for the latest Development state still needs a Neon-supported recovery path. Do not use Production for experiments.
+2. **P4/P6 authenticated UAT:** Vercel Preview API endpoints are protected by deployment authentication. The available integration does not expose the session secret; no public share/bypass link was created because the app contains personal data. Login, role, multi-tab, offline/online and end-to-end petugas flows remain to be verified in an authenticated browser.
+3. **P3 Excel desktop:** full Development-scale export passes CI and LibreOffice structural checks; Microsoft Excel desktop visual/pagination acceptance remains outstanding.
+4. **P5 dependency risk:** 4 moderate build-chain advisories remain. The automated downgrade proposal is incompatible with Vite 8; resolve through an upstream compatible patch or an explicit risk decision.
+
+Legacy KUB archive object transfer and mass OCR remain non-blocking follow-up work per owner decision. The 784-source artifact is packaged; the old archive has not been bulk-synced to object storage. One historical provenance mismatch remains quarantined for manual review.
 
 No deployment or merge to `main` is part of this acceptance phase. Neon Production remains untouched.
 
@@ -58,7 +59,7 @@ No deployment or merge to `main` is part of this acceptance phase. Neon Producti
 - **Compression:** image scans are compressed before local/remote persistence, while source and derivative size/hash/MIME/profile are recorded separately. PDF is preserved unless a tested PDF optimization pipeline is introduced. A derivative is accepted only after it can be previewed and all identifying text, photos, signatures, stamps and document numbers remain legible.
 - **Review:** new scans default to MENUNGGU; staff must be able to verify/reject/request revision. OCR confidence is informational and never auto-approves a document.
 - **Regression:** test camera/file picker, oversized source image, PNG/JPEG/WebP, PDF preservation, compression fallback/failure, corrupted input, OCR unavailable, manual entry, multiple attachments, network/persistence retry, duplicate submission, existing member upload, and no partial/duplicate member records.
-- **Current state at 22 Nov source HEAD:** Umat form now has one optional scan field and uses `buatLampiranDariFile`; image derivatives are compressed to <=2 MiB with original/derivative SHA-256, size, MIME and profile metadata, while PDF is preserved and rejected above 2 MiB. The existing Umat profile also exposes `SourceDocumentUpload` for sequential private-storage uploads. The new-member form still lacks multi-file upload directly in the intake transaction and server-side object-storage upload/retry is not yet proven. Latest Development registry is 784 documents, while `storage_objects=0`; private bucket exists but bulk source sync remains blocked. Compression audit previously failed on one extremely high-pixel JPEG; no universal profile is accepted until legibility review is complete.
+- **Current state at 23 Nov implementation HEAD:** New Umat intake supports up to 20 scans/40 MiB compressed per batch, compresses image sources to <=2 MiB derivatives, preserves PDF <=2 MiB, and routes each document through the private source registry with SHA-256 verification, pending review, idempotent retry and partial-failure retention. Existing Umat scan retry also routes through the same registry. The entire Umat+all-scans operation is staged (Umat first, then per-document transactions), not one cross-object atomic transaction. Legacy archive bulk transfer remains non-blocking; storage_objects=0 for that archive.
 
 
 ## Verification addendum — 23 November 2026 (current branch and Development snapshot)
@@ -101,3 +102,34 @@ No deployment, merge to `main`, or mutation of Neon Production is authorized or 
 - Commit `f7ad57d540a9ace48df649241a3ae848acb87c7d` applies effective administrative status to dashboard and Rekap totals and KUB summaries, and adds a regression asserting administratively Nonaktif Umat are excluded from active totals.
 - Full CI run `45088038578` on `f7ad57d540a9ace48df649241a3ae848acb87c7d`: success; build, lint, dependency gate, workbook smoke/manifest and **38 files / 231 tests passed**.
 - This closes the source/test portion of administrative status propagation; live role/UAT and Development API runtime verification remain open.
+
+
+## Verification addendum — 23 November 2026, superseding previous state
+
+### Source and CI
+- Implementation HEAD: c6aaba544424c9eaa47e96f2f44a093a70582b95.
+- GitHub Actions run 45091865215: **success**. TypeScript/build, ESLint, high/critical dependency gate, workbook smoke/manifest, and Vitest all passed.
+- Vitest: **42 test files, 248 tests, 0 failures**.
+- Full-volume export regression: 314 Umat, 95 KK, 2,001 Peristiwa; all 17 workbook sheets generated and validated.
+- Latest dependency gate: 4 moderate, 0 low/high/critical. vite-plugin-pwa 1.1.0 is not compatible with the project's Vite 8 peer requirement; no unsafe downgrade was applied.
+
+### Neon Development
+- Canonical data remains 314 Umat, 95 KK, 2,001 Peristiwa; duplicate IDs and orphan relationships = 0.
+- Migration ledger has 23 entries through 0023_attachment_compression_provenance. SHA-256 parity is **23/23**.
+- Logical restore rehearsal on existing recovery branch br-broad-union-a1y2u6tt, schema appmi_restore_poc_20261123: 29 tables, 8 routines, 5 sequences, 59 indexes, 275 constraints, 11 triggers; all row counts and table digests match Development. This is not provider-level PITR.
+- Private bucket appmi-source-documents passed a synthetic 44-byte presigned PUT → HEAD → GET SHA-256 probe; the probe object was deleted immediately. storage_objects remains 0 for the legacy source archive.
+
+### Application changes and tests
+- New Umat multi-scan intake, per-document deterministic idempotency, partial-failure retention/retry, visible post-submit result, and OCR-optional manual review are implemented and covered by UI/API tests.
+- Generic private attachment verification now performs GET read-back SHA-256 after HEAD metadata checks.
+- Snapshot validation preserves private-storage provenance and permits multi-file local batches under the 225 MiB snapshot binary budget.
+- Operator and recovery runbook: docs/APP-MASTER-OPERATIONS-RUNBOOK.md.
+
+### Remaining gates
+- Provider-level PITR for latest Development state.
+- Authenticated browser UAT and full E2E (Vercel Preview API is protected; no public bypass link was created).
+- Microsoft Excel desktop visual acceptance.
+- Resolution or explicit acceptance of the four moderate build-chain advisories.
+- Legacy archive object transfer and mass OCR are non-blocking follow-up work and do not gate the new-member intake/manual-review application workflow.
+
+No Production data was modified; no merge to main or Production deployment was performed.
