@@ -21,7 +21,7 @@ export interface Lampiran {
   nama: string;           // nama file asli
   tipe: string;           // MIME type (mis. application/pdf, image/png)
   ukuran: number;         // ukuran dalam byte
-  sumber: 'lokal' | 'metadata-only'; // binary lokal atau metadata remote tanpa payload
+  sumber: 'lokal' | 'metadata-only' | 'private-storage'; // binary lokal, metadata remote, atau object storage terverifikasi
   idDrive?: string;       // diisi saat integrasi Google Drive versi depan
   diunggahPada: string;   // ISO timestamp
   data?: ArrayBuffer;     // binary lokal di IndexedDB; tidak dikirim ke Neon

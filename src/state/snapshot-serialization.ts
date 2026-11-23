@@ -50,10 +50,10 @@ export function deserializeSnapshot(serialized: string): Snapshot {
 }
 
 
-function metadataOnlyAttachment<T extends { data?: unknown }>(attachment: T) {
+function metadataOnlyAttachment<T extends { data?: unknown; storageStatus?: 'PENDING' | 'VERIFIED' | 'FAILED' }>(attachment: T) {
   const metadata = { ...attachment };
   delete metadata.data;
-  return { ...metadata, sumber: 'metadata-only' as const };
+  return { ...metadata, sumber: attachment.storageStatus === 'VERIFIED' ? 'private-storage' as const : 'metadata-only' as const };
 }
 
 /**

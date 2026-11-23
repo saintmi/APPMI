@@ -136,6 +136,7 @@ export function rowToLampiran(r) {
     tipe: r.tipe,
     ukuran: Number(r.ukuran),
     sumber: r.sumber,
+    storageStatus: r.sumber === 'private-storage' ? 'VERIFIED' : undefined,
     idDrive: r.id_drive ?? undefined,
     diunggahPada: r.diunggah_pada,
     data: r.data_base64 ? { __type: 'ArrayBuffer', data: r.data_base64 } : undefined,
