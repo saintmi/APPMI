@@ -1,6 +1,6 @@
 import type { Umat, Peristiwa, RekapAngka, Settings } from './types.ts';
 import { isStatusAktif } from './types.ts';
-import { hitungStatusSemua } from './status.ts';
+import { hitungStatusSemua, statusEfektifUmat } from './status.ts';
 
 export const TANGGAL_ACUAN_DEFAULT = '31/12/2026';
 
@@ -22,7 +22,7 @@ export function computeRekap(
   const hasil: RekapAngka[] = [];
 
   const statusMap = hitungStatusSemua(umat, peristiwa, acuanDari(settings));
-  const umatAktif = umat.filter((u) => isStatusAktif(statusMap.get(u.id)?.status ?? ''));
+  const umatAktif = umat.filter((u) => isStatusAktif(statusEfektifUmat({ ...u, status: statusMap.get(u.id)?.status ?? u.status })));
 
   hasil.push({
     label: 'Total Jiwa Aktif',
@@ -67,7 +67,7 @@ export function computeRekapByKUB(
 
   const kubMap = new Map<string, { ids: string[]; kk: Set<string> }>();
   for (const u of umat) {
-    if (!isStatusAktif(statusMap.get(u.id)?.status ?? '')) continue;
+    if (!isStatusAktif(statusEfektifUmat({ ...u, status: statusMap.get(u.id)?.status ?? u.status }))) continue;
     if (!u.KUB) continue;
     if (!kubMap.has(u.KUB)) kubMap.set(u.KUB, { ids: [], kk: new Set() });
     kubMap.get(u.KUB)!.ids.push(u.id);

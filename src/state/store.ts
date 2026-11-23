@@ -626,7 +626,7 @@ function tambahEntriKeState(st: AplikasiState, entri: AuditLogEntry): Partial<Ap
 // Turunan status/rekap/penanda dari state (dihitung, tidak disimpan)
 // ============================================================================
 
-import { deriveStatus, hitungUmur } from '../engine/status.ts';
+import { deriveStatus, hitungUmur, statusEfektifUmat } from '../engine/status.ts';
 import { computeRekap, computeRekapByKUB } from '../engine/rekap.ts';
 import { computeWarnings } from '../engine/warnings.ts';
 import { buildIdentitasPeristiwa, sinkronkanPeristiwaDariUmat } from '../engine/sync.ts';
@@ -647,9 +647,11 @@ export function umatDenganStatus(st: AplikasiState): UmatDenganStatus[] {
   return st.umat.map((u) => {
     const ps = perUmat.get(u.id) ?? [];
     const status = deriveStatus(ps, acuan);
+    const statusAdministratif = st.statusAdministratifById[u.id] ?? null;
     return {
       ...u,
-      status: status.status,
+      status: statusEfektifUmat({ ...u, status: status.status }, statusAdministratif),
+      statusAdministratif,
       umur: hitungUmur(u.tanggalLahir, acuan),
       peristiwa: ps,
     };
@@ -657,11 +659,11 @@ export function umatDenganStatus(st: AplikasiState): UmatDenganStatus[] {
 }
 
 export function rekapDariState(st: AplikasiState) {
-  return computeRekap(st.umat, st.peristiwa, st.settings ?? {});
+  return computeRekap(umatDenganStatus(st), st.peristiwa, st.settings ?? {});
 }
 
 export function rekapByKUBDariState(st: AplikasiState) {
-  return computeRekapByKUB(st.umat, st.peristiwa, st.settings ?? {});
+  return computeRekapByKUB(umatDenganStatus(st), st.peristiwa, st.settings ?? {});
 }
 
 export function penandaDariState(st: AplikasiState): Penanda[] {
