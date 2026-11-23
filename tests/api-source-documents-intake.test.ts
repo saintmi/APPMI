@@ -101,6 +101,30 @@ describe('new Umat source document intake', () => {
     expect(state.signedUrl).toHaveBeenCalledTimes(1);
   });
 
+  it('allows Production intake only when the database branch and private storage endpoint match', async () => {
+    process.env.AWS_ENDPOINT_URL_S3 = 'https://br-quiet-tooth-a1qh85gb.storage.c-1.ap-southeast-1.aws.neon.tech';
+    state.sql.mockResolvedValueOnce([{ branch_id: 'br-quiet-tooth-a1qh85gb', database_name: 'neondb' }]);
+    state.sql.mockResolvedValueOnce([{ id: 'UM-1', kub: 'KUB 1' }]);
+    state.sql.mockResolvedValueOnce([]);
+    const res = response();
+
+    await handler({ method: 'POST', headers: {}, body: bodyFor('prepare') }, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.body).toEqual(expect.objectContaining({ uploadUrl: 'https://storage.example.test/upload' }));
+  });
+
+  it('fails closed when Production database is paired with the Development storage endpoint', async () => {
+    state.sql.mockResolvedValueOnce([{ branch_id: 'br-quiet-tooth-a1qh85gb', database_name: 'neondb' }]);
+    const res = response();
+
+    await handler({ method: 'POST', headers: {}, body: bodyFor('prepare') }, res);
+
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(res.body).toEqual({ error: 'Storage target mismatch: bucket/endpoint tidak cocok dengan branch database aktif.' });
+    expect(state.signedUrl).not.toHaveBeenCalled();
+  });
+
   it('rejects uploaded bytes whose SHA-256 differs from the signed metadata', async () => {
     const bytes = Buffer.from('actual bytes');
     state.sql.mockResolvedValueOnce([{ branch_id: 'br-billowing-cherry-a11u5dsk', database_name: 'neondb' }]);
