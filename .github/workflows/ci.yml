@@ -55,7 +55,7 @@ jobs:
         run: npm run build
       - name: ESLint
         run: npm run lint
-      - name: Dependency vulnerability gate (high and critical block)
+      - name: Dependency vulnerability gate (moderate, high and critical block)
         shell: bash
         run: |
           npm audit --json > "$RUNNER_TEMP/npm-audit.json" || true
