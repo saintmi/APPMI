@@ -2087,3 +2087,12 @@ CI GitHub Actions run `44995626534` — **success**:
 - Label step CI dependency gate dikoreksi agar akurat menyebut moderate/high/critical. Kebijakan gate sudah menolak ketiganya; audit terakhir 0 moderate/high/critical.
 - PITR PostgreSQL Production tetap PASS: snapshot `snap-damp-block-a1iwu3vb` berhasil direstore tanpa finalize ke `br-cool-mouse-a1do18xa`; 24 migrasi/checksum dan data counts cocok, invalid constraints/indexes 0. Production tidak disentuh saat drill.
 - Remaining acceptance: authenticated browser UAT (login/role, multi-tab/offline-online, scan/upload, preview/download, manual review), application-credential storage verification, dan Microsoft Excel desktop visual/pagination. Tidak ada Production app deployment atau merge ke `main`.
+
+
+## Catatan revisi 1.17.27 — 23 November 2026 — APPMI intake scan mendukung Neon Production dengan branch guard
+
+- Audit source menemukan `api/source-documents-intake.js` sebelumnya masih mengunci branch Development, sehingga intake scan Umat pada Production akan ditolak walaupun bucket dan environment Production tersedia.
+- Diperbaiki menjadi allowlist tepat dua branch: Development `br-billowing-cherry-a11u5dsk` dan Production `br-quiet-tooth-a1qh85gb`. Setiap branch dipetakan ke bucket dan endpoint S3 yang sesuai; API membaca `neon.branch_id` + database `neondb`, lalu fail-closed bila bucket/endpoint env tidak cocok. Branch lain tidak diizinkan.
+- Ditambahkan 2 regression tests: Production dengan endpoint Production diterima untuk prepare; Production dengan endpoint Development ditolak HTTP 503 tanpa membuat signed URL.
+- CI [45132325949](https://github.com/saintmi/APPMI/actions/runs/45132325949) pada SHA `016d696ed0e1584e78035ad7ec97faa2aa74887d`: SUCCESS; 43 test files / 256 tests, build, lint, dependency audit 0 vulnerabilities, workbook smoke/manifest.
+- Perbaikan ini menutup blocker konfigurasi kode untuk intake scan Production, tetapi bukan bukti runtime: authenticated upload, application-credential HEAD/GET, private preview/download, dan manual review tetap OPEN karena Production app tidak dideploy dan tidak ada authenticated browser UAT.
