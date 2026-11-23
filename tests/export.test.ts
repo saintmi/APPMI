@@ -87,7 +87,7 @@ describe('Fase2 ekspor template', () => {
     const kkXml = await zip.file('xl/worksheets/sheet3.xml')!.async('text');
     const baptisXml = await zip.file('xl/worksheets/sheet5.xml')!.async('text');
     const styleOf = (xml: string, ref: string) => {
-      const row = Number(ref.match(/\\d+$/)?.[0]);
+      const row = Number(ref.match(/\d+$/)?.[0]);
       return extractCells(getRowXml(xml, row) || '').find((cell) => cell.ref === ref)?.s;
     };
     expect(styles).toContain('formatCode="dd/mm/yyyy"');
