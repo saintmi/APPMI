@@ -3,19 +3,19 @@ import { resolve, basename } from 'node:path';
 import { neon } from '@neondatabase/serverless';
 import { createHash } from 'node:crypto';
 import { splitSqlStatements } from './sql-splitter.js';
+import { resolveMigrationTarget } from './migration-target.js';
 
-const expectedBranch = 'br-billowing-cherry-a11u5dsk';
 const required = ['DATABASE_URL', 'MIGRATION_TARGET', 'EXPECTED_NEON_BRANCH_ID'];
 for (const name of required) {
   if (!process.env[name]) throw new Error(`Variabel ${name} wajib diisi.`);
 }
-if (process.env.MIGRATION_TARGET !== 'development') {
-  throw new Error('Runner ini hanya boleh dijalankan dengan MIGRATION_TARGET=development.');
-}
-if (process.env.EXPECTED_NEON_BRANCH_ID !== expectedBranch) {
-  throw new Error('Branch Neon tidak cocok dengan branch Development APPMI yang disetujui.');
-}
+const { target, branchId: expectedBranch } = resolveMigrationTarget({
+  target: process.env.MIGRATION_TARGET,
+  expectedBranchId: process.env.EXPECTED_NEON_BRANCH_ID,
+  productionApproval: process.env.ALLOW_PRODUCTION_MIGRATIONS,
+});
 if (process.env.VERCEL) throw new Error('Migrasi tidak boleh berjalan otomatis saat deployment Vercel.');
+process.stdout.write(`TARGET ${target} / ${expectedBranch} terverifikasi.\\n`);
 
 const sql = neon(process.env.DATABASE_URL);
 const [databaseIdentity] = await sql`SELECT current_setting('neon.branch_id', true) AS branch_id, current_database() AS database_name`;
