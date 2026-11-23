@@ -58,8 +58,7 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
     if (!form.KUB) { setPesan('KUB wajib dipilih.'); return; }
     try {
       if (scanBaru.length && scanPrepared.length !== scanBaru.length) throw new Error('Semua hasil kompresi scan harus siap sebelum menyimpan. Pilih ulang dokumen yang belum selesai.');
-      const totalLampiran = scanPrepared.reduce((sum, item) => sum + item.ukuran, 0);
-      if (totalLampiran > 2.5 * 1024 * 1024) throw new Error('Total turunan scan umat baru melebihi batas 2,5 MB.');
+      if (scanPrepared.length > 20) throw new Error('Maksimal 20 scan per pendaftaran. Tambahkan sisanya setelah profil Umat tersimpan.');
       const lampiran = scanPrepared.map(item => ({
         ...item,
         kategoriDokumen: kategoriScan,
@@ -236,12 +235,17 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
                     setScanBaru(files); setScanPrepared([]); setScanPreview([]); setPesan('');
                     if (!files.length) return;
                     try {
-                      const prepared = await Promise.all(files.map(file => buatLampiranDariFile(file, {
-                        kategoriDokumen: kategoriScan, sumberData: 'UNGGAH',
-                        catatanVerifikasi: 'Dokumen umat baru menunggu pemeriksaan petugas.',
-                      })));
+                      if (files.length > 20) throw new Error('Maksimal 20 scan per pendaftaran. Tambahkan sisanya setelah profil Umat tersimpan.');
+                      const prepared: Lampiran[] = [];
+                      // Process sequentially to avoid decoding many large scans at once.
+                      for (const file of files) {
+                        prepared.push(await buatLampiranDariFile(file, {
+                          kategoriDokumen: kategoriScan, sumberData: 'UNGGAH',
+                          catatanVerifikasi: 'Dokumen umat baru menunggu pemeriksaan petugas.',
+                        }));
+                      }
                       const total = prepared.reduce((sum,item)=>sum+item.ukuran,0);
-                      if (total > 2.5 * 1024 * 1024) throw new Error('Total turunan seluruh scan melebihi 2,5 MB. Kurangi jumlah file atau pilih scan lebih kecil.');
+                      if (total > 40 * 1024 * 1024) throw new Error('Total turunan seluruh scan melebihi 40 MB. Bagi unggahan menjadi beberapa tahap.');
                       setScanPrepared(prepared);
                       setScanPreview(prepared.filter(item=>item.tipe.startsWith('image/')&&item.data).map(item=>URL.createObjectURL(new Blob([item.data!],{type:item.tipe}))));
                       setPesan(`${prepared.length} turunan scan siap. Semua file pada pilihan ini memakai kategori ${kategoriScan}; periksa pratinjau sebelum menyimpan.`);
