@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const db = vi.hoisted(() => ({
+  assertExpectedNeonBranch: vi.fn(async () => true),
   sql: vi.fn(async (parts: TemplateStringsArray, ...values: unknown[]) => {
     void parts;
     void values;
@@ -17,6 +18,7 @@ describe('database-backed authentication sessions', () => {
     process.env.APP_USERNAME = 'test-admin';
     process.env.APP_PASSWORD = 'test-password';
     db.sql.mockReset();
+    db.assertExpectedNeonBranch.mockReset().mockResolvedValue(true);
   });
 
   it('persists a hashed session and verifies it against the database', async () => {
