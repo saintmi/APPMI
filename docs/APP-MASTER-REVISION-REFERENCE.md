@@ -2014,3 +2014,13 @@ CI GitHub Actions run `44995626534` — **success**:
 - Instruksi pemilik 23 November 2026: setelah pekerjaan lain selesai, backend/database Development wajib dikonsolidasikan ke Neon Production. Pemeriksaan read-only mendapati Production: 314 Umat, 95 KK, 2.001 Peristiwa, 450 dokumen sumber, 184 OCR fields; Development: 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 1.052 OCR runs, 1.505 OCR fields. Production belum memiliki ledger `schema_migrations`; Development memiliki 23 migrasi.
 - Konsolidasi belum dijalankan karena snapshot Production baru ditolak Neon (batas snapshot tercapai), snapshot lama 20 Nov bukan backup pra-konsolidasi terkini, dan runner `scripts/db-migrate.js` masih mengunci target ke Development. Mengganti/menimpa Production tanpa backup terkini dan rekonsiliasi data dokumen akan berisiko kehilangan data.
 - Tidak ada mutasi data Production dalam audit ini. Konsolidasi Production tetap blocker terbuka sampai jalur backup/restore dan migrasi data yang aman tersedia.
+
+
+## Catatan revisi 1.17.21 — 23 November 2026 — rehearsal migrasi dan rekonsiliasi Neon Production
+
+- Backup branch clone dari Production dibuat: `br-red-sea-a1p4l5cf`, parent LSN `0/3E789140`, timestamp `2026-11-23T01:54:05Z`. Ini adalah clone branch, bukan PITR provider-level.
+- Rehearsal pada child branch `br-sweet-lab-a1f7vd1w`: seluruh migrasi `0001`–`0023` berhasil diterapkan; ledger 23/23 checksum identik dengan Development.
+- Schema compare terhadap Development hanya menunjukkan variasi formatting pada tiga function body; objek schema substantif tidak berbeda. Struktur rehearsal: 29 tabel, 59 index, 275 constraints, 7 trigger public, 8 function; 0 invalid constraint/index.
+- Data merge rehearsal berhasil menyamakan jumlah: 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 1.052 OCR runs, 1.505 OCR fields, 85 identity matches, 46 event proposals. Seluruh orphan checks = 0.
+- Data Production asli tidak ditimpa: Umat/KK/Peristiwa sama secara isi (timestamp dikecualikan). Dokumen sumber yang overlap diselaraskan hanya pada metadata pipeline (`status_pipeline`, `ocr_method`, keberadaan `ocr_completed_at`); nilai `notes` Production dipertahankan, termasuk satu perbedaan yang tersisa.
+- Rehearsal tidak menulis ke branch Production. Final migration/data merge ke Production tetap harus menjadi tahap terakhir setelah gate aplikasi lain selesai dan backup/restore provider-level yang didukung tersedia.
