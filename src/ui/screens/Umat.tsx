@@ -370,7 +370,7 @@ function KartuDetail({ id }: { id: string }) {
         if (!response.ok) throw new Error(data.error || 'Status administratif belum tersedia.');
         if (!active) return;
         setAdminStatus(data.current);
-        st.setStatusAdministratif(id, data.current ? { status: data.current.status, kategoriAlasan: data.current.kategori_alasan, alasan: data.current.alasan, tanggalEfektif: String(data.current.tanggal_efektif).slice(0,10), updatedBy: data.current.updated_by, updatedAt: data.current.updated_at } : null);
+        useAplikasi.getState().setStatusAdministratif(id, data.current ? { status: data.current.status, kategoriAlasan: data.current.kategori_alasan, alasan: data.current.alasan, tanggalEfektif: String(data.current.tanggal_efektif).slice(0,10), updatedBy: data.current.updated_by, updatedAt: data.current.updated_at } : null);
         setAdminHistory(data.history || []);
         if (data.current) setAdminForm({
           status: data.current.status,
