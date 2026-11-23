@@ -126,6 +126,8 @@ Aturan:
 
 - Bucket dokumen adalah private: appmi-source-documents.
 - Browser tidak boleh menggunakan URL object permanen. API hanya menerbitkan akses singkat setelah otorisasi dan pemeriksaan status VERIFIED.
+- `api/source-documents-intake.js` mengizinkan hanya Neon Development `br-billowing-cherry-a11u5dsk` dan Neon Production `br-quiet-tooth-a1qh85gb`; bucket dan endpoint S3 harus cocok dengan branch yang terdeteksi dari database. Branch lain atau endpoint yang tertukar ditolak sebelum URL upload diterbitkan.
+- Vercel Preview menggunakan target Development. Environment Production memiliki variabel storage/database tersendiri; aplikasi Production belum dideploy dan belum menjalani authenticated upload/preview UAT. Jangan menganggap probe langsung bucket sebagai bukti alur aplikasi.
 - Metadata registry dan binary object storage terpisah. storage_objects hanya menyatakan objek tersedia setelah verifikasi ukuran/checksum.
 - Sinkronisasi arsip lama KUB 1–4 dan OCR massal adalah pekerjaan tindak lanjut non-blocking sesuai keputusan pemilik 22 November. Jangan menahan operasional petugas hanya karena OCR/arsip massal belum selesai.
 - Production dan Development masing-masing memiliki bucket private `appmi-source-documents`. Bucket Production dibuat 23 November 2026; probe PUT/GET 50 byte berhasil dengan SHA-256 cocok, lalu objek dihapus. Development bucket juga telah lulus probe sintetis sebelumnya.
@@ -164,3 +166,11 @@ Aturan:
 3. Verifikasi Production dan restored branch: 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 1.052 OCR runs, 1.505 OCR fields, 85 matches, 46 proposals, 24 migration entries; invalid constraints/indexes = 0. Ledger checksum Production = Development = 24/24.
 4. Branch restored dipertahankan sebagai bukti drill. Jangan finalize atau swap branch ini ke Production tanpa instruksi baru dan rencana cutover yang disetujui. PITR branch ini tidak memulihkan Neon Object Storage bucket; bucket harus dicadangkan dan diuji secara terpisah sebelum menyimpan dokumen operasional di sana.
 5. Backup clone pra-konsolidasi `br-red-sea-a1p4l5cf` tetap tersedia terpisah dari snapshot pascakonsolidasi. PITR snapshot/restore ini memverifikasi PostgreSQL branch; Neon Object Storage bucket tidak muncul pada branch hasil restore dan harus diperlakukan sebagai media terpisah dengan backup/retensi sendiri. Saat pengujian ini `storage_objects=0`, sehingga belum ada binary arsip yang terdaftar sebagai objek Production yang perlu dipulihkan.
+
+
+## 14. Production intake branch guard — 23 November 2026
+
+- API intake scan Umat sekarang memetakan branch Development dan Production ke bucket `appmi-source-documents` serta endpoint branch-specific yang benar.
+- Sebelum operasi upload/registrasi, API membaca `neon.branch_id` dan nama database; hanya dua branch allowlist dengan database `neondb` yang diterima. Nilai `AWS_BUCKET` dan `AWS_ENDPOINT_URL_S3` wajib cocok dengan branch. Mismatch menghasilkan 503 dan tidak menerbitkan signed upload URL.
+- Regression tests mencakup Production target yang cocok dan Production database dengan Development endpoint yang salah; CI run `45132325949` lulus pada commit implementasi `016d696ed0e1584e78035ad7ec97faa2aa74887d` (43 files / 256 tests).
+- Production runtime upload, HEAD/GET verification dengan application credential, preview/download, dan manual-review browser flow masih wajib diuji setelah sesi autentikasi tersedia. Tidak ada Production app deployment dalam fase ini.
