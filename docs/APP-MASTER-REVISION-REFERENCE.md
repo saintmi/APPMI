@@ -2034,3 +2034,13 @@ CI GitHub Actions run `44995626534` — **success**:
 - CI exact commit `2a352d22ec460b89a06023e66125624d5d6859e4` lulus pada run `45099429533`; semua job steps sukses termasuk TypeScript/build, lint, dependency gate, workbook, dan tests.
 - Workbook manifest artifact `14784956501`, SHA-256 `ddd66e7224f363b04fb8002cc4d4f038646befc89d4c65fdfc56bf7295120214`.
 - Tidak ada migrasi Production yang dijalankan. Vercel build check berikutnya terkendala build-rate limit; deployment Production tidak dilakukan.
+
+
+## Catatan revisi 1.17.23 — 23 November 2026 — konsolidasi Neon Production selesai
+
+- Setelah backup clone `br-red-sea-a1p4l5cf` dan rehearsal branch `br-sweet-lab-a1f7vd1w` lulus, Production branch `br-quiet-tooth-a1qh85gb` menerima migrasi `0001`–`0023`; ledger 23/23 checksum identik dengan Development.
+- Data Production disamakan dengan Development tanpa menimpa canonical Umat/KK/Peristiwa. Row counts final: 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 1.052 OCR runs, 1.505 OCR fields, 85 matches, 46 proposals.
+- Ditambahkan 334 dokumen sumber, 1.052 OCR runs, 1.321 OCR fields, 52 matches, 16 proposals. Pipeline metadata dokumen overlap diselaraskan; nilai notes Production dipertahankan (1 perbedaan tersisa).
+- Final integrity: duplicate ID 0, orphan Umat/KK/Peristiwa/OCR/match/proposal 0, invalid constraints 0, invalid indexes 0. Schema compare hanya menemukan perbedaan formatting function body.
+- `storage_objects=0`: binary arsip lama belum disinkronkan ke private bucket sesuai pemisahan pekerjaan non-blocking. Jangan menganggap metadata registry berarti binary sudah ada.
+- PITR provider-level, authenticated browser UAT, Excel desktop visual acceptance, dan empat moderate dependency findings masih OPEN/PARTIAL. Tidak ada deployment aplikasi Production atau merge ke main.
