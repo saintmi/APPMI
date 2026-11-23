@@ -47,13 +47,22 @@ describe('shared snapshot restore validation', () => {
     expect(validateSnapshot(invalid)).toMatch(/tidak cocok/);
   });
 
-  it('rejects snapshots whose aggregate attachment payload exceeds the API-safe budget', () => {
-    const invalid = validSnapshot();
-    invalid.umat[0].lampiran = [
-      { id: 'L-1', nama: 'a.pdf', tipe: 'application/pdf', sumber: 'lokal', ukuran: 1_600_000, data: new ArrayBuffer(1_600_000) },
-      { id: 'L-2', nama: 'b.pdf', tipe: 'application/pdf', sumber: 'lokal', ukuran: 1_100_000, data: new ArrayBuffer(1_100_000) },
+  it('allows multi-file local batches above the retired 2.5 MB snapshot cap', () => {
+    const value = validSnapshot();
+    value.umat[0].lampiran = [
+      { id: 'L-1', nama: 'a.jpg', tipe: 'image/jpeg', sumber: 'lokal', ukuran: 2 * 1024 * 1024, data: new ArrayBuffer(2 * 1024 * 1024) },
+      { id: 'L-2', nama: 'b.jpg', tipe: 'image/jpeg', sumber: 'lokal', ukuran: 2 * 1024 * 1024, data: new ArrayBuffer(2 * 1024 * 1024) },
     ];
-    expect(validateSnapshot(invalid)).toMatch(/Total lampiran snapshot/);
+    expect(validateSnapshot(value)).toBeNull();
+  });
+
+  it('accepts metadata-only and private-storage attachment provenance without local binary', () => {
+    const value = validSnapshot();
+    value.umat[0].lampiran = [
+      { id: 'L-META', nama: 'a.jpg', tipe: 'image/jpeg', sumber: 'metadata-only', ukuran: 20 * 1024 * 1024 },
+      { id: 'L-PRIVATE', nama: 'b.jpg', tipe: 'image/jpeg', sumber: 'private-storage', ukuran: 20 * 1024 * 1024, storageStatus: 'VERIFIED' },
+    ];
+    expect(validateSnapshot(value)).toBeNull();
   });
 
   it('rejects invalid document provenance, verification status and OCR confidence', () => {
