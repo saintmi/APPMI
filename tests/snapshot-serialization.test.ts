@@ -55,6 +55,17 @@ describe('lossless snapshot serialization', () => {
     expect(JSON.stringify(remote)).not.toContain('ArrayBuffer');
   });
 
+
+  it('retains a verified private-storage marker in cloud metadata', () => {
+    const original = snapshotWithBinary(12);
+    original.umat[0].lampiran[0].storageStatus = 'VERIFIED';
+    const remote = toRemoteSerializable(original) as { umat: Array<{ lampiran: Array<Record<string, unknown>> }> };
+    const attachment = remote.umat[0].lampiran[0];
+    expect(attachment.sumber).toBe('private-storage');
+    expect(attachment.storageStatus).toBe('VERIFIED');
+    expect(attachment).not.toHaveProperty('data');
+  });
+
   it('serializes large attachments in bounded chunks without losing bytes', () => {
     const original = snapshotWithBinary(200_000);
     const restored = deserializeSnapshot(serializeSnapshot(original));
