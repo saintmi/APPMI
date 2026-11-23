@@ -8,15 +8,18 @@ import { getUser } from '../../auth/auth.ts';
 import { useAplikasi } from '../../state/store.ts';
 import type { Lampiran } from '../../engine/types.ts';
 import { uploadPrivateAttachment, downloadPrivateAttachment } from '../../utils/private-storage.ts';
+import { buatLampiranDariFile } from '../../utils/attachment-compression.ts';
+import { uploadSourceDocumentForUmat } from '../../utils/source-document-intake.ts';
 import Field from './Field.tsx';
 
 export interface LampiranListProps {
   entitas: 'umat' | 'kk';
   idEntitas: string;
   lampiran: Lampiran[];
+  onUploaded?: () => void;
 }
 
-export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranListProps) {
+export default function LampiranList({ entitas, idEntitas, lampiran, onUploaded }: LampiranListProps) {
   const st = useAplikasi();
   const [memuat, setMemuat] = useState(false);
   const [pesan, setPesan] = useState('');
@@ -52,13 +55,20 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
     setMemuat(true);
     setPesan('');
     try {
-      await st.unggahLampiran(entitas, idEntitas, f, { kategoriDokumen: kategori, sumberData: 'UNGGAH' });
+      if (entitas === 'umat') {
+        const prepared = await buatLampiranDariFile(f, { kategoriDokumen: kategori, sumberData: 'UNGGAH', catatanVerifikasi: 'Scan menunggu pemeriksaan petugas.' });
+        const result = await uploadSourceDocumentForUmat(idEntitas, prepared, kategori);
+        setPesan(result.alreadyCompleted ? 'Scan identik sudah terdaftar; tidak dibuat salinan kedua.' : 'Scan tersimpan pada antrean dokumen privat dan menunggu verifikasi petugas.');
+        onUploaded?.();
+      } else {
+        await st.unggahLampiran(entitas, idEntitas, f, { kategoriDokumen: kategori, sumberData: 'UNGGAH' });
+        const owner = useAplikasi.getState()[entitas].find(item => item.id === idEntitas);
+        const saved = owner?.lampiran?.[owner.lampiran.length - 1];
+        setPesan(saved?.storageStatus === 'VERIFIED'
+          ? 'Lampiran tersimpan dan terverifikasi di private object storage.'
+          : 'Lampiran tersimpan lokal; upload private storage tertunda. Gunakan Coba sinkronkan setelah koneksi tersedia.');
+      }
       e.target.value = '';
-      const owner = useAplikasi.getState()[entitas].find(item => item.id === idEntitas);
-      const saved = owner?.lampiran?.[owner.lampiran.length - 1];
-      setPesan(saved?.storageStatus === 'VERIFIED'
-        ? 'Lampiran tersimpan dan terverifikasi di private object storage.'
-        : 'Lampiran tersimpan lokal; upload private storage tertunda. Gunakan Coba sinkronkan setelah koneksi tersedia.');
     } catch (err) {
       setPesan(err instanceof Error ? err.message : 'Gagal mengunggah lampiran.');
     } finally {
@@ -87,13 +97,20 @@ export default function LampiranList({ entitas, idEntitas, lampiran }: LampiranL
   const retryStorage = async (l: Lampiran) => {
     setMemuat(true); setPesan('');
     try {
-      const verified = await uploadPrivateAttachment(l);
-      st.perbaruiStatusStorageLampiran(entitas, idEntitas, l.id, {
-        storageKey: verified.storageKey, storageStatus: 'VERIFIED', storageVerifiedAt: verified.storageVerifiedAt, storageError: undefined,
-      });
-      setPesan('Lampiran berhasil disinkronkan dan diverifikasi di private storage.');
+      if (entitas === 'umat') {
+        const result = await uploadSourceDocumentForUmat(idEntitas, l, l.kategoriDokumen ?? 'LAINNYA');
+        await st.hapusLampiran('umat', idEntitas, l.id);
+        setPesan(result.alreadyCompleted ? 'Scan sudah terdaftar pada antrean dokumen; metadata lokal dibersihkan.' : 'Scan berhasil didaftarkan pada antrean dokumen privat; verifikasi petugas masih diperlukan.');
+        onUploaded?.();
+      } else {
+        const verified = await uploadPrivateAttachment(l);
+        st.perbaruiStatusStorageLampiran(entitas, idEntitas, l.id, {
+          storageKey: verified.storageKey, storageStatus: 'VERIFIED', storageVerifiedAt: verified.storageVerifiedAt, storageError: undefined,
+        });
+        setPesan('Lampiran berhasil disinkronkan dan diverifikasi di private storage.');
+      }
     } catch (error) {
-      st.perbaruiStatusStorageLampiran(entitas, idEntitas, l.id, { storageStatus: 'FAILED', storageError: error instanceof Error ? error.message : 'Upload gagal.' });
+      if (entitas === 'kk') st.perbaruiStatusStorageLampiran(entitas, idEntitas, l.id, { storageStatus: 'FAILED', storageError: error instanceof Error ? error.message : 'Upload gagal.' });
       setPesan(error instanceof Error ? error.message : 'Upload private storage gagal.');
     } finally { setMemuat(false); }
   };

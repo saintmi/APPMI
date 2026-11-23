@@ -457,7 +457,7 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
           <div className="detail-section__title">Lampiran</div>
         </div>
         <div className="detail-section__body">
-          <LampiranList entitas="umat" idEntitas={id} lampiran={u.lampiran ?? []} />
+          <LampiranList entitas="umat" idEntitas={id} lampiran={u.lampiran ?? []} onUploaded={() => setScanRevision(value => value + 1)} />
         </div>
       </div>
     </div>
