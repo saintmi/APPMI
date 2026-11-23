@@ -2061,7 +2061,7 @@ CI GitHub Actions run `44995626534` — **success**:
 - Exact implementation SHA `a314b9e2806617e8dc7a9c68b0f077655a19e9a8`, CI run `45110280670`: SUCCESS; TypeScript/build, ESLint, dependency gate, workbook 17-sheet smoke/manifest, 43 test files / 254 tests lulus.
 
 ### Private storage dan remaining gates
-- Bucket private `appmi-source-documents` telah dibuat pada Neon Production. Production PUT/HEAD/GET read-back belum dapat dijalankan dari runtime terautentikasi; jangan menandai objek sebagai VERIFIED sebelum ukuran dan SHA-256 cocok.
+- Bucket private `appmi-source-documents` telah dibuat pada Neon Production. Probe sintetis presigned PUT→GET 50 byte berhasil, ukuran dan SHA-256 cocok, objek langsung dihapus. HEAD menggunakan kredensial aplikasi dan authenticated API upload/verify masih OPEN; jangan menandai objek VERIFIED sebelum semua pemeriksaan itu lulus.
 - `storage_objects=0` untuk arsip lama tetap non-blocking sesuai keputusan pemilik; mass OCR dan bulk archive transfer bukan prasyarat operasional intake baru.
 - Provider-level PITR tetap OPEN karena kuota snapshot Neon; backup clone Production `br-red-sea-a1p4l5cf` tetap dipertahankan, tetapi bukan PITR provider-level.
 - Authenticated browser UAT dan full E2E belum dilakukan karena Vercel Preview dilindungi deployment authentication; tidak dibuat public share/bypass link untuk data umat.
