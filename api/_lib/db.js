@@ -2,6 +2,19 @@ import { neon } from '@neondatabase/serverless';
 
 export const sql = neon(process.env.DATABASE_URL);
 
+export async function assertExpectedNeonBranch() {
+  const expectedBranchId = process.env.EXPECTED_NEON_BRANCH_ID;
+  if (!expectedBranchId) {
+    if (process.env.VERCEL === '1') throw new Error('expected_neon_branch_id_missing');
+    return true;
+  }
+  const [identity] = await sql`SELECT current_setting('neon.branch_id', true) AS branch_id, current_database() AS database_name`;
+  if (identity?.branch_id !== expectedBranchId || identity?.database_name !== 'neondb') {
+    throw new Error('neon_branch_identity_mismatch');
+  }
+  return true;
+}
+
 /**
  * Read-only schema gate for API requests.
  * Schema changes are applied only by the guarded migration runner, never by
