@@ -2024,3 +2024,13 @@ CI GitHub Actions run `44995626534` — **success**:
 - Data merge rehearsal berhasil menyamakan jumlah: 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 1.052 OCR runs, 1.505 OCR fields, 85 identity matches, 46 event proposals. Seluruh orphan checks = 0.
 - Data Production asli tidak ditimpa: Umat/KK/Peristiwa sama secara isi (timestamp dikecualikan). Dokumen sumber yang overlap diselaraskan hanya pada metadata pipeline (`status_pipeline`, `ocr_method`, keberadaan `ocr_completed_at`); nilai `notes` Production dipertahankan, termasuk satu perbedaan yang tersisa.
 - Rehearsal tidak menulis ke branch Production. Final migration/data merge ke Production tetap harus menjadi tahap terakhir setelah gate aplikasi lain selesai dan backup/restore provider-level yang didukung tersedia.
+
+
+## Catatan revisi 1.17.22 — 23 November 2026 — guarded Production migration runner dan CI
+
+- `scripts/db-migrate.js` kini memilih target melalui `scripts/migration-target.js`. Hanya dua branch ID yang diterima: Development `br-billowing-cherry-a11u5dsk` dan Production `br-quiet-tooth-a1qh85gb`.
+- Target Production memerlukan env gate exact `ALLOW_PRODUCTION_MIGRATIONS=I_HAVE_VERIFIED_BACKUP_AND_REHEARSAL`. Runner tetap memvalidasi `neon.branch_id`, nama database `neondb`, dan menolak migrasi otomatis di Vercel.
+- Lima unit tests ditambahkan untuk memastikan allowlist, mismatch, dan approval gate.
+- CI exact commit `2a352d22ec460b89a06023e66125624d5d6859e4` lulus pada run `45099429533`; semua job steps sukses termasuk TypeScript/build, lint, dependency gate, workbook, dan tests.
+- Workbook manifest artifact `14784956501`, SHA-256 `ddd66e7224f363b04fb8002cc4d4f038646befc89d4c65fdfc56bf7295120214`.
+- Tidak ada migrasi Production yang dijalankan. Vercel build check berikutnya terkendala build-rate limit; deployment Production tidak dilakukan.
