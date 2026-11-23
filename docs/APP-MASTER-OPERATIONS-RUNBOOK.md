@@ -1,10 +1,10 @@
 # APPMI — Panduan Operasional Petugas dan Pemulihan
 
-**Versi:** 1.0  
+**Versi:** 1.1  
 **Tanggal:** 23 November 2026  
 **Repository:** saintmi/APPMI  
 **Branch kerja:** develop/production-readiness  
-**Lingkup:** operasional Development/Preview dan persiapan konsolidasi backend/database ke Neon Production sesuai instruksi pemilik 23 November 2026. Deployment aplikasi Production tetap terpisah.
+**Lingkup:** operasional backend/database Development dan Neon Production setelah konsolidasi 23 November 2026. Deployment aplikasi Production tetap terpisah.
 
 ## 1. Prinsip pengelolaan data
 
@@ -90,25 +90,31 @@ Target database:
 - Production branch: production (br-quiet-tooth-a1qh85gb)
 - Database: neondb
 
+Status konsolidasi:
+- Migrasi 0001–0024 telah diterapkan pada Development dan Production.
+- Ledger kedua branch: 24/24 checksum identik.
+- Final row counts kedua branch: 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 1.052 OCR runs, 1.505 OCR fields, 85 identity matches, 46 event proposals.
+- Duplicate IDs, orphan relationships, invalid constraints, dan invalid indexes: 0.
+- Canonical Umat/KK/Peristiwa tidak ditimpa. Metadata pipeline dokumen overlap diselaraskan; nilai notes Production dipertahankan.
+
 Aturan:
-1. Development adalah sumber implementasi backend terbaru; Production adalah target konsolidasi setelah prasyarat backup, rekonsiliasi, dan cutover terpenuhi.
-2. Jangan menimpa Production dengan branch Development atau mengganti branch Production. Data canonical Production harus dipertahankan dan data OCR/dokumen Development direkonsiliasi record-by-record.
-3. Migrasi harus berurutan dan dijalankan melalui runner yang memvalidasi project, branch ID, database, checksum, serta target yang eksplisit. Runner mendukung target Development dan Production, tetapi target Production hanya dapat dipilih dengan `MIGRATION_TARGET=production`, `EXPECTED_NEON_BRANCH_ID=br-quiet-tooth-a1qh85gb`, dan `ALLOW_PRODUCTION_MIGRATIONS=I_HAVE_VERIFIED_BACKUP_AND_REHEARSAL`. Jangan memasang gate tersebut sebelum backup dan rehearsal sudah diverifikasi ulang.
-4. Ledger Development memuat migrasi 0001–0023; SHA-256 seluruh 23 file cocok pada pemeriksaan 23 November 2026. Production belum memiliki tabel schema_migrations.
-5. Read-only inventory 23 November 2026: Production 314 Umat, 95 KK, 2.001 Peristiwa, 450 dokumen sumber, 184 OCR fields; Development 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 1.052 OCR runs, 1.505 OCR fields.
-6. Konsolidasi Production selesai 23 November 2026 setelah backup clone dan rehearsal migrasi/data berhasil. Production branch br-quiet-tooth-a1qh85gb kini memuat migrasi 0001–0023; ledger 23/23 checksum cocok dengan Development.
-7. Backup clone Production dipertahankan pada branch br-red-sea-a1p4l5cf (parent LSN 0/3E789140; timestamp 2026-11-23T01:54:05Z). Jangan hapus branch ini sebelum retensi backup pengganti disepakati.
-8. Final row counts Production = Development: 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 1.052 OCR runs, 1.505 OCR fields, 85 matches, 46 proposals. Duplicate/orphan checks = 0; invalid constraints/indexes = 0.
-9. Canonical Umat/KK/Peristiwa tidak ditimpa; isinya sama dengan Development (timestamp dikecualikan). Dokumen sumber overlap diselaraskan hanya pada metadata pipeline; notes Production dipertahankan.
-10. storage_objects tetap 0 untuk arsip lama. Metadata registry dan OCR evidence telah dikonsolidasikan; binary arsip lama masih non-blocking dan tidak boleh ditandai VERIFIED sebelum sinkronisasi serta checksum read-back berhasil.
-11. PITR provider-level belum diuji karena Neon menolak snapshot baru akibat batas snapshot. Backup clone branch adalah salinan point-in-time, bukan PITR provider-level. Lakukan snapshot/restore provider-level ketika kuota snapshot tersedia.
-11. Periksa kapasitas dengan npm run db:storage-budget sebelum pekerjaan transfer massal.
-12. Jangan menyimpan connection string, access key, secret, token, atau dump plaintext di repository, issue, atau log.
+1. Development dan Production kini telah memiliki skema/data backend yang direkonsiliasi. Jangan melakukan overwrite seluruh branch atau mengganti branch Production.
+2. Untuk migrasi berikutnya, gunakan `scripts/db-migrate.js` dan `scripts/migration-target.js` dengan project ID, branch ID, database, checksum, serta target eksplisit. Runner mendukung target Development dan Production.
+3. Target Production hanya boleh dipilih dengan `MIGRATION_TARGET=production`, `EXPECTED_NEON_BRANCH_ID=br-quiet-tooth-a1qh85gb`, dan `ALLOW_PRODUCTION_MIGRATIONS=I_HAVE_VERIFIED_BACKUP_AND_REHEARSAL`. Gate ini hanya dipasang setelah backup terkini dan rehearsal versi migrasi yang sama diverifikasi.
+4. Migrasi 0001–0024 pada konsolidasi ini dieksekusi dalam transaksi SQL terkontrol dan dicatat ke ledger setelah checksum diverifikasi; jangan menyatakan bahwa runner aplikasi yang mengeksekusinya.
+5. Backup clone Production dipertahankan pada branch `br-red-sea-a1p4l5cf` (parent LSN `0/3E789140`; dibuat 23 November 2026). Branch ini tidak memiliki Data API endpoint. Jangan hapus sebelum ada backup provider-level pengganti yang telah diuji.
+6. Neon Data API telah dinonaktifkan pada Development, Production, rehearsal, dan branch lama yang masih memilikinya. Hak akses `PUBLIC`, `anonymous`, dan `authenticated` pada schema `public` serta default privileges telah dicabut. Neon Auth signup dinonaktifkan dan localhost tidak diizinkan pada branch yang memiliki Neon Auth.
+7. Production bucket private `appmi-source-documents` telah dibuat. Pengujian PUT/GET end-to-end khusus bucket Production belum selesai; jangan menandai objek VERIFIED sebelum upload, HEAD, GET read-back, ukuran, dan SHA-256 cocok.
+8. `storage_objects=0` untuk arsip lama. Metadata registry dan OCR evidence sudah dikonsolidasikan; binary arsip lama tetap pekerjaan non-blocking dan tidak boleh ditandai VERIFIED sebelum sinkronisasi serta checksum read-back berhasil.
+9. PITR provider-level belum diuji karena Neon menolak snapshot baru akibat batas snapshot. Backup clone branch adalah salinan point-in-time, bukan PITR provider-level. Lakukan snapshot/restore provider-level saat kuota tersedia.
+10. Periksa kapasitas dengan `npm run db:storage-budget` sebelum transfer massal.
+11. Jangan menyimpan connection string, access key, secret, token, atau dump plaintext di repository, issue, atau log.
 
 ## 9. Backup dan pemulihan
 
 - Logical restore rehearsal 23 November 2026 berhasil pada branch recovery yang sudah ada, branch ID br-broad-union-a1y2u6tt, schema appmi_restore_poc_20261123: 29 tabel, 8 routine/function, 5 sequence, 59 index, 275 constraint, dan 11 trigger. Seluruh row count serta digest tabel cocok dengan Development.
 - Rehearsal tersebut adalah logical schema/data restore, **bukan** bukti PITR provider-level. Restore dilakukan ke schema terisolasi di branch recovery yang sudah ada; destructive pg_restore --clean pada schema public tidak digunakan karena schema tersebut dikelola provider dan berisi extension Neon.
+- Clone backup Production `br-red-sea-a1p4l5cf` dibuat sebelum konsolidasi dan tetap tersedia. Ini salinan branch point-in-time, bukan restore dari snapshot provider.
 - Clone backup branch Production dibuat pada 23 November 2026 sebelum mutasi dan tetap dipertahankan. Ini bukan PITR provider-level. Neon menolak snapshot baru karena batas snapshot tercapai; lakukan provider-level PITR saat kuota snapshot tersedia.
 - Sebelum pemulihan apa pun, verifikasi neon.branch_id dan nama database dari koneksi yang digunakan. Hentikan proses jika identitas tidak tepat.
 - Simpan backup dalam media terenkripsi dengan akses terbatas dan retensi yang jelas. Jangan mengunggah dump plaintext ke GitHub atau Vercel artifact.
@@ -121,17 +127,21 @@ Aturan:
 - Browser tidak boleh menggunakan URL object permanen. API hanya menerbitkan akses singkat setelah otorisasi dan pemeriksaan status VERIFIED.
 - Metadata registry dan binary object storage terpisah. storage_objects hanya menyatakan objek tersedia setelah verifikasi ukuran/checksum.
 - Sinkronisasi arsip lama KUB 1–4 dan OCR massal adalah pekerjaan tindak lanjut non-blocking sesuai keputusan pemilik 22 November. Jangan menahan operasional petugas hanya karena OCR/arsip massal belum selesai.
-- Pada pemeriksaan terakhir, source artifact 784 scan berhasil dikemas, tetapi objek arsip lama belum disinkronkan ke bucket (storage_objects=0). Dokumen baru yang diunggah melalui alur intake akan masuk ke registry/private storage secara individual.
+- Production dan Development masing-masing memiliki bucket private `appmi-source-documents`. Bucket Production baru dibuat 23 November 2026; probe PUT/GET Production belum berhasil dijalankan dari runtime ini. Development bucket sudah lulus probe sintetis sebelumnya.
+- Source artifact 784 scan berhasil dikemas, tetapi objek arsip lama belum disinkronkan ke bucket (storage_objects=0). Dokumen baru yang diunggah melalui alur intake akan masuk ke registry/private storage secara individual setelah runtime upload Production diuji.
 - Probe sintetis 44 byte pada 23 November berhasil PUT, HEAD, dan GET read-back dengan SHA-256 cocok melalui presigned URL Neon; objek probe langsung dihapus. Ini membuktikan endpoint bucket, bukan pengujian login/API aplikasi end-to-end.
 - Sebelum menjalankan sinkronisasi arsip, lakukan dry-run, pastikan target 225 MiB, cocokkan source hash/size, dan jangan mengunggah sumber yang mismatch sebagai VERIFIED.
 
 ## 11. Catatan risiko dan batas rilis
 
-- Audit dependency terakhir menemukan 4 moderate dan 0 low/high/critical. Temuan berada pada rantai build PWA/Workbox/glob/minimatch. Opsi perbaikan otomatis yang ditawarkan menurunkan vite-plugin-pwa ke 1.1.0, yang tidak mendukung Vite 8; jangan melakukan downgrade tanpa pengganti yang kompatibel dan regression penuh.
-- CI terbaru pada run 45091865215 lulus: 42 test files / 248 tests; termasuk ekspor sintetis sesuai volume Development (314 Umat, 95 KK, 2.001 Peristiwa) dan 17 sheet. CI hijau tidak menggantikan browser UAT, uji lintas tab, pengujian login/session live, pemeriksaan Excel desktop, atau PITR provider-level.
-- Endpoint API pada Vercel Preview masih dilindungi deployment authentication. Tidak dibuat public share/bypass link karena aplikasi memuat data umat; authenticated runtime UAT belum dilakukan.
-- Konsolidasi backend/database ke Neon Production selesai 23 November 2026: 23 migrasi dan data OCR/dokumen telah disatukan; jumlah row serta integritas sudah direkonsiliasi dengan Development. Tidak ada merge ke main atau deployment aplikasi Production.
-- Merge ke main dan deployment aplikasi Production tetap terpisah dari konsolidasi database dan tidak termasuk dalam pekerjaan ini.
+- Dependency remediation: `glob` dipatok ke 14.0.2 dan `minimatch` ke 11.0.9 melalui overrides yang kompatibel dengan build saat ini. npm audit terbaru: 0 moderate, 0 high, 0 critical. CI kini menggagalkan build bila ada moderate/high/critical.
+- CI exact implementation commit `a314b9e2806617e8dc7a9c68b0f077655a19e9a8`, run [45110280670](https://github.com/saintmi/APPMI/actions/runs/45110280670), SUCCESS: TypeScript/production build, ESLint, dependency gate, 17-sheet workbook smoke/manifest, dan 43 test files / 254 tests lulus.
+- Neon Data API tidak digunakan oleh kode APPMI; backend menggunakan server-side `DATABASE_URL` dan endpoint `/api`. Data API dinonaktifkan untuk Development dan Production; role publik tidak lagi memiliki schema/table/sequence/function privileges. Readiness gate API juga fail-closed jika grant publik muncul kembali.
+- Neon Auth tidak digunakan oleh login APPMI yang memakai custom API/session. Pendaftaran Neon Auth dimatikan dan localhost origin ditolak pada branch yang mengaktifkan Neon Auth. Jumlah Neon Auth user pada Development dan Production sebelum penutupan: 0.
+- Vercel Preview API masih dilindungi deployment authentication. Tidak dibuat public share/bypass link karena aplikasi memuat data umat; authenticated runtime UAT belum dilakukan.
+- PITR provider-level tetap OPEN karena batas snapshot Neon. Backup clone branch Production tersedia, tetapi bukan bukti PITR provider-level.
+- Excel desktop visual/pagination acceptance belum dilakukan. LibreOffice structural smoke dan manifest CI tidak menggantikan pemeriksaan Microsoft Excel desktop.
+- Production database telah dikonsolidasikan; merge ke main dan deployment aplikasi Production tetap terpisah dan belum dilakukan.
 
 ## 12. Checklist sebelum petugas mulai bekerja
 
