@@ -32,10 +32,8 @@ jobs:
           count=0
           total=0
           if [ ! -d "$root" ]; then echo "SOURCE_ROOT_MISSING|$root"; ls -la docs || true; exit 1; fi
-          echo "SOURCE_SCAN_DEBUG|pwd=$(pwd)|root=$root|find_files=$(find "$root" -type f | wc -l)|git_index=$(git ls-files "$root" | wc -l)"
-          find "$root" -type f | head -10 || true
           while IFS= read -r -d '' file; do
-            case "\${file,,}" in
+            case "${file,,}" in
               *.jpg|*.jpeg|*.png|*.webp|*.tif|*.tiff)
                 sha256="$(sha256sum "$file" | cut -d' ' -f1)"
                 size="$(stat -c '%s' "$file")"
