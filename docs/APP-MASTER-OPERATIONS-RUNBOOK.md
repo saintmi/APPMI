@@ -93,7 +93,7 @@ Target database:
 Aturan:
 1. Development adalah sumber implementasi backend terbaru; Production adalah target konsolidasi setelah prasyarat backup, rekonsiliasi, dan cutover terpenuhi.
 2. Jangan menimpa Production dengan branch Development atau mengganti branch Production. Data canonical Production harus dipertahankan dan data OCR/dokumen Development direkonsiliasi record-by-record.
-3. Migrasi harus berurutan dan dijalankan melalui runner yang memvalidasi project, branch ID, database, checksum, serta target yang eksplisit. Runner saat ini masih mengunci target Development; jangan memaksanya untuk Production.
+3. Migrasi harus berurutan dan dijalankan melalui runner yang memvalidasi project, branch ID, database, checksum, serta target yang eksplisit. Runner mendukung target Development dan Production, tetapi target Production hanya dapat dipilih dengan `MIGRATION_TARGET=production`, `EXPECTED_NEON_BRANCH_ID=br-quiet-tooth-a1qh85gb`, dan `ALLOW_PRODUCTION_MIGRATIONS=I_HAVE_VERIFIED_BACKUP_AND_REHEARSAL`. Jangan memasang gate tersebut sebelum backup dan rehearsal sudah diverifikasi ulang.
 4. Ledger Development memuat migrasi 0001–0023; SHA-256 seluruh 23 file cocok pada pemeriksaan 23 November 2026. Production belum memiliki tabel schema_migrations.
 5. Read-only inventory 23 November 2026: Production 314 Umat, 95 KK, 2.001 Peristiwa, 450 dokumen sumber, 184 OCR fields; Development 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 1.052 OCR runs, 1.505 OCR fields.
 6. Sebelum mutasi Production, wajib ada backup terkini yang dapat dipulihkan, validasi restore, baseline row counts/checksum, dry-run seluruh migrasi, serta rencana merge data yang tidak menghapus atau menggandakan record.
