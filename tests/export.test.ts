@@ -409,12 +409,12 @@ describe('Fase2 ekspor template', () => {
       };
       if (jenis === 'BAPTIS') return { ...base, paroki: 'Paroki Test', nomorRegister: 'REG-' + index };
       if (jenis === 'DITERIMA MASUK') return { ...base, asalGerejaKristen: 'Gereja Test', tanpaBaptis: false };
-      if (jenis === 'MUTASI_KELUAR') return { ...base, jenisMutasi: 'Keluar', ruteMutasi: 'KUB-A ke KUB-A', asalTujuan: 'Lingkungan Test' };
+      if (jenis === 'MUTASI_KELUAR') return { ...base, jenisMutasi: 'Keluar', ruteMutasi: 'Paroki lain dalam keuskupan', asalTujuan: 'Lingkungan Test' };
       if (jenis === 'PINDAH AGAMA') return { ...base, agamaBaru: 'Islam' };
       if (jenis === 'KOMUNI PERTAMA') return { ...base, paroki: 'Paroki Test' };
-      if (jenis === 'PERKAWINAN GEREJANI') return { ...base, idUmatPasangan: partner.id, agamaPasangan: 'Katolik' };
-      if (jenis === 'PEMBUBARAN') return { ...base, idUmatPasangan: partner.id, pelaksanaanLewat: 'Pengadilan Gereja' };
-      if (jenis === 'SEMINARI BIARA') return { ...base, jalurSeminariBiara: 'Seminari', statusSeminari: 'Mulai', tanggalMulaiStatus: '01/01/2026' };
+      if (jenis === 'PERKAWINAN GEREJANI') return { ...base, idUmatPasangan: partner.id, agamaPasangan: 'Keduanya Katolik' };
+      if (jenis === 'PEMBUBARAN') return { ...base, idUmatPasangan: partner.id, pelaksanaanLewat: 'Penguasa Gereja' };
+      if (jenis === 'SEMINARI BIARA') return { ...base, jalurSeminariBiara: 'Seminari Menengah', statusSeminari: 'Mulai masuk 2026', tanggalMulaiStatus: '01/01/2026' };
       return base;
     });
 
