@@ -9,7 +9,7 @@ const db = vi.hoisted(() => ({
 }));
 vi.mock('@neondatabase/serverless', () => ({ neon: () => db.sql }));
 
-import { assertSchemaReady } from '../api/_lib/db.js';
+import { assertSchemaReady, assertExpectedNeonBranch } from '../api/_lib/db.js';
 
 describe('database schema readiness gate', () => {
   beforeEach(() => {
@@ -29,6 +29,18 @@ describe('database schema readiness gate', () => {
     }
   });
 
+
+  it('shared auth guard accepts the exact expected Neon branch and database', async () => {
+    process.env.EXPECTED_NEON_BRANCH_ID = 'br-quiet-tooth-a1qh85gb';
+    db.sql.mockResolvedValueOnce([{ branch_id: 'br-quiet-tooth-a1qh85gb', database_name: 'neondb' }]);
+    await expect(assertExpectedNeonBranch()).resolves.toBe(true);
+  });
+
+  it('shared auth guard rejects a branch mismatch before database-backed authentication', async () => {
+    process.env.EXPECTED_NEON_BRANCH_ID = 'br-quiet-tooth-a1qh85gb';
+    db.sql.mockResolvedValueOnce([{ branch_id: 'br-billowing-cherry-a11u5dsk', database_name: 'neondb' }]);
+    await expect(assertExpectedNeonBranch()).rejects.toThrow('neon_branch_identity_mismatch');
+  });
 
   it('fails closed when the connected Neon branch differs from the expected branch', async () => {
     process.env.EXPECTED_NEON_BRANCH_ID = 'br-quiet-tooth-a1qh85gb';
