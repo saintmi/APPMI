@@ -104,8 +104,8 @@ describe('Fase2 ekspor template', () => {
     for (const row of [3, 4, 10, 13, 21, 25, 27, 33]) {
       expect(getRowXml(detail, row)).toMatch(/ht="28.5"/);
     }
-    expect(detail.match(/<pageSetup\\b[^>]*\\/>/)?.[0]).toContain('fitToWidth="1"');
-    expect(detail.match(/<pageSetup\\b[^>]*\\/>/)?.[0]).toContain('fitToHeight="1"');
+    expect(detail.match(/<pageSetup\b[^>]*\/>/)?.[0]).toContain('fitToWidth="1"');
+    expect(detail.match(/<pageSetup\b[^>]*\/>/)?.[0]).toContain('fitToHeight="1"');
     expect(detail).toContain('<pageSetUpPr fitToPage="1"/>');
   }, 180_000);
 
