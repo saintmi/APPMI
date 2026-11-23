@@ -448,15 +448,15 @@ const DATE_CELL_STYLE_ID = 10;
 const DATE_NUMBER_FORMAT_ID = 164;
 
 function normalizeDateNumberFormat(stylesXml: string): string {
-  const cellXfs = stylesXml.match(/<cellXfs\\b[^>]*>([\\s\\S]*?)<\\/cellXfs>/);
+  const cellXfs = stylesXml.match(/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/);
   if (!cellXfs) throw new Error('Gaya tanggal template tidak tersedia.');
-  const xfs = [...cellXfs[1].matchAll(/<xf\\b[^>]*\\/?>(?:<alignment[^>]*\\/>\\s*)?/g)];
+  const xfs = [...cellXfs[1].matchAll(/<xf\b[^>]*\/?>(?:<alignment[^>]*\/>\s*)?/g)];
   const dateXf = xfs[DATE_CELL_STYLE_ID]?.[0];
   const dateAttrs = dateXf ? xmlAttributes(dateXf) : {};
   if (dateAttrs.numFmtId !== String(DATE_NUMBER_FORMAT_ID)) {
     throw new Error('Style tanggal template berubah; ekspor dibatalkan agar tanggal tidak tampil sebagai angka serial.');
   }
-  const numFmt = stylesXml.match(new RegExp('<numFmt\\\\b(?=[^>]*\\\\bnumFmtId="' + DATE_NUMBER_FORMAT_ID + '")[^>]*/>'))?.[0];
+  const numFmt = stylesXml.match(/<numFmt\b(?=[^>]*\bnumFmtId="164")[^>]*\/>/)?.[0];
   if (!numFmt || !/formatCode="[^"]*"/.test(numFmt)) {
     throw new Error('Number format tanggal template tidak ditemukan.');
   }
