@@ -78,12 +78,24 @@ export default async function handler(req, res) {
 
     const bucket = EXPECTED_BUCKET;
     if (action === 'prepare') {
+      // A stable document ID makes prepare/PUT/complete safe to retry after
+      // a network timeout. The same bytes for the same Umat resolve to the
+      // same private object key; identical bytes linked to another Umat remain
+      // a duplicate requiring staff review rather than a second stored copy.
+      const digest = createHash('sha256').update(umatId + ':' + sha256.toLowerCase()).digest('hex');
+      const uuidBytes = Buffer.from(digest.slice(0, 32), 'hex');
+      uuidBytes[6] = (uuidBytes[6] & 0x0f) | 0x50;
+      uuidBytes[8] = (uuidBytes[8] & 0x3f) | 0x80;
+      const uuid = uuidBytes.toString('hex').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+      const id = 'doc_' + uuid;
       const duplicate = await sql`SELECT owner_id FROM storage_objects
-        WHERE checksum_sha256 = ${sha256} AND sync_status = 'VERIFIED' LIMIT 1`;
+        WHERE checksum_sha256 = ${sha256.toLowerCase()} AND sync_status = 'VERIFIED' LIMIT 1`;
       if (duplicate.length) {
+        if (duplicate[0].owner_id === id) {
+          return json(res, 200, { docId: id, alreadyCompleted: true, status: 'VERIFIED' });
+        }
         return json(res, 409, { error: 'Scan dengan isi identik sudah terdaftar. Periksa antrean dokumen sebelum mengunggah ulang.', duplicateDocumentId: duplicate[0].owner_id });
       }
-      const id = 'doc_' + randomUUID();
       const key = `source-documents/${id}`;
       const checksum = Buffer.from(sha256, 'hex').toString('base64');
       const metadata = {
