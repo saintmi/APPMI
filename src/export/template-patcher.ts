@@ -463,6 +463,35 @@ function normalizeDateNumberFormat(stylesXml: string): string {
   return stylesXml.replace(numFmt, numFmt.replace(/formatCode="[^"]*"/, 'formatCode="dd/mm/yyyy"'));
 }
 
+function setWorkbookRowHeight(xml: string, row: number, height: number): string {
+  const rowXml = getRowXml(xml, row);
+  if (!rowXml) throw new Error('Baris REKAP DETAIL tidak ditemukan: ' + row);
+  const opening = rowXml.match(/^<row\b[^>]*>/)?.[0];
+  if (!opening) throw new Error('Tag baris REKAP DETAIL tidak valid: ' + row);
+  let next = opening.replace(/\sht="[^"]*"/, ' ht="' + height + '"');
+  if (!/\sht="/.test(next)) next = next.replace(/>$/, ' ht="' + height + '">');
+  if (!/\scustomHeight="/.test(next)) next = next.replace(/>$/, ' customHeight="1">');
+  return xml.replace(rowXml, next + rowXml.slice(opening.length));
+}
+
+function normalizeRekapDetailPrintLayout(xml: string): string {
+  for (const row of [3, 4, 10, 13, 21, 25, 27, 33]) {
+    xml = setWorkbookRowHeight(xml, row, 28.5);
+  }
+  const pageSetup = xml.match(/<pageSetup\b[^>]*\/>/)?.[0];
+  if (!pageSetup) throw new Error('Page setup REKAP DETAIL tidak ditemukan.');
+  let next = pageSetup
+    .replace(/\sfitToWidth="[^"]*"/, '')
+    .replace(/\sfitToHeight="[^"]*"/, '')
+    .replace(/\sscale="[^"]*"/, '');
+  next = next.replace(/\/>$/, ' fitToWidth="1" fitToHeight="1"/>');
+  xml = xml.replace(pageSetup, next);
+  if (!/<pageSetUpPr\b[^>]*fitToPage="1"/.test(xml)) {
+    throw new Error('REKAP DETAIL harus mempertahankan fitToPage untuk pagination.');
+  }
+  return xml;
+}
+
 function writeTypedCell(
   xml: string,
   ref: string,
@@ -1161,6 +1190,10 @@ export async function patchTemplate(
   sharedStringsXml = sharedStringsXml.replace(/count="\d+"/, 'count="' + sharedReferenceCount + '"');
   sharedStringsXml = sharedStringsXml.replace(/uniqueCount="\d+"/, 'uniqueCount="' + nextSharedIndex + '"');
   zip.file('xl/sharedStrings.xml', sharedStringsXml);
+  const rekapDetailPart = fileByName['REKAP DETAIL'];
+  if (!rekapDetailPart) throw new Error('Sheet REKAP DETAIL tidak ditemukan.');
+  const rekapDetailXml = await zip.file(rekapDetailPart)!.async('text');
+  zip.file(rekapDetailPart, normalizeRekapDetailPrintLayout(rekapDetailXml));
   return await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
 }
 
