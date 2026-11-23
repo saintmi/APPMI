@@ -49,6 +49,29 @@ describe('new Umat audited source scan intake', () => {
     }));
   });
 
+  it('forwards optional OCR evidence without making OCR a prerequisite', async () => {
+    const ocr = { rawText: 'NIK 1234567890123456', confidence: 91.25 };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          docId: 'doc_123e4567-e89b-12d3-a456-426614174000',
+          uploadUrl: 'https://storage.example.test/put',
+          headers: { 'Content-Type': 'image/jpeg' },
+        }),
+      })
+      .mockResolvedValueOnce({ ok: true, status: 200 })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ storageVerified: true, status: 'OCR_DONE', linkStatus: 'PENDING' }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await uploadSourceDocumentForUmat('UM-1', attachment, 'KTP', ocr);
+
+    expect(JSON.parse(String(fetchMock.mock.calls[2][1]?.body))).toEqual(expect.objectContaining({ ocr }));
+  });
+
   it('does not upload again when the server confirms a completed idempotent retry', async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce({
       ok: true,
