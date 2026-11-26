@@ -169,7 +169,7 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
   const judul = jenis ? `Peristiwa ${jenis}` : 'Semua Peristiwa';
 
   return (
-    <div className="page-card">
+    <div className="page-card page-card--wide">
       {(draftRestored || mutasiDraftRestored) && <p className="msg-info" role="status">Draft Peristiwa sebelumnya dipulihkan dari perangkat ini. Periksa kembali semua pilihan sebelum menyimpan.</p>}
       <div className="cluster" style={{ marginBottom: 14, gap: 8, flexWrap: 'wrap' }}>
         <Field label="Pilih Umat (ketik nama)" required>
