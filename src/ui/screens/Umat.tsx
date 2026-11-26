@@ -35,6 +35,8 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
   const [scanPrepared, setScanPrepared] = useState<Lampiran[]>([]);
   const [scanPreview, setScanPreview] = useState<string[]>([]);
   const [kategoriScan, setKategoriScan] = useState<'KTP' | 'KK' | 'KARTU_BAPTIS' | 'KOMUNI_PERTAMA' | 'KRISMA' | 'PERKAWINAN' | 'LAINNYA'>('KTP');
+  const { draftRestored: scanDraftRestored, clearDraft: clearScanDraft } = useFormDraft('form:umat:new:scans', scanPrepared, setScanPrepared, form.show);
+  const { clearDraft: clearCategoryDraft } = useFormDraft('form:umat:new:category', kategoriScan, setKategoriScan, form.show);
   useEffect(() => () => { scanPreview.forEach(url => URL.revokeObjectURL(url)); }, [scanPreview]);
 
   const daftarKUB = st.settings?.daftarKUB ?? [];
@@ -83,7 +85,7 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
         setPesan(`Umat ${createdId} sudah ditambahkan ke data sesi; sinkronisasi penyimpanan belum terkonfirmasi: ${saveError instanceof Error ? saveError.message : String(saveError)}. Jangan kirim ulang; periksa status simpan.`);
         return;
       }
-      await clearDraft();
+      await Promise.all([clearDraft(), clearScanDraft(), clearCategoryDraft()]);
       setForm({
         show: false, nama: '', jenisKelamin: 'Laki-laki', tanggalLahir: '', agama: 'Katolik',
         alamat: '', KUB: '', idKK: '', basisStasi: '', pendidikan: '', pekerjaan: '',
@@ -158,7 +160,7 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
         <span className="muted">{daftar.length} dari {st.umat.length} umat ditampilkan</span>
       </div>
 
-      {form.show && draftRestored && <p className="msg-info" role="status">Draft Umat sebelumnya dipulihkan dari perangkat ini.</p>}
+      {form.show && (draftRestored || scanDraftRestored) && <p className="msg-info" role="status">Draft Umat dan scan sebelumnya dipulihkan dari IndexedDB perangkat ini. Periksa kembali lampiran sebelum menyimpan.</p>}
       {form.show && !draftReady && <p className="muted" role="status">Memeriksa draft tersimpan…</p>}
       {form.show && (
         <div className="card">
