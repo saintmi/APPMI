@@ -80,7 +80,7 @@ export default function KartuKK({ id }: { id: string }) {
     window.location.hash = '#/kk';
   };
 
-  const simpanKK = async (patch: { nomorKK: string; namaKepalaKeluarga: string; alamat: string; KUB: string; rtRw?: string; kodePos?: string; desaKelurahan?: string; kecamatan?: string; kabupatenKota?: string; provinsi?: string; tanggalDikeluarkan?: string }) => {
+  const simpanKK = async (patch: { nomorKK: string; namaKepalaKeluarga: string; alamat: string; KUB: string; rtRw?: string; kodePos?: string; desaKelurahan?: string; kecamatan?: string; kabupatenKota?: string; provinsi?: string; tanggalDikeluarkan?: string; basisStasi?: string; telp?: string; email?: string; statusPerkawinan?: string; tanggalInput?: string; keterangan?: string }) => {
     if (!patch.nomorKK.trim() || !patch.namaKepalaKeluarga.trim() || !patch.KUB) {
       st.tampilkanPesan('Nomor KK, nama kepala keluarga, dan KUB wajib diisi.', 'galat');
       return;
@@ -251,15 +251,16 @@ export default function KartuKK({ id }: { id: string }) {
   );
 }
 
-type FamilyPatch = { nomorKK: string; namaKepalaKeluarga: string; alamat: string; KUB: string; rtRw: string; kodePos: string; desaKelurahan: string; kecamatan: string; kabupatenKota: string; provinsi: string; tanggalDikeluarkan: string };
+type FamilyPatch = { nomorKK: string; namaKepalaKeluarga: string; alamat: string; KUB: string; rtRw: string; kodePos: string; desaKelurahan: string; kecamatan: string; kabupatenKota: string; provinsi: string; tanggalDikeluarkan: string; basisStasi: string; telp: string; email: string; statusPerkawinan: string; tanggalInput: string; keterangan: string };
 
-function EditKKForm({ kk, daftarKUB, onSelesai, onClose }: { kk: { id: string; nomorKK: string; namaKepalaKeluarga: string; alamat: string; KUB: string; rtRw?: string; kodePos?: string; desaKelurahan?: string; kecamatan?: string; kabupatenKota?: string; provinsi?: string; tanggalDikeluarkan?: string }; daftarKUB: string[]; onSelesai: (p: FamilyPatch) => void; onClose: () => void }) {
+function EditKKForm({ kk, daftarKUB, onSelesai, onClose }: { kk: { id: string; nomorKK: string; namaKepalaKeluarga: string; alamat: string; KUB: string; rtRw?: string; kodePos?: string; desaKelurahan?: string; kecamatan?: string; kabupatenKota?: string; provinsi?: string; tanggalDikeluarkan?: string; basisStasi?: string; telp?: string; email?: string; statusPerkawinan?: string; tanggalInput?: string; keterangan?: string }; daftarKUB: string[]; onSelesai: (p: FamilyPatch) => void; onClose: () => void }) {
 
   const [form, setForm] = useState<FamilyPatch>({
     nomorKK: kk.nomorKK, namaKepalaKeluarga: kk.namaKepalaKeluarga, alamat: kk.alamat, KUB: kk.KUB,
     rtRw: kk.rtRw ?? '', kodePos: kk.kodePos ?? '', desaKelurahan: kk.desaKelurahan ?? '',
     kecamatan: kk.kecamatan ?? '', kabupatenKota: kk.kabupatenKota ?? '', provinsi: kk.provinsi ?? '',
-    tanggalDikeluarkan: kk.tanggalDikeluarkan ?? '',
+    tanggalDikeluarkan: kk.tanggalDikeluarkan ?? '', basisStasi: kk.basisStasi ?? '', telp: kk.telp ?? '', email: kk.email ?? '',
+    statusPerkawinan: kk.statusPerkawinan ?? '', tanggalInput: kk.tanggalInput ?? '', keterangan: kk.keterangan ?? '',
   });
 
   return (
@@ -295,6 +296,12 @@ function EditKKForm({ kk, daftarKUB, onSelesai, onClose }: { kk: { id: string; n
           <Field label="Kabupaten/Kota" htmlFor="kk-edit-city"><input id="kk-edit-city" className="field__control" value={form.kabupatenKota} onChange={e => setForm({ ...form, kabupatenKota:e.target.value })} /></Field>
           <Field label="Provinsi" htmlFor="kk-edit-province"><input id="kk-edit-province" className="field__control" value={form.provinsi} onChange={e => setForm({ ...form, provinsi:e.target.value })} /></Field>
           <Field label="Tanggal Dikeluarkan" htmlFor="kk-edit-issued"><input id="kk-edit-issued" className="field__control" value={form.tanggalDikeluarkan} onChange={e => setForm({ ...form, tanggalDikeluarkan:e.target.value })} placeholder="dd/MM/yyyy" /></Field>
+          <Field label="Basis/Stasi" htmlFor="kk-edit-base"><input id="kk-edit-base" className="field__control" value={form.basisStasi} onChange={e => setForm({ ...form, basisStasi:e.target.value })} /></Field>
+          <Field label="Telp/HP" htmlFor="kk-edit-phone"><input id="kk-edit-phone" className="field__control" value={form.telp} onChange={e => setForm({ ...form, telp:e.target.value })} /></Field>
+          <Field label="Email" htmlFor="kk-edit-email"><input id="kk-edit-email" type="email" className="field__control" value={form.email} onChange={e => setForm({ ...form, email:e.target.value })} /></Field>
+          <Field label="Status Perkawinan" htmlFor="kk-edit-marital"><select id="kk-edit-marital" className="field__control" value={form.statusPerkawinan} onChange={e => setForm({ ...form, statusPerkawinan:e.target.value })}><option value="">— Belum diisi —</option>{['Keduanya Katolik','Katolik dan Katekumen','Katolik dan Kristen Lain','Katolik dan Non-Kristen'].map(value=><option key={value} value={value}>{value}</option>)}</select></Field>
+          <Field label="Tanggal Input" htmlFor="kk-edit-created"><input id="kk-edit-created" className="field__control" value={form.tanggalInput} onChange={e => setForm({ ...form, tanggalInput:e.target.value })} placeholder="dd/MM/yyyy" /></Field>
+          <Field label="Keterangan" htmlFor="kk-edit-note"><input id="kk-edit-note" className="field__control" value={form.keterangan} onChange={e => setForm({ ...form, keterangan:e.target.value })} /></Field>
         </div>
         <div className="cluster" style={{ marginTop: 10 }}>
           <button className="btn btn--primary" onClick={() => onSelesai(form)}>
