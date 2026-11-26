@@ -193,3 +193,18 @@ Current implementation commit on `main`: `3ab06811d0a7c0236c58fc9f14f5339ceb1348
 - No deployment, promotion, alias change, or environment-variable mutation was performed during this checkpoint.
 
 **Release decision:** NOT READY for final Production acceptance. The code/CI and database/object inventory evidence are strong, but the remaining gates are real operational requirements, not documentation tasks. Keep Production data intact and do not claim 100% completion until each open gate has direct evidence.
+
+
+
+### P5 remediation follow-up — least-privilege runtime configured, 26 November 2026
+
+A controlled database-role remediation was completed after the 20:37 audit checkpoint:
+
+- Created Neon role `appmi_runtime` on the existing Production branch `br-quiet-tooth-a1qh85gb`, scoped to database `neondb` and schema `public`, with `read_write` access. No Neon branch was created.
+- Verified direct connection as `appmi_runtime`: role is not superuser, cannot create roles or databases, cannot replicate, has no `BYPASSRLS`, is not a member of `neondb_owner`, and has schema USAGE but not CREATE.
+- Verified access needed by the current API: DML privileges across all 29 public tables, required sequence privileges, and EXECUTE on the two API-invoked routines only: `apply_dokumen_review(...)` and `apply_umat_admin_status(...)`. All privilege checks returned zero missing permissions.
+- Updated only the Vercel Production `DATABASE_URL` environment variable to the new role's connection string, stored as a sensitive secret. Preview credentials were not changed. The connection string/password is intentionally not recorded in Git.
+- Confirmed `api/migrate.js` is disabled (HTTP 410) and production migrations remain a separate, explicit local operation through `scripts/db-migrate.js`; the runtime credential does not need DDL privileges.
+- No application deployment was performed. The latest Vercel Production deployment attempt for checkpoint commit `504dc908e2fd4803c792fc9ce21ac02fa3f3346e` is `CANCELED`; project metadata remains `live=false`.
+
+**P5 status:** least-privilege database role and Production environment configuration **PASS — PREDEPLOY VERIFIED**. Actual deployed-runtime connection, authenticated API regression, and login/storage workflow UAT remain **OPEN** until a controlled deployment is authorized after the other acceptance gates pass. Do not revert `DATABASE_URL` to `neondb_owner`.
