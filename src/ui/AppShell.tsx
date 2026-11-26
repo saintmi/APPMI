@@ -51,6 +51,18 @@ export default function AppShell() {
     };
   }, [drawerOpen]);
 
+  useEffect(() => {
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      const status = useAplikasi.getState().statusSimpan;
+      if (status === 'ada-perubahan' || status === 'menyimpan') {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, []);
+
   const siap = st.settings !== null;
 
   const breadcrumbs: { label: string; rute?: Rute }[] = [];
@@ -97,7 +109,9 @@ export default function AppShell() {
                 return (
                   <button
                     key={item.label}
+                    type="button"
                     className={`nav__item ${aktif ? 'nav__item--active' : ''}`}
+                    aria-current={aktif ? 'page' : undefined}
                     onClick={() => {
                       gotoRute(item.rute);
                       setDrawerOpen(false);
@@ -201,7 +215,7 @@ function layarDariRute(r: Rute, st: AplikasiState): ReactNode {
     case 'penanda': return <Penanda />;
     case 'duplikat': return <Duplikat />;
     case 'perubahan': return <Perubahan />;
-    case 'document-center': return <DocumentCenter st={st} />;
+    case 'document-center': return <DocumentCenter st={st} documentId={r.id} />;
     case 'ocr-review': return <OcrNeedsReview st={st} />;
     case 'rekonsiliasi': return <ConflictResolution />;
   }
