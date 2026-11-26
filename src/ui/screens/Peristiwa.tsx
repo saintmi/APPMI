@@ -8,6 +8,7 @@ import { persistensiAktif } from '../../state/autoSave.ts';
 import type { JenisPeristiwa, Peristiwa } from '../../engine/types.ts';
 import PersonLink from '../components/PersonLink.tsx';
 import Field from '../components/Field.tsx';
+import { useFormDraft } from '../../state/formDrafts.ts';
 
 const JENIS_PERISTIWA: JenisPeristiwa[] = [
   'KEMATIAN', 'PINDAH AGAMA', 'MUTASI', 'MUTASI_KELUAR', 'MUTASI_MASUK', 'DITERIMA MASUK',
@@ -40,6 +41,7 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
     agamaBaru: '', jenisMutasi: '', ruteMutasi: '', asalTujuan: '', parokiKeuskupan: '',
     pelaksanaanLewat: '', jalurSeminariBiara: '', statusSeminari: '', tanggalMulaiStatus: '', agamaPasangan: '',
   });
+  const { draftRestored, clearDraft } = useFormDraft('form:peristiwa:' + (jenis || 'semua'), form, setForm);
   const [editId, setEditId] = useState<string | null>(null);
   const [editTanggal, setEditTanggal] = useState('');
   const [cari, setCari] = useState('');
@@ -114,6 +116,7 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
     };
     st.tambahPeristiwa(p);
     await persistensiAktif().simpan(snapshotDari(useAplikasi.getState()));
+    await clearDraft();
     setForm({
       idUmat: '', idUmatPasangan: '', jenis: jenisDefaultUntuk(jenis), tanggal: '', keterangan: '',
       paroki: '', nomorRegister: '', asalGerejaKristen: '', tanpaBaptis: '',
@@ -165,6 +168,7 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
 
   return (
     <div className="page-card">
+      {draftRestored && <p className="msg-info" role="status">Draft Peristiwa sebelumnya dipulihkan dari perangkat ini.</p>}
       <div className="cluster" style={{ marginBottom: 14, gap: 8, flexWrap: 'wrap' }}>
         <Field label="Pilih Umat (ketik nama)" required>
           <div style={{ position: 'relative' }}>
