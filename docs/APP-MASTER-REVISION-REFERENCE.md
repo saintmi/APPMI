@@ -1,5 +1,50 @@
 # APPMI — REFERENSI TUNGGAL REVISI APLIKASI HINGGA FINAL
 
+## Addendum pemetaan lanjutan dokumen keluarga dan antrean OCR — 26 November 2026
+
+**Versi dokumen: 1.17.34**
+
+### Perluasan relasi scan–Umat
+
+Migrasi 0031–0032 menambahkan aturan pemetaan anak berdasarkan urutan yang tertulis pada nama file dan tanggal lahir canonical yang valid/unik dalam KK, serta dokumen lain dengan nama Umat exact dan KUB yang cocok. Dokumen yang memiliki relasi kandidat bertentangan dikecualikan. Tidak ada nilai canonical Umat/KK yang diubah.
+
+- `0031_verified_child_ordinal_links`: 101 target relasi anak; relasi yang sudah disahkan sebelumnya dipertahankan.
+- `0032_exact_misc_document_links`: 16 dokumen dan 22 target relasi dari nama Umat exact; pasangan hanya ditautkan bila satu-satunya pasangan dalam KK.
+- Total migrasi pemetaan data yang diterapkan: `0026` sampai `0032` (7 migrasi), semuanya tercatat di `schema_migrations` dengan checksum.
+
+### Snapshot hasil database setelah migrasi 0032
+
+| Pemeriksaan | Hasil |
+|---|---:|
+| Dokumen scan terdaftar | 784 |
+| Dokumen `APPROVED` | 513 |
+| Dokumen `PENDING` | 270 |
+| Dokumen `NEEDS_CONFIRMATION` | 1 |
+| Relasi dokumen–Umat `APPROVED` | 746 |
+| Relasi `PENDING` | 15 |
+| Relasi `NEEDS_CONFIRMATION` | 16 |
+| Umat dengan minimal satu relasi scan disahkan | 238 dari 314 |
+| Umat tanpa relasi scan disahkan | 76 |
+| Dokumen pending tanpa kandidat relasi | 247 |
+| Dokumen pending dengan kandidat relasi | 24 |
+| Relasi yatim | 0 |
+| Dokumen disahkan tanpa storage `VERIFIED` | 0 |
+| Catatan audit dari migrasi 0026–0032 | 1.259 |
+
+### Perubahan antrean OCR Review
+
+Teks penjelas halaman diperbarui: antrean hanya memuat dokumen yang belum disahkan atau relasinya belum pasti. Dokumen yang sudah dipetakan dan disahkan tidak diminta untuk ditinjau ulang. Kandidat yang masih pending harus diperiksa pada hubungan dokumen–Umat, bukan otomatis mengulang pemeriksaan isi dokumen.
+
+**Batas operasional yang masih terbuka:** 247 dokumen belum memiliki kandidat relasi, 24 dokumen memiliki relasi kandidat yang belum disahkan, dan 76 Umat belum memiliki scan yang disahkan. Jangan membuat relasi otomatis bila nama/identitas, peran keluarga, atau KUB tidak unik. Petugas dapat menggunakan Document Center untuk mencari dan mengaitkan pengecualian.
+
+### Regression dan deployment
+
+- CI run `45842258725` pada commit `e3f4f8afb4c95f5d8bc99d0d347f19f7c7fdec25`: 47 test files lulus, 284 tes lulus, build TypeScript/Vite dan ESLint lulus, dependency audit 0 vulnerability.
+- Perubahan teks antrean OCR sesudah run tersebut tercatat pada commit `608f9976be950954d593fe22c8d87101af665b94`; CI untuk commit terbaru perlu diperiksa sebelum menyatakan source final.
+- Production belum dideploy. Vercel sebelumnya menolak deployment karena kuota harian; deployment baru hanya dilakukan setelah kuota tersedia, lalu harus diverifikasi bahwa `appmi.vercel.app` menunjuk commit terbaru.
+
+---
+
 ## Addendum integrasi spreadsheet terverifikasi dan relasi scan–Umat — 26 November 2026
 
 **Versi dokumen: 1.17.33**
@@ -58,7 +103,7 @@ Dokumen ini tetap menjadi referensi historis untuk keputusan dan acceptance sebe
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.17.33**
+- Versi dokumen: **1.17.34**
 - Tanggal: **26 November 2026**
 - Branch kerja saat ini: `main` (otorisasi pemilik 26 November 2026; lihat addendum terbaru)
 - Repository: `saintmi/APPMI`
