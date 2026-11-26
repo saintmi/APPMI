@@ -2,7 +2,7 @@
 > **Living document · Canonical UX/product reference for the document-centric redesign**
 >
 > Status: **DRAFT BASELINE — owner-approved direction, implementation not yet accepted**  
-> Version: 1.2  
+> Version: 1.3  
 > Created: 26 November 2026  
 > Repository: `saintmi/APPMI` · Target branch: `main`  
 > Application: the existing APPMI application and its existing Production data platform.
@@ -406,9 +406,9 @@ This section is intentionally conservative. It records the known starting point,
 - Search covers source path, document ID, KUB, folder category, and detected category. Review-status filter supports all, pending, needs confirmation, approved, and rejected.
 - Summary reports total, open, approved, and rejected counts across the registry. Each row reports storage verification and counts of person links, event proposals, and OCR fields.
 - Original scan link is shown only where `storage_objects` has a VERIFIED record; the existing source-document API remains responsible for authenticated access.
-- The endpoint independently requires a valid session and admin role. Query length and page size are bounded; invalid filters are rejected. This phase intentionally does not add pagination controls beyond the first 100 records; a cursor-based registry is a follow-up requirement before the registry is considered complete for larger archives.
+- The endpoint independently requires a valid session and admin role. Query length and page size are bounded; invalid filters are rejected. The API and screen support bounded incremental pagination (100 records per page) so staff can traverse the complete registry without loading the archive in one request.
 - Code commits: `64a9151b24e1b76ab141b90911d1e78d8ea9f32b` (API), `2674095bff05a99ac4a471273e53eb6e51a74c1c` (screen).
-- A2 is **IMPLEMENTED; automated CI, authenticated browser UAT, and production API verification pending**. No Neon migration or Production data mutation was performed.
+- A2 is **IMPLEMENTED; automated CI, authenticated browser UAT, and production API verification pending**. Navigation acceptance now covers the Document Center route and page title. No Neon migration or Production data mutation was performed.
 
 ### Status at document creation
 All redesign features in Sections 3–13 were initially **PROPOSED / OWNER-DIRECTED BASELINE**. A1 is now tracked separately above.
@@ -460,4 +460,4 @@ Before implementing A1, perform a read-only baseline audit of:
 5. private object-storage configuration and authenticated preview/download behavior;
 6. latest acceptance matrix and outstanding UAT gates.
 
-A1 navigation foundation and A2 Document Center registry are committed. Next complete A2 pagination, test coverage and authenticated UAT, then implement A3 Document Workspace. Do not make production schema/data changes as part of UI-only phases. Do not deploy until the relevant acceptance gates are met and the owner-directed release target is followed.
+A1 navigation foundation and A2 Document Center registry with pagination are committed. Next verify CI and authenticated UAT, then implement A3 Document Workspace. Do not make production schema/data changes as part of UI-only phases. Do not deploy until the relevant acceptance gates are met and the owner-directed release target is followed.
