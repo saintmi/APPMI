@@ -24,8 +24,6 @@ export default function Home() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setDocumentLoading(true);
-    setDocumentError('');
     void fetch('/api/source-documents?action=center&limit=1&offset=0', {
       credentials: 'same-origin', signal: controller.signal,
     }).then(async response => {
@@ -170,7 +168,7 @@ export default function Home() {
         <div className="card__body">
           {documentError && <div role="alert" className="msg-error work-home__load-error">
             Ringkasan dokumen gagal dimuat: {documentError}
-            <button className="btn btn--secondary btn--sm" onClick={() => setRefreshKey(value => value + 1)}>Coba lagi</button>
+            <button className="btn btn--secondary btn--sm" onClick={() => { setDocumentLoading(true); setDocumentError(''); setRefreshKey(value => value + 1); }}>Coba lagi</button>
           </div>}
           {workItems.length > 0 ? <div className="work-home__task-list">
             {workItems.map(item => <article className="work-home__task" key={item.id}>
