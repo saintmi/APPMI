@@ -2,7 +2,7 @@
 
 **Tanggal verifikasi:** 26 November 2026  
 **Branch kerja:** `main`  
-**HEAD saat dokumentasi ini diperbarui:** `dfaf0f1f2e62be337459792abde21f6827f7d766`  
+**HEAD saat dokumentasi ini diperbarui:** `44ed7bdc9bd78f2495ba4fcb9070daf890c4a833`  
 **HEAD implementasi terakhir yang diuji penuh:** `6301978d17e599cf3ceb5fd62b05b0d08e266d7f` — [CI 45797092029](https://github.com/saintmi/APPMI/actions/runs/45797092029), SUCCESS. Dokumentasi terbaru sebelumnya lulus pada [CI 45797575472](https://github.com/saintmi/APPMI/actions/runs/45797575472); perubahan audit terbaru masih menunggu CI.  
 **CI dokumentasi terbaru sebelum pembaruan metadata ini:** [45131035293](https://github.com/saintmi/APPMI/actions/runs/45131035293), SUCCESS. Preview Vercel untuk branch dan HEAD ini berstatus READY; tidak dipromosikan ke Production.  
 **Batas lingkup:** tidak ada merge ke `main` dan tidak ada deployment aplikasi Production. Database Neon Production sudah dikonsolidasikan sesuai instruksi pemilik.
@@ -11,10 +11,10 @@
 
 | Prioritas | Acceptance gate | Status | Bukti dan batasan |
 |---|---|---|---|
-| P0 | Migrasi dan schema Production | **PASS** | Migrasi 0001–0024 diterapkan; ledger Development dan Production 24/24, checksum identik. Struktur schema telah dibandingkan. |
+| P0 | Migrasi dan schema Production | **PASS — 0001–0025** | Migration 0025 diterapkan transaksional ke Production `br-quiet-tooth-a1qh85gb`; ledger 25 entri, SHA-256 diverifikasi, indeks single-approved-person dihapus, unique relation key tetap ada, fungsi review sembilan argumen. |
 | P0 | Rekonsiliasi data Production | **PASS** | Production dan Development: 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 1.052 OCR runs, 1.505 OCR fields, 85 identity matches, 46 event proposals. Duplicate/orphan/invalid constraints/indexes = 0. |
 | P0 | Backup sebelum konsolidasi | **PASS** | Clone pra-konsolidasi `br-red-sea-a1p4l5cf` dipertahankan dari Production pada LSN `0/3E789140`. |
-| P0 | Provider-level PITR Production | **PASS — RESTORE VERIFIED** | Snapshot `snap-damp-block-a1iwu3vb` dibuat dari Production pascakonsolidasi. Dipulihkan tanpa finalize ke `br-cool-mouse-a1do18xa`. Branch restore siap; 24 migrasi/checksum dan row counts PostgreSQL cocok dengan Production; invalid constraints/indexes = 0. Production tidak di-swap atau ditimpa. Neon Object Storage memang tidak ikut dipulihkan ke branch PITR (storage_objects=0 pada branch restore), tetapi inventaris bucket Production diverifikasi terpisah: 784 objek private, 208,062,944 byte. |
+| P0 | Provider-level PITR Production | **PASS — RESTORE VERIFIED** | Snapshot `snap-damp-block-a1iwu3vb` dibuat dari Production pascakonsolidasi. Dipulihkan tanpa finalize ke `br-cool-mouse-a1do18xa`. Branch restore siap; 24 migrasi/checksum dan row counts PostgreSQL cocok dengan Production; invalid constraints/indexes = 0. Production tidak di-swap atau ditimpa. Neon Object Storage memang tidak ikut dipulihkan ke branch PITR (0 objek pada branch restore), tetapi bucket Production memiliki 784 objek private, 208,062,944 byte. Ledger 24/24 dan row counts PostgreSQL Production cocok dengan branch PITR; tidak dilakukan swap karena tidak ada kehilangan data PostgreSQL yang perlu dipulihkan. |
 | P0 | Public Data API / database role isolation | **PASS** | Data API dinonaktifkan pada Production/Development dan branch aktif terkait; PUBLIC/anonymous/authenticated privileges serta default grants dicabut; schema readiness API fail-closed; Neon Auth signup dinonaktifkan pada branch terkait. |
 | P1 | Local persistence dan restore validation | **PASS IN AUTOMATED TESTS; BROWSER UAT OPEN** | Dexie transaction/rollback, recovery write, snapshot malformed/partial/duplicate/orphan rejection diuji. |
 | P1 | Conflict-safe remote persistence | **PASS IN AUTOMATED TESTS; MULTI-TAB UAT OPEN** | CAS stale-writer rejection dan perlindungan local edits diuji; multi-tab/offline-online belum diuji dalam browser terautentikasi. |
@@ -79,3 +79,10 @@ A gate closes only when the evidence listed for that gate exists. “Implemented
 - `api/_lib/auth.js` invokes the guard before database-backed login throttling, session creation, session verification and session revocation. Data endpoints continue to use the schema readiness gate, which also checks branch identity and public grants.
 - Vercel Preview branch `develop/production-readiness` has `EXPECTED_NEON_BRANCH_ID=br-billowing-cherry-a11u5dsk`; Vercel Production now has `EXPECTED_NEON_BRANCH_ID=br-quiet-tooth-a1qh85gb`. These are plain branch IDs, not credentials. No Production deployment was triggered.
 - Added regression tests for exact branch match, mismatch, and missing Vercel branch configuration. CI [45133225055](https://github.com/saintmi/APPMI/actions/runs/45133225055) on SHA `9ea7ba5d93ad8f64f4d9f501ad8d322a52fea409`: 43 test files / 260 tests passed; npm audit 0 across all severities.
+
+
+### Production migration and recovery verification — 26 November 2026
+- Production branch `br-quiet-tooth-a1qh85gb` and PITR restore branch `br-cool-mouse-a1do18xa` have identical 24-entry migration ledgers/checksums and canonical/document counts before migration: 314 Umat, 95 KK, 2,001 Peristiwa, 784 source docs, 1,052 OCR runs, 1,505 OCR fields, 85 matches, 46 event proposals. No rollback/swap was performed.
+- Migration 0025 applied atomically to Production. Ledger is now 25 entries; checksum `c7850ffbeabb008b2a35524d2845bd4c8d198654ab5093203fae4d8eed54da0c`. Old single-approved-person index absent; relation uniqueness index retained; `apply_dokumen_review` has nine arguments.
+- Production storage: 784 VERIFIED metadata rows, 208,062,944 bytes, 784 actual private bucket objects. PITR branch has zero object-storage objects because Neon Object Storage is independent of PostgreSQL PITR.
+- Post-migration snapshot creation was rejected with `snapshots limit exceeded`; sole manual snapshot and its verified restore branch retained.
