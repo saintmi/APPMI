@@ -135,11 +135,11 @@ Tidak ada role matrix atau scope antarpetugas. Identitas actor tetap dicatat sec
 |---|---|
 | Baseline navigasi/master/dokumen/review/laporan | Existing |
 | Keputusan single-operator | Confirmed |
-| Pusat Kendali task-first | Implementasi awal |
+| Pusat Kendali task-first | Implementasi awal; lint issue teridentifikasi dan diperbaiki pada commit lanjutan |
 | Queue multi-domain lengkap | In progress |
-| Draft recovery lintas layar | Not yet proven |
-| Multi-tab conflict | Automated coverage; browser UAT open |
-| Responsive/accessibility full audit | Open |
+| Draft recovery lintas layar | Global save-in-progress unload warning ditambahkan; form-local draft recovery belum terbukti |
+| Multi-tab conflict | CAS existing; browser UAT open |
+| Responsive/accessibility full audit | Perbaikan awal keyboard semantics, reduced-motion, dan narrow-screen layout; full audit masih open |
 | Authenticated browser UAT | Open |
 | RLS | Tidak dijadikan target default; review arsitektur terpisah |
 
