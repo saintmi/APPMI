@@ -1,5 +1,6 @@
 // ============================================================================
-// Navigasi — grup menu sesuai plan.md §4.4
+// Navigasi APPMI — berorientasi alur kerja petugas dan dokumen sebagai bukti.
+// Hanya rute yang benar-benar tersedia yang boleh ditampilkan sebagai menu.
 // ============================================================================
 
 import type { Rute } from './router.ts';
@@ -16,57 +17,45 @@ export interface MenuGrup {
 }
 
 export const MENU: MenuGrup[] = [
-  { label: 'Beranda', items: [{ label: 'Beranda', rute: { layar: 'beranda' } }] },
+  { label: 'Dashboard', items: [{ label: 'Ringkasan', rute: { layar: 'beranda' } }] },
   {
-    label: 'Data',
+    label: 'Master Data',
     items: [
-      { label: 'Umat', rute: { layar: 'umat' } },
-      { label: 'Keluarga (KK)', rute: { layar: 'kk' } },
+      { label: 'Data Umat', rute: { layar: 'umat' } },
+      { label: 'Data Keluarga', rute: { layar: 'kk' } },
+      { label: 'Peristiwa & Sakramen', rute: { layar: 'peristiwa' } },
       { label: 'Mode Tabel', rute: { layar: 'modetabel' } },
     ],
   },
   {
-    label: 'Peristiwa',
+    label: 'Dokumen & Bukti',
     items: [
-      { label: 'Semua Peristiwa', rute: { layar: 'peristiwa' } },
-      { label: 'Kematian', rute: { layar: 'peristiwa', jenis: 'KEMATIAN' } },
-      { label: 'Pindah Agama', rute: { layar: 'peristiwa', jenis: 'PINDAH AGAMA' } },
-      { label: 'Mutasi', rute: { layar: 'peristiwa', jenis: 'Mutasi' } },
-      { label: 'Mutasi Keluar', rute: { layar: 'peristiwa', jenis: 'MUTASI_KELUAR' } },
-      { label: 'Mutasi Masuk', rute: { layar: 'peristiwa', jenis: 'MUTASI_MASUK' } },
-      { label: 'Diterima Masuk', rute: { layar: 'peristiwa', jenis: 'DITERIMA MASUK' } },
-      { label: 'Pindah Alamat', rute: { layar: 'peristiwa', jenis: 'PINDAH ALAMAT' } },
-
-      { label: 'Sakramen Inisiasi', rute: { layar: 'peristiwa', jenis: 'Sakramen Inisiasi' } },
-      { label: 'Perminyakan Suci', rute: { layar: 'peristiwa', jenis: 'PERMINYAKAN SUCI' } },
-      { label: 'Seminari Biara', rute: { layar: 'peristiwa', jenis: 'SEMINARI BIARA' } },
-      { label: 'Perkawinan Gerejani', rute: { layar: 'peristiwa', jenis: 'PERKAWINAN GEREJANI' } },
-      { label: 'Pembubaran', rute: { layar: 'peristiwa', jenis: 'PEMBUBARAN' } },
+      { label: 'Pemeriksaan Dokumen (OCR)', rute: { layar: 'ocr-review' } },
+      { label: 'Impor Dokumen/Data', rute: { layar: 'impor' } },
     ],
   },
   {
-    label: 'Perlu ditindaklanjuti',
+    label: 'Kualitas & Rekonsiliasi',
     items: [
       { label: 'Perlu dilengkapi', rute: { layar: 'penanda', jenis: 'Perlu dilengkapi' } },
       { label: 'Perlu konfirmasi', rute: { layar: 'penanda', jenis: 'Perlu konfirmasi' } },
       { label: 'Duplikat', rute: { layar: 'duplikat' } },
-      { label: 'Rekonsiliasi Konflik', rute: { layar: 'rekonsiliasi' } },
+      { label: 'Konflik Data', rute: { layar: 'rekonsiliasi' } },
+      { label: 'Riwayat Perubahan', rute: { layar: 'perubahan' } },
     ],
   },
-  { label: 'Rekap', items: [{ label: 'Rekap', rute: { layar: 'rekap' } }] },
   {
-    label: 'Impor / Ekspor',
+    label: 'Laporan',
     items: [
-      { label: 'Impor', rute: { layar: 'impor' } },
-      { label: 'OCR — Needs Review', rute: { layar: 'ocr-review' } },
-      { label: 'Ekspor', rute: { layar: 'ekspor' } },
+      { label: 'Rekap Statistik', rute: { layar: 'rekap' } },
+      { label: 'Ekspor Excel', rute: { layar: 'ekspor' } },
     ],
   },
   {
-    label: 'Pengaturan & Cadangan',
+    label: 'Administrasi',
     items: [
       { label: 'Pengaturan', rute: { layar: 'pengaturan' } },
-      { label: 'Cadangan & Pulihkan', rute: { layar: 'cadangan' } },
+      { label: 'Cadangan & Pemulihan', rute: { layar: 'cadangan' } },
     ],
   },
 ];
