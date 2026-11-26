@@ -27,7 +27,6 @@ describe('Document Workspace',()=>{
     expect(screen.getAllByRole('link',{name:/Buka editor keluarga/})).toHaveLength(2);
     expect(screen.getAllByRole('link',{name:/Buka editor data Umat/})).toHaveLength(2);
     expect(screen.getAllByRole('link',{name:/Buka editor data Umat/}).every(link => link.getAttribute('target') === '_blank')).toBe(true);
-    expect(screen.getByRole('link',{name:/Buka editor data Umat/})).toBeInTheDocument();
   });
 
   it('submits an additional person as a pending mapping candidate',async()=>{
