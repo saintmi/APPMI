@@ -1,5 +1,48 @@
 # APPMI — REFERENSI TUNGGAL REVISI APLIKASI HINGGA FINAL
 
+## Addendum final integrasi scan–Umat, regression, dan status Production — 26 November 2026
+
+**Versi dokumen: 1.17.35**
+
+### Hasil akhir implementasi pada source dan database
+
+- Branch GitHub kerja tetap `main`; tidak ada branch baru.
+- Neon Production/default branch `br-quiet-tooth-a1qh85gb`, database `neondb`: migrasi data `0026` sampai `0032` sudah diterapkan dan checksum SHA-256 seluruhnya tercatat.
+- 784 dokumen scan terdaftar; 513 `APPROVED`, 270 `PENDING`, 1 `NEEDS_CONFIRMATION`.
+- 746 relasi dokumen–Umat `APPROVED`, 15 `PENDING`, 16 `NEEDS_CONFIRMATION`.
+- 238 dari 314 Umat memiliki setidaknya satu relasi scan yang disahkan; 76 belum memiliki relasi scan yang disahkan.
+- 247 dokumen belum memiliki kandidat relasi; 24 dokumen memiliki kandidat relasi yang belum disahkan.
+- 1.259 catatan audit tercatat dari migrasi pemetaan; tidak ditemukan relasi yatim atau dokumen disahkan tanpa objek storage `VERIFIED`.
+- Nilai canonical Umat/KK tidak diubah oleh migrasi pemetaan.
+
+### Perubahan alur aplikasi
+
+- Kartu Umat menampilkan dokumen terkait yang sudah disahkan maupun kandidat yang masih menunggu konfirmasi. Preview hanya tersedia untuk relasi yang disahkan.
+- Document Workspace mendukung satu dokumen ditautkan ke beberapa Umat, dengan peran per orang.
+- OCR Review hanya mengantrekan dokumen yang belum disahkan atau relasinya belum pasti; dokumen yang sudah dipetakan tidak diminta ditinjau ulang.
+- Document Center menampilkan jumlah dokumen belum terhubung, relasi menunggu, dan storage yang belum diverifikasi.
+- Dokumen yang tidak dapat dipasangkan dengan bukti unik tetap menjadi pengecualian; jangan membuat relasi berdasarkan kemiripan nama saja.
+
+### Regression final source
+
+- Commit source terbaru: `d543c850d6aa533f8cebc17c75a2a6c12b62bd07`.
+- CI run `45843613400` lulus: 48 test files, 285 tests, TypeScript/Vite production build, ESLint, dependency vulnerability gate (0 vulnerabilities), dan audit workbook 17 sheet beserta manifest.
+- Run: https://github.com/saintmi/APPMI/actions/runs/45843613400
+
+### Status Production deployment
+
+- Alias `https://appmi.vercel.app/` saat pemeriksaan menunjuk deployment `dpl_8hSYE44T1MDdWhsJQ9cudCQ8H31z`, state `READY`, commit `a7e0fcc71d944af7cf474a1a04e000bd8833f9d3`.
+- Deployment tersebut sudah memuat alur utama relasi scan pada Kartu Umat dan antrean OCR unresolved-only.
+- Source terbaru `d543c85` menambahkan ringkasan metrik Document Center, tetapi belum live.
+- Upaya satu kali deployment source terbaru ditolak Vercel dengan HTTP 402 `api-deployments-free-per-day`, `retryAfter=86400` (lebih dari 100 deployment per hari). Tidak dilakukan perubahan billing/plan dan tidak ada upaya bypass. Lingkungan ini tidak memiliki Vercel CLI yang terautentikasi untuk fallback.
+- Setelah kuota pulih, deploy commit `d543c85` satu kali, lalu verifikasi alias dan smoke test. Deployment belum boleh dinyatakan selesai sebelum langkah ini lulus.
+
+### UAT yang tetap memerlukan sesi petugas
+
+Authenticated UAT untuk login, scan multi-berkas, retry, preview/download, penautan multi-Umat, konflik multi-tab, ekspor Excel desktop/print, serta aksesibilitas keyboard/screen reader belum dapat dijalankan tanpa sesi petugas. Ini tidak menghalangi migrasi dan regression source, tetapi tetap menjadi gate operasional.
+
+---
+
 ## Addendum pemetaan lanjutan dokumen keluarga dan antrean OCR — 26 November 2026
 
 **Versi dokumen: 1.17.34**
@@ -103,7 +146,7 @@ Dokumen ini tetap menjadi referensi historis untuk keputusan dan acceptance sebe
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.17.34**
+- Versi dokumen: **1.17.35**
 - Tanggal: **26 November 2026**
 - Branch kerja saat ini: `main` (otorisasi pemilik 26 November 2026; lihat addendum terbaru)
 - Repository: `saintmi/APPMI`
