@@ -137,7 +137,7 @@ Tidak ada role matrix atau scope antarpetugas. Identitas actor tetap dicatat sec
 | Keputusan single-operator | Confirmed |
 | Pusat Kendali task-first | Implemented; build + lint PASS on CI `45812230773` |
 | Queue multi-domain | Implemented from active local flags + API summary; automated regression PASS; semantic overlap documented |
-| Context recovery | Document Workspace deep link, open-in-new-tab, Document Center filter restore, beforeunload guard, and IndexedDB form-draft recovery implemented for Umat intake + compressed scans, Umat editor, KK create/edit, Peristiwa form/options, and Import workbook/sheet mapping |
+| Context recovery | Document Workspace deep links, open-in-new-tab, Document Center filter restore, beforeunload guard, and IndexedDB form-draft recovery implemented for Umat intake + compressed scans, Umat editor, KK create/edit, Peristiwa form/options, and Import workbook/sheet mapping |
 | Multi-tab conflict | Existing CAS/version conflict flow retained; automated persistence/conflict tests in suite PASS; browser UAT open |
 | Responsive/accessibility | Global search combobox semantics/empty state, nav aria-current, reduced-motion, and narrow-screen refinements implemented; automated lint/build PASS; manual screen-reader/device audit open |
 | Authenticated browser UAT | Open — no new Vercel deployment or authenticated browser session used in this work; must be tested before release |
@@ -146,9 +146,7 @@ Tidak ada role matrix atau scope antarpetugas. Identitas actor tetap dicatat sec
 ## 10. Catatan perubahan
 - 26 Nov 2026 — UX-2/UX-4 implementation: Document Workspace deep links and new-tab support; Document Center filters retained in sessionStorage; unload guard for changes currently being saved; global search keyboard/combobox semantics and empty state; responsive/reduced-motion refinements. CI run `45812230773` SUCCESS: TypeScript/Vite build, ESLint, dependency vulnerability gate, 17-sheet workbook export + manifest, 46 test files / 279 tests PASS. No Vercel deployment, Neon migration, or Production data change.
 - Batasan UX-2 yang tetap eksplisit: form-local unsaved values (mis. draft Umat/KK/Peristiwa/Impor sebelum menekan Simpan/Impor) belum memiliki pemulihan lintas route. Browser unload guard hanya melindungi status perubahan global `ada-perubahan`/`menyimpan`; jangan menafsirkan ini sebagai full draft recovery.
-
 - 26 Nov 2026 — Mengganti asumsi multi-petugas dengan desain satu operator multi-task. Pusat Kendali menjadi entry point operasional. RLS dinilai proporsional, bukan checklist wajib.
-
 
 ## 11. UX-6 through UX-8 and P2–P6 implementation audit — 26 November 2026
 
@@ -182,18 +180,22 @@ Tidak ada role matrix atau scope antarpetugas. Identitas actor tetap dicatat sec
 
 **Safety:** no Neon Production data/schema writes and no branch creation were performed. A controlled Vercel Production deployment is now READY. Do not describe UX-7/UX-8 or P2/P3/P4/P5/P6 as fully accepted until the explicitly open manual/runtime gates have evidence.
 
-
-## P5 least-privilege remediation follow-up — 26 November 2026
+## 12. P5 least-privilege remediation follow-up — 26 November 2026
 
 Neon Production now has a dedicated `appmi_runtime` login scoped to `neondb/public`. Direct connection checks confirmed no superuser, BYPASSRLS, CREATE, role-management, database-creation, or replication privileges; the role has DML on the 29 application tables, required sequence access, and EXECUTE only on the two stored routines invoked by the API. Vercel Production `DATABASE_URL` was updated as a sensitive variable. The owner credential remains outside the runtime environment for controlled migrations.
 
 The role and environment configuration are predeploy-verified, and the latest available Production deployment uses `appmi_runtime` configuration. Actual runtime identity under authenticated API requests and browser workflow tests remain open. Never restore `neondb_owner` as the application runtime credential.
 
-
-## Finalization and Production deployment checkpoint — 26 November 2026
+## 13. Finalization and Production deployment checkpoint — 26 November 2026
 
 - Owner-authorized source branch: `main`; no new branch created.
 - Current implementation and UX revisions remain the single-operator multi-task design; no multi-staff accounts, assignment, or approval hierarchy added.
 - Latest source HEAD `855a1f450065bcbd5efdbc83d384914c919e29ff`; CI [45831231975](https://github.com/saintmi/APPMI/actions/runs/45831231975) SUCCESS: 47 files / 283 tests, Node 24, build/lint/dependency gate/workbook 17-sheet + manifest PASS. The final source change sets PWA manifest language to Indonesian.
 - Vercel Production deployment `dpl_DE3uhky2uEpbZYaJzBcU51jW7CT5` READY from `main` commit `3bb88e7da671a6620e8151a16d6360eead66e2b4`; alias `appmi.vercel.app` assigned and root/assets respond HTTP 200. The latest `855a1f4` PWA manifest correction is not yet deployed because Vercel returned HTTP 402 deployment quota (100/day; retryAfter 24h).
 - Post-deploy authenticated E2E, manual screen-reader/device audit, Microsoft Excel desktop acceptance, and independent object-storage backup/restore remain OPEN. These must not be marked accepted from CI alone.
+
+## 14. Dokumen pendamping visual/layout/CSS — 26 November 2026
+
+Dokumen tunggal yang mengikat untuk menerjemahkan rencana UX menjadi layout dan CSS adalah **[APP-MASTER-STAFF-UX-LAYOUT-CSS-SPEC.md](./APP-MASTER-STAFF-UX-LAYOUT-CSS-SPEC.md)**.
+
+Dokumen pendamping tersebut memuat wireframe desktop/mobile, struktur App Shell dan navigasi, layout final Pusat Kendali, pola halaman domain, design tokens yang mengikuti `global.css`, CSS implementasi, breakpoint, pemetaan ke source, dan acceptance criteria visual/fungsional. Dokumen ini tidak menggantikan dokumen induk dan tidak memecah spesifikasi menjadi beberapa dokumen tambahan. Jika ada perbedaan, dokumen induk mengatur keputusan produk/workflow; dokumen pendamping mengatur visual/layout/CSS sesuai keputusan induk.
