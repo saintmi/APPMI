@@ -14,11 +14,11 @@ Dokumen ini tetap menjadi referensi historis untuk keputusan dan acceptance sebe
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.17.24**
-- Tanggal: **23 November 2026**
-- Branch kerja: `develop/production-readiness`
+- Versi dokumen: **1.17.32**
+- Tanggal: **26 November 2026**
+- Branch kerja saat ini: `main` (otorisasi pemilik 26 November 2026; lihat addendum terbaru)
 - Repository: `saintmi/APPMI`
-- Status: **Neon Production database konsolidasi PASS; CI/security gates PASS; authenticated browser UAT, Excel desktop, Production storage runtime probe, dan provider-level PITR masih OPEN; aplikasi Production belum dideploy**
+- Status: **implementasi UX-2–UX-8 dan P0–P6 telah melalui regression 283/283; Neon Production migration 0025 dan least-privilege runtime PASS; deployment Vercel Production READY pada 26 November; authenticated UAT, pemeriksaan Excel desktop, accessibility manual, dan backup object-storage independen masih OPEN**
 - Pemilik keputusan: pemilik aplikasi
 
 > **Instruksi wajib untuk setiap sesi kerja:** baca dokumen ini terlebih dahulu. Jangan meminta pengguna mengulang keputusan yang sudah tercatat di sini. Setiap fase penting yang selesai harus memperbarui dokumen ini (nomor versi, tanggal, perubahan, commit, hasil tes, bukti, dan sisa pekerjaan) sebelum berpindah ke fase berikutnya. Dokumen ini menggantikan dokumen spesifikasi revisi tambahan yang sebelumnya dibuat.
@@ -2222,3 +2222,37 @@ Pemilik aplikasi menegaskan bahwa saat ini hanya ada satu petugas. Karena itu, k
 - CI run `45812230773` SUCCESS: build, ESLint, dependency vulnerability gate, 17-sheet export/manifest, 46 test files / 279 tests.
 - No Vercel deployment; no Neon Production migration/data changes.
 - Still open: form-local draft recovery before explicit save/import, manual accessibility/device audit, and authenticated browser UAT. These are not represented as PASS.
+
+
+## Addendum 1.17.32 — Finalisasi sumber, otorisasi main, dan deployment Production (26 November 2026)
+
+### Otorisasi pemilik dan alur rilis
+- Pemilik meminta seluruh revisi APPMI difinalisasi dan mengizinkan deployment Vercel **setelah** revisi sumber dan regression final selesai. Otorisasi ini memperbarui larangan historis mengubah `main`/deploy tanpa persetujuan eksplisit; tidak mengubah aturan keselamatan data atau larangan membuat branch baru yang tidak diperlukan.
+- Seluruh perubahan lanjutan dilakukan pada branch canonical `main`; tidak ada branch Git baru dibuat.
+- CI quality workflow diselaraskan dengan runtime Vercel Node 24: `actions/checkout@v7`, `actions/setup-node@v7`, `actions/upload-artifact@v7`, `node-version: 24`. Trigger CI dibatasi ke `main`.
+- CI [45827314566](https://github.com/saintmi/APPMI/actions/runs/45827314566) pada `43a3d4e7d5bc9147b87f7a1056fc2c3c01d24f5e` SUCCESS: TypeScript/Vite build, ESLint, dependency audit gate, workbook 17-sheet + manifest, 47 test files / 283 tests PASS; warning Node 20 tidak muncul.
+- Acceptance matrix diperbarui di commit `b9b6676f42cc71cd8490b77562952a6b94cf5718`; CI untuk commit dokumentasi tersebut dijalankan terpisah.
+
+### Neon Production dan storage
+- Database canonical tetap Neon project `tiny-band-97639755`, branch `br-quiet-tooth-a1qh85gb`, database `neondb`, ledger 25 migrasi.
+- Direct runtime role check sebagai `appmi_runtime`: tanpa superuser, BYPASSRLS, CREATE schema, role/database creation, atau replication; DML 29/29 tabel; sequence 5/5; hanya dua stored routine API yang dapat dieksekusi.
+- Data Production dibaca tanpa perubahan: 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 784 metadata storage, 25 migration entries.
+- Bucket `appmi-source-documents` private: 784 objek aktual, 208,062,944 byte, 0 zero-byte; semua key memakai prefix `source-documents/`; metadata 784/784 VERIFIED.
+- Environment Production diverifikasi cocok dengan kontrak kode: `DATABASE_URL`, `AUTH_SECRET`, `APP_USERNAME`, `APP_PASSWORD`, `AWS_BUCKET`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `EXPECTED_NEON_BRANCH_ID=br-quiet-tooth-a1qh85gb`, `MIGRATION_TARGET=production`, `RUN_SOURCE_STORAGE_SYNC=false`, dan `FRONTEND_ORIGIN=https://appmi.vercel.app`. Nilai secret tidak dibaca atau dicatat ke Git.
+- Tidak ada perubahan schema, row data, role, bucket, atau objek Production pada audit final ini.
+
+### Deployment Production
+- Penyebab deployment sebelumnya CANCELED teridentifikasi sebagai ignored-build-step (Vercel errorLink mengarah ke dokumentasi ignored build step), bukan kegagalan aplikasi. Pengaturan `commandForIgnoringBuildStep` dibersihkan menjadi `null`.
+- Vercel Production deployment `dpl_9sFgA7J5J25sWxQLHv6R4YFfGExU` mencapai **READY**, source commit `b9b6676f42cc71cd8490b77562952a6b94cf5718`, branch `main`.
+- Alias `appmi.vercel.app`, `appmi-appmi.vercel.app`, dan `appmi-git-main-appmi.vercel.app` berhasil dipetakan ke deployment tersebut; domain `appmi.vercel.app` terdaftar dan verified.
+- Vercel build TypeScript/Vite dan PWA berhasil. Peringatan non-blocking: JavaScript chunk 721.67 kB (gzip 210.51 kB) melewati ambang 500 kB; npm memberi peringatan konfigurasi `cache-dir` dan allowlist postinstall `tesseract.js`. Build tetap READY.
+- Runtime log/error query pada jendela awal pascadeploy tidak menemukan error, tetapi belum ada authenticated request yang menghasilkan bukti E2E. Metadata project `live=false` masih dilaporkan walaupun deployment READY dan alias terpasang; jangan mengklaim traffic aplikasi telah teruji.
+
+### Gerbang pascadeploy yang masih terbuka
+1. Authenticated browser UAT: login/sesi, pendaftaran Umat baru dengan banyak scan, retry parsial, upload dan verifikasi HEAD/GET, private preview/download, review manual, audit trail, ekspor, offline/online, dan multi-tab.
+2. Accessibility manual: keyboard-only, screen reader, perangkat fisik ponsel/tablet.
+3. Microsoft Excel desktop: visual layout, formula, dropdown, named range, dan pagination.
+4. Backup object storage independen di luar Neon dan restore rehearsal. PostgreSQL PITR tidak mencakup Neon Object Storage; inventaris 784/784 VERIFIED bukan pengganti backup/restore.
+5. Optimasi chunk JavaScript dapat dilakukan sebagai peningkatan performa terpisah; warning ini tidak menggagalkan build/deployment.
+
+**Status:** source + automated regression PASS; Production deployment READY. Jangan menandai final operational acceptance 100% sampai gerbang manual/runtime di atas memiliki bukti.

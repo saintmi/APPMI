@@ -1,9 +1,9 @@
 # APPMI — Panduan Operasional Petugas dan Pemulihan
 
-**Versi:** 1.2  
-**Tanggal:** 23 November 2026  
+**Versi:** 1.3  
+**Tanggal:** 26 November 2026  
 **Repository:** saintmi/APPMI  
-**Branch kerja:** develop/production-readiness  
+**Branch kerja saat ini:** main  
 **Lingkup:** operasional backend/database Development dan Neon Production setelah konsolidasi 23 November 2026. Deployment aplikasi Production tetap terpisah.
 
 ## 1. Prinsip pengelolaan data
@@ -200,3 +200,16 @@ Aturan:
 - `npm run build` completed: TSC/Vite build succeeded. Non-blocking warnings: unknown npm `cache-dir` config, tesseract.js install-script allowlist warning, and 711.74 kB JS chunk warning.
 - Runtime logs and runtime errors query returned no entries. Authenticated browser UAT has not been performed; zero logs is not proof of successful login or feature workflows.
 - Vercel project metadata still reports `live:false` while deployment is READY. Confirm the domain alias resolves correctly and perform authenticated UAT before marking final operational acceptance.
+
+
+## 12. Checkpoint rilis Production — 26 November 2026
+
+- Source branch `main`; CI final [45827314566](https://github.com/saintmi/APPMI/actions/runs/45827314566) PASS, 47 test files / 283 tests, Node 24.
+- Vercel deployment READY: `dpl_9sFgA7J5J25sWxQLHv6R4YFfGExU`, commit `b9b6676f42cc71cd8490b77562952a6b94cf5718`, alias `appmi.vercel.app`.
+- Neon Production tetap `br-quiet-tooth-a1qh85gb/neondb`; runtime role `appmi_runtime` least-privilege. Jangan mengganti `DATABASE_URL` ke `neondb_owner`.
+- Private storage: bucket `appmi-source-documents`, 784/784 objek VERIFIED. `RUN_SOURCE_STORAGE_SYNC=false` harus tetap dipertahankan pada build normal.
+- Jangan melakukan migrasi atau perubahan data Production hanya untuk UAT. Gunakan data uji sintetis dan hapus melalui alur aplikasi yang diaudit jika ada transaksi pengujian yang dibuat.
+- UAT autentikasi/storage, aksesibilitas manual, Excel desktop, dan backup object-storage independen belum dibuktikan. PostgreSQL PITR tidak mencakup object storage.
+- Build Vercel memiliki warning chunk JavaScript 721.67 kB dan npm config/install-script warning; tidak menghalangi deployment READY.
+
+**Aturan rilis:** jangan menganggap status READY sebagai bukti bahwa petugas sudah menyelesaikan UAT. Catat hasil login, upload/HEAD/GET, preview/download, review, export, offline/online, dan multi-tab secara terpisah.

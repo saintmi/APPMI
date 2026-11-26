@@ -188,3 +188,12 @@ Tidak ada role matrix atau scope antarpetugas. Identitas actor tetap dicatat sec
 Neon Production now has a dedicated `appmi_runtime` login scoped to `neondb/public`. Direct connection checks confirmed no superuser, BYPASSRLS, CREATE, role-management, database-creation, or replication privileges; the role has DML on the 29 application tables, required sequence access, and EXECUTE only on the two stored routines invoked by the API. Vercel Production `DATABASE_URL` was updated as a sensitive variable. The owner credential remains outside the runtime environment for controlled migrations.
 
 No Vercel deployment was performed. The role and environment configuration are predeploy-verified; actual runtime and authenticated browser tests remain open. Never restore `neondb_owner` as the application runtime credential.
+
+
+## Finalization and Production deployment checkpoint — 26 November 2026
+
+- Owner-authorized source branch: `main`; no new branch created.
+- Current implementation and UX revisions remain the single-operator multi-task design; no multi-staff accounts, assignment, or approval hierarchy added.
+- CI [45827314566](https://github.com/saintmi/APPMI/actions/runs/45827314566): Node 24, build/lint/security gate/workbook 17-sheet + manifest PASS; 47 test files / 283 tests PASS.
+- Vercel Production deployment `dpl_9sFgA7J5J25sWxQLHv6R4YFfGExU` READY from `main` commit `b9b6676f42cc71cd8490b77562952a6b94cf5718`; alias `appmi.vercel.app` assigned.
+- Post-deploy authenticated E2E, manual screen-reader/device audit, and Microsoft Excel desktop acceptance remain OPEN. These must not be marked accepted from CI alone.
