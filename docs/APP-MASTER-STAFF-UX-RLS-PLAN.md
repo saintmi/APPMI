@@ -177,7 +177,14 @@ Tidak ada role matrix atau scope antarpetugas. Identitas actor tetap dicatat sec
 | P2 — registry/private storage/review | Production read-only inventory: 784 source documents, 784 VERIFIED private-object metadata rows, 85 person links; private storage presign endpoint now explicitly rejects a valid non-admin token before S3 access; authorization and checksum/read-back tests pass | Implementation + inventory PASS; authenticated runtime upload/HEAD/GET/preview/download UAT OPEN |
 | P3 — 17-sheet workbook | CI workbook generation and manifest pass; existing full-volume synthetic workbook/LibreOffice structural smoke remains evidence | CI PASS; Microsoft Excel desktop visual/pagination inspection OPEN |
 | P4 — backup/recovery | Existing PostgreSQL PITR restore evidence remains valid; Neon Object Storage is separate and was not restored with PITR | PostgreSQL restore PASS; independent object-storage backup/restore rehearsal OPEN |
-| P5 — security | Session lifecycle, revocation, login throttle, CORS and API authorization tests pass; private-storage signer now checks admin capability | Automated security PASS; Production DB runtime still connects as `neondb_owner` (BYPASSRLS); least-privilege runtime role and authenticated runtime UAT OPEN. RLS is not enabled indiscriminately. |
+| P5 — security | Session lifecycle, revocation, login throttle, CORS and API authorization tests pass; private-storage signer checks admin capability; Neon Production role `appmi_runtime` is scoped to `neondb/public`, has no BYPASSRLS/DDL/role-creation privileges, and has only the required API routine EXECUTE grants; Vercel Production `DATABASE_URL` is configured for this role | Automated and predeploy least-privilege checks PASS; deployed-runtime and authenticated UAT remain OPEN until a controlled deployment. RLS is not enabled indiscriminately. |
 | P6 — release acceptance | Full CI run 45819812381 SUCCESS, 47 files / 283 tests; no Production data/schema change | Automated regression PASS; authenticated E2E, Excel desktop and final operational sign-off OPEN |
 
 **Safety:** no Neon Production writes/schema changes, no branch creation, and no Vercel deployment were performed. Production inventory was read-only. Do not describe UX-7/UX-8 or P2/P3/P4/P5/P6 as fully accepted until the explicitly open manual/runtime gates have evidence.
+
+
+## P5 least-privilege remediation follow-up — 26 November 2026
+
+Neon Production now has a dedicated `appmi_runtime` login scoped to `neondb/public`. Direct connection checks confirmed no superuser, BYPASSRLS, CREATE, role-management, database-creation, or replication privileges; the role has DML on the 29 application tables, required sequence access, and EXECUTE only on the two stored routines invoked by the API. Vercel Production `DATABASE_URL` was updated as a sensitive variable. The owner credential remains outside the runtime environment for controlled migrations.
+
+No Vercel deployment was performed. The role and environment configuration are predeploy-verified; actual runtime and authenticated browser tests remain open. Never restore `neondb_owner` as the application runtime credential.
