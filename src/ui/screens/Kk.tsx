@@ -11,6 +11,7 @@ import { parseTanggal } from '../../engine/tanggal.ts';
 
 
 import Field from '../components/Field.tsx';
+import { useFormDraft } from '../../state/formDrafts.ts';
 
 export default function Kk() {
   const st = useAplikasi();
@@ -19,6 +20,7 @@ export default function Kk() {
     desaKelurahan: '', basisStasi: '', telp: '', email: '',
     statusPerkawinan: '', tanggalInput: '', keterangan: '',
   });
+  const { draftRestored, clearDraft } = useFormDraft('form:kk:new', form, setForm, form.show);
   const [pesan, setPesan] = useState('');
   const [cari, setCari] = useState('');
   const [filterKUB, setFilterKUB] = useState('');
@@ -53,6 +55,7 @@ export default function Kk() {
       tanggalInput: form.tanggalInput, keterangan: form.keterangan, lampiran: [] };
     st.tambahKk(k);
     await persistensiAktif().simpan(snapshotDari(st));
+    await clearDraft();
     setForm({
       show: false, nomorKK: '', namaKepalaKeluarga: '', alamat: '', KUB: '',
       desaKelurahan: '', basisStasi: '', telp: '', email: '',
@@ -181,6 +184,7 @@ export default function Kk() {
 
       </div>
 
+      {form.show && draftRestored && <p className="msg-info" role="status">Draft KK sebelumnya dipulihkan dari perangkat ini.</p>}
       {form.show && (
         <div className="card">
           <div className="card__header">
