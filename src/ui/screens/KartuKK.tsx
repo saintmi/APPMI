@@ -80,7 +80,16 @@ export default function KartuKK({ id }: { id: string }) {
     window.location.hash = '#/kk';
   };
 
-  const simpanKK = async (patch: { nomorKK: string; namaKepalaKeluarga: string; alamat: string; KUB: string }) => {
+  const simpanKK = async (patch: { nomorKK: string; namaKepalaKeluarga: string; alamat: string; KUB: string; rtRw?: string; kodePos?: string; desaKelurahan?: string; kecamatan?: string; kabupatenKota?: string; provinsi?: string; tanggalDikeluarkan?: string }) => {
+    if (!patch.nomorKK.trim() || !patch.namaKepalaKeluarga.trim() || !patch.KUB) {
+      st.tampilkanPesan('Nomor KK, nama kepala keluarga, dan KUB wajib diisi.', 'galat');
+      return;
+    }
+    const duplicate = st.kk.find(item => item.id !== kk.id && item.nomorKK.trim().toLowerCase() === patch.nomorKK.trim().toLowerCase());
+    if (duplicate) {
+      st.tampilkanPesan('Nomor KK sudah digunakan oleh keluarga ' + duplicate.id + '.', 'galat');
+      return;
+    }
     st.ubahKk(kk.id, patch);
     await persistensiAktif().simpan(snapshotDari(useAplikasi.getState()));
     st.tampilkanPesan('Data KK disimpan.', 'ok');
@@ -242,10 +251,15 @@ export default function KartuKK({ id }: { id: string }) {
   );
 }
 
-function EditKKForm({ kk, daftarKUB, onSelesai, onClose }: { kk: { id: string; nomorKK: string; namaKepalaKeluarga: string; alamat: string; KUB: string }; daftarKUB: string[]; onSelesai: (p: { nomorKK: string; namaKepalaKeluarga: string; alamat: string; KUB: string }) => void; onClose: () => void }) {
+type FamilyPatch = { nomorKK: string; namaKepalaKeluarga: string; alamat: string; KUB: string; rtRw: string; kodePos: string; desaKelurahan: string; kecamatan: string; kabupatenKota: string; provinsi: string; tanggalDikeluarkan: string };
 
-  const [form, setForm] = useState<{ nomorKK: string; namaKepalaKeluarga: string; alamat: string; KUB: string }>({
+function EditKKForm({ kk, daftarKUB, onSelesai, onClose }: { kk: { id: string; nomorKK: string; namaKepalaKeluarga: string; alamat: string; KUB: string; rtRw?: string; kodePos?: string; desaKelurahan?: string; kecamatan?: string; kabupatenKota?: string; provinsi?: string; tanggalDikeluarkan?: string }; daftarKUB: string[]; onSelesai: (p: FamilyPatch) => void; onClose: () => void }) {
+
+  const [form, setForm] = useState<FamilyPatch>({
     nomorKK: kk.nomorKK, namaKepalaKeluarga: kk.namaKepalaKeluarga, alamat: kk.alamat, KUB: kk.KUB,
+    rtRw: kk.rtRw ?? '', kodePos: kk.kodePos ?? '', desaKelurahan: kk.desaKelurahan ?? '',
+    kecamatan: kk.kecamatan ?? '', kabupatenKota: kk.kabupatenKota ?? '', provinsi: kk.provinsi ?? '',
+    tanggalDikeluarkan: kk.tanggalDikeluarkan ?? '',
   });
 
   return (
@@ -274,6 +288,13 @@ function EditKKForm({ kk, daftarKUB, onSelesai, onClose }: { kk: { id: string; n
             </select>
 
           </Field>
+          <Field label="RT/RW"><input className="field__control" value={form.rtRw} onChange={e => setForm({ ...form, rtRw:e.target.value })} /></Field>
+          <Field label="Kode Pos"><input className="field__control" value={form.kodePos} onChange={e => setForm({ ...form, kodePos:e.target.value })} /></Field>
+          <Field label="Desa/Kelurahan"><input className="field__control" value={form.desaKelurahan} onChange={e => setForm({ ...form, desaKelurahan:e.target.value })} /></Field>
+          <Field label="Kecamatan"><input className="field__control" value={form.kecamatan} onChange={e => setForm({ ...form, kecamatan:e.target.value })} /></Field>
+          <Field label="Kabupaten/Kota"><input className="field__control" value={form.kabupatenKota} onChange={e => setForm({ ...form, kabupatenKota:e.target.value })} /></Field>
+          <Field label="Provinsi"><input className="field__control" value={form.provinsi} onChange={e => setForm({ ...form, provinsi:e.target.value })} /></Field>
+          <Field label="Tanggal Dikeluarkan"><input className="field__control" value={form.tanggalDikeluarkan} onChange={e => setForm({ ...form, tanggalDikeluarkan:e.target.value })} placeholder="dd/MM/yyyy" /></Field>
         </div>
         <div className="cluster" style={{ marginTop: 10 }}>
           <button className="btn btn--primary" onClick={() => onSelesai(form)}>
