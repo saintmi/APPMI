@@ -4,9 +4,11 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - main
       - develop/production-readiness
   pull_request:
     branches:
+      - main
       - develop/production-readiness
 
 permissions:
