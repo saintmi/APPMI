@@ -156,3 +156,40 @@ Current implementation commit on `main`: `3ab06811d0a7c0236c58fc9f14f5339ceb1348
 - P5: authentication/session/CORS/API authorization automated tests pass. Production database connection still uses `neondb_owner` with BYPASSRLS; least-privilege runtime role remains OPEN. No blanket RLS enablement was attempted.
 - P6: automated regression PASS; integrated authenticated E2E and final operational sign-off OPEN.
 - No Neon Production writes/schema changes, no new branches, and no Vercel deployment in this work.
+
+
+## Final audit checkpoint — 26 November 2026, 20:37 UTC+08
+
+**Repository:** `main`, source HEAD at checkpoint `18045d204ec30bb0c443ab41b19c5f8d97700b85`.  
+**CI:** [45820339023](https://github.com/saintmi/APPMI/actions/runs/45820339023) — SUCCESS on that exact HEAD. All quality job steps completed, including TypeScript/Vite build, ESLint, dependency gate, 17-sheet workbook/manifest, and unit/regression tests. The immediately preceding implementation run [45819812381](https://github.com/saintmi/APPMI/actions/runs/45819812381) recorded 47 test files / 283 tests PASS.
+
+### Current read-only Production verification
+
+- Neon project `tiny-band-97639755` (APPMI), default Production branch `br-quiet-tooth-a1qh85gb`, database `neondb`; branch state `ready`.
+- Canonical counts rechecked: 314 Umat, 95 KK, 2,001 Peristiwa, 784 `dokumen_sumber`, 784 `storage_objects` rows with `VERIFIED`, and 25 migration ledger entries.
+- Private bucket `appmi-source-documents`: 784 actual objects, total 208,062,944 bytes; zero zero-byte objects; every key uses `source-documents/`. Bucket access level is `private`.
+- Snapshot inventory: exactly one manual snapshot remains, `snap-damp-block-a1iwu3vb` (`APPMI-production-post-consolidation-2026-11-23`). No additional snapshot or destructive cleanup was attempted.
+- Runtime DB identity remains `neondb_owner`; catalog flags confirm `rolbypassrls=true`, `rolcreaterole=true`, `rolcreatedb=true`, and `rolreplication=true`. No least-privilege login role is present.
+- Public table grants to `PUBLIC`, `anonymous`, and `authenticated` remain zero. RLS is disabled on all 29 public tables. This is not treated as an automatic failure by itself under the single-operator design; do not enable blanket RLS while runtime remains owner/BYPASSRLS.
+- No Production SQL writes, schema changes, object writes/deletes, or role changes were made during this checkpoint.
+
+### Remaining gates — still OPEN
+
+| Gate | Checkpoint result | Why it cannot be closed by this evidence |
+|---|---|---|
+| UX-7 manual accessibility/device | OPEN | No physical keyboard-only walkthrough, screen-reader session, or phone/tablet inspection was executed. |
+| UX-8 authenticated workflow | OPEN | No authenticated staff browser session was available for end-to-end execution. |
+| P2 authenticated storage runtime | OPEN | Object inventory is verified, but application-session upload, HEAD/GET, preview and download were not exercised. |
+| P3 Excel desktop | OPEN | CI workbook/manifest does not prove visual layout, formulas, print pagination and dropdown behavior in Microsoft Excel desktop. |
+| P4 object-storage backup/restore | OPEN | PostgreSQL PITR does not back up Neon Object Storage. Only one manual DB snapshot exists; no independent external object backup destination or restore rehearsal is evidenced. |
+| P5 least-privilege runtime | OPEN | Production still connects as `neondb_owner`. Switching credentials requires coordinated runtime/migration-path review and a controlled deployment; no speculative role or credential change was made. |
+| P6 final operational acceptance | OPEN | Authenticated E2E and the manual gates above remain outstanding. |
+
+### Vercel deployment state at checkpoint
+
+- Project `appmi`: `live=false`.
+- Latest Production deployment record: `dpl_2rUJpgbBs5KDSoussCNUPr9eD5rk`, state `CANCELED`; other recent Production attempts were also canceled.
+- Domain `appmi.vercel.app` is registered and verified, but project metadata does not establish a live deployment behind it.
+- No deployment, promotion, alias change, or environment-variable mutation was performed during this checkpoint.
+
+**Release decision:** NOT READY for final Production acceptance. The code/CI and database/object inventory evidence are strong, but the remaining gates are real operational requirements, not documentation tasks. Keep Production data intact and do not claim 100% completion until each open gate has direct evidence.
