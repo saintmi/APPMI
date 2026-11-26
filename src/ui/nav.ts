@@ -11,21 +11,21 @@ export interface MenuGrup { label: string; items: MenuItem[]; }
 export const MENU: MenuGrup[] = [
   { label: 'Pusat Kendali', items: [{ label: 'Ringkasan pekerjaan', rute: { layar: 'beranda' } }] },
   { label: 'Data Umat', items: [
-    { label: 'Daftar Umat', rute: { layar: 'umat' } },
+    { label: 'Data Umat', rute: { layar: 'umat' } },
     { label: 'Mode Tabel', rute: { layar: 'modetabel' } },
   ] },
-  { label: 'Data Keluarga', items: [{ label: 'Daftar Keluarga (KK)', rute: { layar: 'kk' } }] },
+  { label: 'Data Keluarga', items: [{ label: 'Data Keluarga', rute: { layar: 'kk' } }] },
   { label: 'Peristiwa & Sakramen', items: [{ label: 'Catat / lihat peristiwa', rute: { layar: 'peristiwa' } }] },
   { label: 'Dokumen & Bukti', items: [
     { label: 'Document Center', rute: { layar: 'document-center' } },
     { label: 'Impor dokumen / data', rute: { layar: 'impor' } },
   ] },
   { label: 'Pemeriksaan & Rekonsiliasi', items: [
-    { label: 'Pemeriksaan OCR', rute: { layar: 'ocr-review' } },
+    { label: 'Pemeriksaan Dokumen (OCR)', rute: { layar: 'ocr-review' } },
     { label: 'Perlu dilengkapi', rute: { layar: 'penanda', jenis: 'Perlu dilengkapi' } },
     { label: 'Perlu konfirmasi', rute: { layar: 'penanda', jenis: 'Perlu konfirmasi' } },
     { label: 'Duplikat', rute: { layar: 'duplikat' } },
-    { label: 'Konflik data', rute: { layar: 'rekonsiliasi' } },
+    { label: 'Konflik Data', rute: { layar: 'rekonsiliasi' } },
     { label: 'Riwayat perubahan', rute: { layar: 'perubahan' } },
   ] },
   { label: 'Laporan', items: [
