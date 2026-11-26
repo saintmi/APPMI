@@ -6,6 +6,7 @@ import { useAplikasi } from '../src/state/store.ts';
 import type { Snapshot } from '../src/state/store.ts';
 
 const persistence = vi.hoisted(() => ({ save: vi.fn(async()=>undefined) }));
+vi.mock('../src/db/database.ts', () => ({ db: { formDrafts: { get: vi.fn(async () => undefined), put: vi.fn(async () => undefined), delete: vi.fn(async () => undefined) } } }));
 vi.mock('../src/state/autoSave.ts',()=>({persistensiAktif:()=>({simpan:persistence.save})}));
 
 import KartuKK from '../src/ui/screens/KartuKK.tsx';
