@@ -366,6 +366,8 @@ export default function Impor() {
       let p = `Impor selesai: ${totalUmat} Umat baru, ${totalKk} KK baru, ${totalPeristiwa} peristiwa baru, ${diperbaruiUmat} Umat dilengkapi, ${diperbaruiKk} KK dilengkapi, ${dilewati} dilewati.`;
       if (peringatan.length > 0) p += ' Peringatan: ' + peringatan.slice(0, 5).join('; ');
       setPesan(p);
+      await hapusDraft('form:import:workbench');
+      setDraftRestored(false);
     } catch (err) {
       setPesan('Gagal mengimpor: ' + (err instanceof Error ? err.message : String(err)));
     } finally {
