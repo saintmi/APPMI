@@ -2,10 +2,10 @@
 
 **Tanggal verifikasi:** 26 November 2026  
 **Branch kerja:** `main`  
-**HEAD repository saat audit ini:** `43a3d4e7d5bc9147b87f7a1056fc2c3c01d24f5e` (CI diselaraskan ke Node 24/current actions; branch `main`).  
+**HEAD repository saat audit ini:** `caaa43a87ccb47799bdf2d30ef9a594c9dbd7091` (dokumen revisi/runbook/UX diperbarui; branch `main`).  
 **HEAD implementasi UX-6/P2–P6 yang diuji penuh:** `7c87ebd7a298e2568d52bc8ca6f34110fa76086a`; seluruh perubahan implementasi tercakup oleh regression terkini di bawah.  
 **CI terbaru pada HEAD `43a3d4e7d5bc9147b87f7a1056fc2c3c01d24f5e`:** [45827314566](https://github.com/saintmi/APPMI/actions/runs/45827314566), SUCCESS; Node 24, actions/checkout v7, setup-node v7, upload-artifact v7; TypeScript/Vite build, ESLint, dependency gate, workbook 17-sheet + manifest, 47 test files / 283 tests PASS. Peringatan Node 20 sudah hilang.  
-**Batas lingkup:** seluruh revisi pada `main`; tidak ada branch baru. Deployment Production berikutnya menunggu final gate dan dibuat dari commit teruji.
+**Batas lingkup:** seluruh revisi pada `main`; tidak ada branch baru. Source aplikasi pada HEAD ini sama dengan source yang diuji pada CI `45827314566`; commit setelahnya hanya dokumentasi.
 
 ## Ringkasan status
 
@@ -27,7 +27,7 @@
 | P3 | Workbook 17 sheet / mapping / round-trip | **PASS IN CI** | Manifest, formula/validation/mapping dan structural round-trip diuji. |
 | P3 | Full-volume workbook export | **PASS IN CI** | Synthetic Development volume 314 Umat, 95 KK, 2.001 Peristiwa berhasil diekspor ke 17 sheet; LibreOffice structural smoke lulus. |
 | P3 | Microsoft Excel desktop visual/pagination | **OPEN** | Belum ada pemeriksaan langsung menggunakan Microsoft Excel desktop. LibreOffice/manifest bukan pengganti pemeriksaan ini. |
-| P4/P5 | Authentication, sessions, API authorization, least-privilege DB runtime | **PREDEPLOY SECURITY PASS; DEPLOYED RUNTIME UAT OPEN** | Direct Neon connection as `appmi_runtime`: no superuser/BYPASSRLS/CREATE/role/database/replication privileges; DML 29/29 tables; sequence access 5/5; only two API routines executable. Vercel Production has sensitive `DATABASE_URL`, `AUTH_SECRET`, `APP_USERNAME`, `APP_PASSWORD`, S3 access keys and correct Production bucket/endpoint configured. `EXPECTED_NEON_BRANCH_ID=br-quiet-tooth-a1qh85gb`, `MIGRATION_TARGET=production`, `RUN_SOURCE_STORAGE_SYNC=false`. `FRONTEND_ORIGIN=https://appmi.vercel.app`. Runtime API smoke and authenticated workflow remain pending the new Production deployment. |
+| P4/P5 | Authentication, sessions, API authorization, least-privilege DB runtime | **PREDEPLOY SECURITY PASS; POSTDEPLOY UAT OPEN** | Direct Neon connection as `appmi_runtime`: no superuser/BYPASSRLS/CREATE/role/database/replication privileges; DML 29/29 tables; sequence access 5/5; only two API routines executable. Production env keys, expected branch ID, storage endpoint/bucket and `FRONTEND_ORIGIN` match. Production deployment is READY; actual API identity under deployed requests and authenticated workflow still need live UAT. |
 | P5 | Dependency security | **PASS** | Overrides `glob@14.0.2`, `minimatch@11.0.9`; latest exact implementation CI reports 0 moderate, 0 high, 0 critical; CI policy blocks moderate/high/critical. |
 | P6 | Full build/regression | **PASS — HEAD 43a3d4e; 47 FILES / 283 TESTS** | CI [45827314566](https://github.com/saintmi/APPMI/actions/runs/45827314566) on `43a3d4e7d5bc9147b87f7a1056fc2c3c01d24f5e`: Node 24, TypeScript/build, ESLint, dependency gate, 17-sheet workbook + manifest, 47 files / 283 tests all passed. |
 | P6 | Authenticated browser E2E and final operational acceptance | **OPEN** | Login/role, new-member scan, upload, private preview/download, manual review, offline/online, multi-tab and export have not been exercised end-to-end in an authenticated browser. |
@@ -44,7 +44,7 @@
 - Legacy archive bulk object transfer and mass OCR for KUB 1–4 remain non-blocking, as previously decided.
 - Arsip 784 dokumen telah disinkronkan ke bucket private Production: 784/784 objek dan metadata VERIFIED, total 208,062,944 byte. OCR massal tetap non-blocking sesuai keputusan pemilik.
 - Mismatch historis SHA/size pada `doc_445dad7748395809` telah direkonsiliasi menggunakan file sumber dengan Git blob SHA dan ukuran identik; audit inventaris 26 Nov tidak menemukan objek kosong atau prefix yang menyimpang.
-- Tidak ada branch Git baru. Project Vercel `appmi` sebelumnya membatalkan build dengan `errorLink` ke dokumentasi ignored-build-step; konfigurasi `commandForIgnoringBuildStep` telah dibersihkan (`null`) agar deployment `main` tidak lagi diabaikan. Domain `appmi.vercel.app` terdaftar dan terverifikasi, `FRONTEND_ORIGIN` cocok. Project `live=false` sampai deployment baru READY dan alias aktif.
+- Tidak ada branch Git baru. Vercel Production deployment `dpl_9sFgA7J5J25sWxQLHv6R4YFfGExU` berstatus READY pada source commit `b9b6676f42cc71cd8490b77562952a6b94cf5718`. Alias `appmi.vercel.app` telah dipetakan ke deployment tersebut dan domain terverifikasi; `FRONTEND_ORIGIN` cocok. Project metadata masih menunjukkan `live=false` meskipun deployment READY/alias terpasang. Runtime logs/errors pada jendela awal pascadeploy tidak menemukan error; belum ada authenticated browser traffic. Build-ignore sementara diaktifkan untuk menahan deployment otomatis saat dokumentasi acceptance diperbarui; akan dipulihkan setelah CI final.
 
 ## Recovery evidence
 
@@ -248,4 +248,15 @@ A controlled database-role remediation was completed after the 20:37 audit check
 - Microsoft Excel desktop visual/pagination check remains required; CI and LibreOffice structural checks are not represented as Excel desktop acceptance.
 - Neon PostgreSQL PITR is verified, but it does not include Neon Object Storage. An independent off-provider object-storage backup and restore rehearsal is still not evidenced. Do not label this gate PASS merely from the 784/784 inventory or PostgreSQL snapshot.
 
-**Release posture:** source and automated quality are READY. The next controlled Production deployment is authorized by the owner's current instruction after source finalization; runtime UAT and the explicitly listed manual/recovery gates must be recorded separately before claiming full operational acceptance.
+**Release posture:** source implementation and automated regression are READY; Vercel Production deployment `dpl_9sFgA7J5J25sWxQLHv6R4YFfGExU` is READY. Full operational acceptance remains OPEN until authenticated UAT, manual accessibility/Excel review, and independent object-storage backup/restore evidence are completed.
+
+
+## Post-deployment checkpoint — 26 November 2026
+
+- Vercel Production deployment `dpl_9sFgA7J5J25sWxQLHv6R4YFfGExU` is `READY`, built from `main` commit `b9b6676f42cc71cd8490b77562952a6b94cf5718`. Alias `appmi.vercel.app` resolves to that deployment in Vercel alias metadata.
+- The app source in that deployment is the same source implementation covered by CI [45827314566](https://github.com/saintmi/APPMI/actions/runs/45827314566) on `43a3d4e7d5bc9147b87f7a1056fc2c3c01d24f5e`; intervening commits only update acceptance/runbook/UX documentation.
+- Build completed TypeScript/Vite and PWA generation. Non-blocking warning: main JavaScript chunk 721.67 kB (gzip 210.51 kB), above 500 kB warning threshold. npm also reports a non-blocking `cache-dir` config warning and tesseract.js postinstall allowlist warning.
+- Vercel runtime error query for the deployment's initial 15-minute window returned no errors; no authenticated browser traffic was observed in that window. Project metadata continues to show `live=false` even though the deployment is READY and alias is assigned; therefore this is deployment evidence, not end-to-end user acceptance.
+- Temporary ignored-build-step guard is in place while this documentation-only acceptance update is committed. It will be reset to automatic build behavior after the final documentation CI completes.
+
+**Remaining gates:** authenticated Production workflow UAT; keyboard/screen-reader/physical-device audit; Microsoft Excel desktop visual/pagination inspection; independent off-provider object-storage backup and restore rehearsal. No data/schema/object mutation was performed.
