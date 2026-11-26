@@ -200,16 +200,20 @@ export default async function handler(req, res) {
     // and the "Perlu Ditindaklanjuti" route (which opens the same Umat card).
     if (hasUmatContext && !hasEventContext && !dokumenId) {
       const rows = await sql`
-        SELECT DISTINCT d.id AS dokumen_id, d.source_path, d.kub,
-          d.kategori_folder, d.kategori_terbaca, d.mime_type,
-          d.file_size_bytes, m.status_review AS link_status, m.peran,
-          m.dasar_pencocokan, m.reviewed_by, m.reviewed_at
-        FROM dokumen_sumber d
-        JOIN storage_objects so
-          ON so.owner_type='dokumen_sumber' AND so.owner_id=d.id AND so.sync_status='VERIFIED'
-        JOIN dokumen_umat_match m
-          ON m.dokumen_id=d.id AND m.id_umat=${idUmat}
-        ORDER BY CASE m.status_review WHEN 'APPROVED' THEN 0 WHEN 'PENDING' THEN 1 ELSE 2 END, d.source_path
+        SELECT * FROM (
+          SELECT DISTINCT ON (d.id) d.id AS dokumen_id, d.source_path, d.kub,
+            d.kategori_folder, d.kategori_terbaca, d.mime_type,
+            d.file_size_bytes, m.status_review AS link_status, m.peran,
+            m.dasar_pencocokan, m.reviewed_by, m.reviewed_at
+          FROM dokumen_sumber d
+          JOIN storage_objects so
+            ON so.owner_type='dokumen_sumber' AND so.owner_id=d.id AND so.sync_status='VERIFIED'
+          JOIN dokumen_umat_match m
+            ON m.dokumen_id=d.id AND m.id_umat=${idUmat}
+          ORDER BY d.id, CASE m.status_review WHEN 'APPROVED' THEN 0 WHEN 'PENDING' THEN 1 ELSE 2 END,
+            m.reviewed_at DESC NULLS LAST, m.id
+        ) linked
+        ORDER BY linked.source_path
       `;
       const items = rows.map(row => ({
         dokumenId: row.dokumen_id,
