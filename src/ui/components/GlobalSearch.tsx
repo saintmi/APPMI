@@ -66,6 +66,10 @@ export default function GlobalSearch() {
     <div className="search">
       <input
         ref={inputRef}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={terbuka && (pilihan.length > 0 || kata.trim().length > 0)}
+        aria-controls="global-search-results"
         className="search__input"
         placeholder="Cari umat atau keluarga…"
         value={kata}
@@ -81,10 +85,12 @@ export default function GlobalSearch() {
         aria-label="Cari umat atau keluarga"
       />
       {terbuka && pilihan.length > 0 && (
-        <div className="search__results" role="listbox" aria-label="Hasil pencarian">
+        <div id="global-search-results" className="search__results" role="listbox" aria-label="Hasil pencarian">
           {pilihan.map((h, i) => (
             <button
               key={JSON.stringify(h.rute)}
+              role="option"
+              aria-selected={sorot === i}
               className={`search__result ${sorot === i ? 'search__result--active' : ''}`}
               onClick={() => pilih(h.rute)}
             >
@@ -93,6 +99,9 @@ export default function GlobalSearch() {
             </button>
           ))}
         </div>
+      )}
+      {terbuka && kata.trim().length > 0 && pilihan.length === 0 && (
+        <div id="global-search-results" className="search__results" role="status">Tidak ada Umat atau keluarga yang cocok.</div>
       )}
     </div>
   );
