@@ -1,5 +1,17 @@
 # APPMI — REFERENSI TUNGGAL REVISI APLIKASI HINGGA FINAL
 
+## Addendum UX petugas tunggal multi-tasking — 26 November 2026
+
+Dokumen ini tetap menjadi referensi historis untuk keputusan dan acceptance sebelumnya. Untuk pekerjaan UX/frontend mulai revisi ini, gunakan `docs/APP-MASTER-STAFF-UX-RLS-PLAN.md` sebagai spesifikasi UX terkini. Keputusan final: satu petugas dengan banyak pekerjaan aktif; tidak ada akun/role/assignment/approval berjenjang antarpetugas.
+
+- UX-1 dimulai dengan Pusat Kendali task-first. Antrean harus berasal dari penanda aktif dan ringkasan API, bukan task atau assignment fiktif.
+- UX-2 menguji deep link, tab baru, draft recovery, unsaved-change warning, upload/OCR progress, dan CAS multi-tab.
+- UX-3 menguji workflow Umat→scan→review→KK/Peristiwa→audit→ekspor.
+- UX-4 menguji responsif, keyboard, fokus, label, empty/loading/error states.
+- UX-5 menjalankan full regression dan security backtest.
+- Tidak ada perubahan Neon Production, migrasi database, atau deployment sebagai bagian dari revisi UX awal.
+
+
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
 - Versi dokumen: **1.17.24**
