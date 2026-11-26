@@ -45,6 +45,14 @@ describe('private attachment server-side verification', () => {
     state.s3Send.mockReset();
   });
 
+  it('rejects a valid session without the admin capability before touching object storage', async () => {
+    state.verifyToken.mockResolvedValueOnce({ username: 'limited', role: 'viewer' });
+    const res = response();
+    await handler(request('a'.repeat(64)), res);
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(state.s3Send).not.toHaveBeenCalled();
+  });
+
   it('requires HEAD metadata and actual GET bytes to match the expected SHA-256', async () => {
     const bytes = Buffer.from([1, 2, 3]);
     const sha256 = createHash('sha256').update(bytes).digest('hex');
