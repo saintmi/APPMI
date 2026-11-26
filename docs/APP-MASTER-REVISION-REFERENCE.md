@@ -2145,3 +2145,26 @@ CI GitHub Actions run `44995626534` — **success**:
 - Deployment Production setelah repair: `dpl_7p26XLeB8UKreMNhWbQGJ6yR9j6Q`, branch `main`, commit `853f703204e65a8384086b9fa51ed50c13df1e01`, status `READY`, alias `appmi.vercel.app`.
 - Variabel `RUN_SOURCE_STORAGE_SYNC` dikembalikan ke `false` setelah sinkronisasi agar build normal berikutnya tidak mengulang migrasi. `MIGRATION_TARGET=production` tetap menjadi guard target.
 - Tidak ada perubahan pada status review umat, data umat, atau hasil OCR. Tidak ada objek yang dibuat public.
+
+## Catatan revisi 1.17.31 — 26 November 2026 — audit snapshot, object storage, dan rehearsal migration 0025
+
+### Audit snapshot Neon Production
+- Project APPMI `tiny-band-97639755` hanya menampilkan satu snapshot manual: `snap-damp-block-a1iwu3vb` (`APPMI-production-post-consolidation-2026-11-23`), ukuran 50,200,576 byte. Snapshot ini dipertahankan sebagai satu-satunya recovery point manual; tidak ada snapshot lain yang aman dihapus.
+- Branch recovery/rehearsal yang tercatat tidak dihapus karena bukan snapshot dan memiliki tujuan berbeda (backup pra-konsolidasi, PITR restore verification, migration rehearsal). Tidak dibuat branch baru.
+
+### Rekonsiliasi object storage Production vs PITR restore
+- Production `br-quiet-tooth-a1qh85gb`: 784 `dokumen_sumber`, 784 `storage_objects` berstatus VERIFIED, 85 person-match rows, migration ledger 24.
+- Bucket Production private `appmi-source-documents` berisi 784 objek aktual, total 208,062,944 byte; semua key menggunakan prefix `source-documents/`, tidak ada objek kosong atau key di luar prefix.
+- PITR restore branch `br-cool-mouse-a1do18xa` memiliki 784 dokumen PostgreSQL tetapi 0 objek storage. Ini sesuai batas PITR: Neon Object Storage tidak ikut dipulihkan bersama PostgreSQL. Backup/retensi bucket wajib diperlakukan terpisah.
+- Temuan ini memperbaiki dokumentasi penerimaan/runbook lama yang masih menyatakan arsip 784 dokumen belum disinkronkan dan `storage_objects=0` pada Production. Angka 0 hanya benar untuk branch PITR restore, bukan bucket Production.
+
+### Migration 0025 rehearsal
+- Migration `db/migrations/0025_multi_person_document_links.sql` berhasil diterapkan pada branch rehearsal yang telah ada `br-sweet-lab-a1f7vd1w`; tidak dibuat branch baru dan tidak ada perubahan pada Production.
+- Verifikasi: fungsi `apply_dokumen_review` memiliki sembilan argumen termasuk `p_id_umat`; indeks `dokumen_umat_match_single_approved_per_document` sudah tidak ada pada branch rehearsal; jumlah `dokumen_sumber` tetap 784 dan person-match rows tetap 85.
+- Production tetap di migration 0024. Migration 0025 belum diterapkan pada Production karena snapshot tunggal yang ada berasal dari 23 November dan tidak ada snapshot cadangan baru yang dapat dibuat akibat batas kuota.
+
+### Status rilis saat audit
+- Code HEAD yang diuji penuh: `6301978d17e599cf3ceb5fd62b05b0d08e266d7f`, CI `45797092029` SUCCESS. Dokumentasi sebelumnya juga lulus CI `45797575472`.
+- Perubahan dokumentasi audit ini: acceptance matrix dan operations runbook diperbarui agar angka object storage Production dan PITR restore tidak tertukar. CI untuk commit dokumentasi audit terbaru harus diperiksa sebelum status dokumentasi dinyatakan final.
+- Vercel project `appmi` saat audit melaporkan `live:false`; deployment Production terbaru berstatus CANCELED. Ignore Build Step tetap `exit 0` sebagai penahan deployment. Tidak ada Production deployment baru.
+- Gate terbuka: authenticated browser UAT, alur upload/preview/download melalui sesi aplikasi, penerapan migration 0025 ke Production setelah backup terkini yang memadai, lalu satu deployment Production terkontrol.
