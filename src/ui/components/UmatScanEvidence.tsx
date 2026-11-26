@@ -56,6 +56,7 @@ export default function UmatScanEvidence({ idUmat }: { idUmat: string }) {
           <div className="detail-section__title">Scan Dokumen Umat</div>
           <div className="muted">Menampilkan scan yang sudah terhubung dan file-nya terverifikasi di penyimpanan private. Status relasi ditampilkan terpisah dari status integritas file.</div>
         </div>
+        <a className="btn btn--secondary btn--sm" href="#/document-center">Cari / tautkan scan lain</a>
       </div>
       <div className="detail-section__body">
         {current.status === 'loading' ? <p className="muted">Memuat scan terverifikasi…</p> :
