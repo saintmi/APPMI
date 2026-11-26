@@ -145,7 +145,7 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
   };
 
   return (
-    <div className="page-card">
+    <div className="page-card page-card--wide">
       <div className="cluster" style={{ marginBottom: 14, gap: 8 }}>
         <input
           className="field__control"
