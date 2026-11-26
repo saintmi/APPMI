@@ -13,12 +13,14 @@ import LampiranList from '../components/LampiranList.tsx';
 import SourceDocumentEvidence from '../components/SourceDocumentEvidence.tsx';
 import UmatScanEvidence from '../components/UmatScanEvidence.tsx';
 import SourceDocumentUpload from '../components/SourceDocumentUpload.tsx';
+import { useFormDraft } from '../../state/formDrafts.ts';
 
 export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
   const st = useAplikasi();
   const umat = umatDenganStatus(st);
   const u = umat.find((x) => x.id === id);
   const [edit, setEdit] = useState<{ bagian: string | null; data: Partial<Umat> | null }>({ bagian: null, data: null });
+  const { draftRestored, clearDraft } = useFormDraft('form:umat:edit:' + id, edit, setEdit, Boolean(edit.bagian));
   const [tindakLanjutState, setTindakLanjutState] = useState({ tab, value: tab === 'tindaklanjut' });
   const tindakLanjut = tindakLanjutState.tab === tab ? tindakLanjutState.value : tab === 'tindaklanjut';
   const [editPeristiwaId, setEditPeristiwaId] = useState<string | null>(null);
@@ -78,10 +80,11 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
 
     st.ubahUmat(u.id, patch);
     await persistensiAktif().simpan(snapshotDari(st));
+    await clearDraft();
     st.tampilkanPesan(`${bagian} disimpan.`, 'ok');
   };
 
-  const batal = () => setEdit({ bagian: null, data: null });
+  const batal = () => { void clearDraft(); setEdit({ bagian: null, data: null }); };
 
   const peristiwa = st.peristiwa.filter((p) => p.idUmat === id).sort((a, b) => (b.tanggal ?? '').localeCompare(a.tanggal ?? ''));
 
@@ -130,6 +133,7 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
 
   return (
     <div className="page-card">
+      {draftRestored && <p className="msg-info" role="status">Draft perubahan Umat dipulihkan dari perangkat ini. Periksa kembali sebelum menyimpan.</p>}
       <div className="detail-header">
         <div>
           <h1 className="detail-header__title">{u.nama || '(tanpa nama)'}</h1>
