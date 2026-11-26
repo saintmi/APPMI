@@ -85,7 +85,7 @@ export default function DocumentCenter({ st, documentId }: { st: AplikasiState; 
   return <section className="page-card page-card--wide document-center">
     <div className="document-center__intro">
       <div><h2>Ruang kerja dokumen & bukti</h2>
-        <p className="muted">Telusuri scan sumber, periksa status penyimpanan, dan buka satu dokumen untuk meninjau relasinya dengan Umat. Dokumen yang sudah disahkan tidak perlu ditinjau ulang tanpa alasan.</p></div>
+        <p className="muted">Telusuri scan sumber, periksa status penyimpanan, dan buka satu dokumen untuk meninjau relasinya dengan Umat. Prioritaskan dokumen yang belum terhubung atau relasinya belum disahkan; dokumen yang sudah disahkan tidak perlu ditinjau ulang tanpa alasan.</p></div>
       <a className="btn btn--primary" href="#/umat">Tambah scan melalui data Umat</a>
     </div>
 
