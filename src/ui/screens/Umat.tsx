@@ -14,6 +14,7 @@ import Field from '../components/Field.tsx';
 import { buatLampiranDariFile } from '../../utils/attachment-compression.ts';
 import { uploadSourceDocumentForUmat } from '../../utils/source-document-intake.ts';
 import { statusEfektifUmat } from '../../engine/status.ts';
+import { useFormDraft } from '../../state/formDrafts.ts';
 
 export default function Umat({ idUmat }: { idUmat?: string } = {}) {
   const st = useAplikasi();
@@ -28,6 +29,7 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
     alamat: '', KUB: '', idKK: '', basisStasi: '', pendidikan: '', pekerjaan: '',
     golonganDarah: '', nik: '', telp: '', email: '', keterangan: '',
   });
+  const { draftReady, draftRestored, clearDraft } = useFormDraft('form:umat:new', form, setForm, form.show);
   const [pesan, setPesan] = useState('');
   const [scanBaru, setScanBaru] = useState<File[]>([]);
   const [scanPrepared, setScanPrepared] = useState<Lampiran[]>([]);
@@ -81,6 +83,7 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
         setPesan(`Umat ${createdId} sudah ditambahkan ke data sesi; sinkronisasi penyimpanan belum terkonfirmasi: ${saveError instanceof Error ? saveError.message : String(saveError)}. Jangan kirim ulang; periksa status simpan.`);
         return;
       }
+      await clearDraft();
       setForm({
         show: false, nama: '', jenisKelamin: 'Laki-laki', tanggalLahir: '', agama: 'Katolik',
         alamat: '', KUB: '', idKK: '', basisStasi: '', pendidikan: '', pekerjaan: '',
@@ -155,6 +158,8 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
         <span className="muted">{daftar.length} dari {st.umat.length} umat ditampilkan</span>
       </div>
 
+      {form.show && draftRestored && <p className="msg-info" role="status">Draft Umat sebelumnya dipulihkan dari perangkat ini.</p>}
+      {form.show && !draftReady && <p className="muted" role="status">Memeriksa draft tersimpan…</p>}
       {form.show && (
         <div className="card">
           <div className="card__header">
