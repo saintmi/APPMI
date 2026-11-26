@@ -28,7 +28,7 @@ export default function Rekap({ st }: { st: AplikasiState }) {
   const daftarUmatAktif = daftarUmat.filter((u) => u.status === 'Aktif');
 
   return (
-    <div className="page-card">
+    <div className="page-card page-card--wide">
       <div className="summary-grid">
         {kartu('Total Jiwa Aktif', String(totalJiwa), 'Umat berstatus Aktif')}
         {kartu('KUB', String(byKUB.length), 'Kelompok Umat Bupati')}
