@@ -79,11 +79,21 @@ export default async function handler(req, res) {
       if (!doc) return json(res, 404, { error: 'Dokumen sumber tidak ditemukan.' });
       const [person] = await sql`SELECT id FROM umat WHERE id=${idUmat}`;
       if (!person) return json(res, 404, { error: 'Umat canonical tidak ditemukan.' });
-      const inserted = await sql`INSERT INTO dokumen_umat_match
-        (id,dokumen_id,id_umat,peran,dasar_pencocokan,status_review,catatan,created_at)
+      const inserted = await sql`WITH created AS (
+        INSERT INTO dokumen_umat_match
+          (id,dokumen_id,id_umat,peran,dasar_pencocokan,status_review,catatan,created_at)
         VALUES (${randomUUID()},${dokumenId},${idUmat},${peran},'MANUAL_DOCUMENT_CENTER','PENDING','Diajukan petugas dari Document Workspace',now())
         ON CONFLICT (dokumen_id,id_umat,peran) DO NOTHING
-        RETURNING id,dokumen_id,id_umat,peran,status_review`;
+        RETURNING id,dokumen_id,id_umat,peran,status_review
+      ), audited AS (
+        INSERT INTO dokumen_review_audit
+          (dokumen_id,entity_type,entity_id,action,actor,before_state,after_state,note,request_id)
+        SELECT ${dokumenId},'MATCH',created.id,'LINK',${actor.username},NULL,to_jsonb(created),
+          'Usulan pengaitan manual dibuat dari Document Workspace',${randomUUID()}
+        FROM created
+        RETURNING id
+      )
+      SELECT created.* FROM created`;
       const [existing] = inserted.length ? inserted : await sql`SELECT id,dokumen_id,id_umat,peran,status_review
         FROM dokumen_umat_match WHERE dokumen_id=${dokumenId} AND id_umat=${idUmat} AND peran=${peran}`;
       res.setHeader('Cache-Control', 'private, no-store');
