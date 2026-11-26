@@ -49,6 +49,8 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
   const [umatOpen, setUmatOpen] = useState(false);
   const [berpindahLingkungan, setBerpindahLingkungan] = useState(false);
   const [anggotaKKIkut, setAnggotaKKIkut] = useState(false);
+  const { draftRestored: mutasiDraftRestored, clearDraft: clearMutasiDraft } = useFormDraft('form:peristiwa:mutasi:' + (jenis || 'semua'), berpindahLingkungan, setBerpindahLingkungan);
+  const { clearDraft: clearAnggotaDraft } = useFormDraft('form:peristiwa:kk-ikut:' + (jenis || 'semua'), anggotaKKIkut, setAnggotaKKIkut);
 
   const umat = st.umat;
   const umatTerpilih = umat.find((x) => x.id === form.idUmat);
@@ -116,7 +118,7 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
     };
     st.tambahPeristiwa(p);
     await persistensiAktif().simpan(snapshotDari(useAplikasi.getState()));
-    await clearDraft();
+    await Promise.all([clearDraft(), clearMutasiDraft(), clearAnggotaDraft()]);
     setForm({
       idUmat: '', idUmatPasangan: '', jenis: jenisDefaultUntuk(jenis), tanggal: '', keterangan: '',
       paroki: '', nomorRegister: '', asalGerejaKristen: '', tanpaBaptis: '',
@@ -168,7 +170,7 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
 
   return (
     <div className="page-card">
-      {draftRestored && <p className="msg-info" role="status">Draft Peristiwa sebelumnya dipulihkan dari perangkat ini.</p>}
+      {(draftRestored || mutasiDraftRestored) && <p className="msg-info" role="status">Draft Peristiwa sebelumnya dipulihkan dari perangkat ini. Periksa kembali semua pilihan sebelum menyimpan.</p>}
       <div className="cluster" style={{ marginBottom: 14, gap: 8, flexWrap: 'wrap' }}>
         <Field label="Pilih Umat (ketik nama)" required>
           <div style={{ position: 'relative' }}>
