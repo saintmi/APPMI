@@ -41,7 +41,7 @@ describe('KartuKK family-level editor',()=>{
   state.tambahKk({id:'',nomorKK:'002',namaKepalaKeluarga:'Petrus',alamat:'Jalan Lain',KUB:'KUB 2',lampiran:[]});
   render(<KartuKK id="KK-1"/>);
   fireEvent.click(screen.getByRole('button',{name:'Edit Data KK'}));
-  fireEvent.change(screen.getByLabelText('Nomor KK'),{target:{value:'002'}});
+  fireEvent.change(screen.getByLabelText(/Nomor KK/),{target:{value:'002'}});
   fireEvent.click(screen.getByRole('button',{name:'Simpan'}));
   expect(useAplikasi.getState().kk.find(k=>k.id==='KK-1')?.nomorKK).toBe('001');
   expect(persistence.save).not.toHaveBeenCalled();
