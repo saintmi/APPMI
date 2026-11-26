@@ -42,6 +42,8 @@ export function parseRute(hash: string): Rute {
   if (rute.layar === 'umat' || rute.layar === 'kk') {
     rute.id = segs[1];
     if (segs[2]) rute.tab = decodeSegment(segs[2]);
+  } else if (rute.layar === 'document-center') {
+    rute.id = segs[1] ? decodeSegment(segs[1]) : undefined;
   } else if (rute.layar === 'peristiwa' || rute.layar === 'penanda') {
     rute.jenis = segs[1] ? decodeSegment(segs[1]) : undefined;
   }
@@ -63,7 +65,7 @@ export function formatRute(r: Rute): string {
     case 'penanda': return r.jenis ? `#/penanda/${encodeURIComponent(r.jenis)}` : '#/penanda';
     case 'duplikat': return '#/duplikat';
     case 'perubahan': return '#/perubahan';
-    case 'document-center': return '#/document-center';
+    case 'document-center': return r.id ? `#/document-center/${encodeURIComponent(r.id)}` : '#/document-center';
     case 'ocr-review': return '#/ocr-review';
     case 'rekonsiliasi': return '#/rekonsiliasi';
     default: return '#';
