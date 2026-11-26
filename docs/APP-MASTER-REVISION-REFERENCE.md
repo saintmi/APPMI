@@ -2161,10 +2161,17 @@ CI GitHub Actions run `44995626534` — **success**:
 ### Migration 0025 rehearsal
 - Migration `db/migrations/0025_multi_person_document_links.sql` berhasil diterapkan pada branch rehearsal yang telah ada `br-sweet-lab-a1f7vd1w`; tidak dibuat branch baru dan tidak ada perubahan pada Production.
 - Verifikasi: fungsi `apply_dokumen_review` memiliki sembilan argumen termasuk `p_id_umat`; indeks `dokumen_umat_match_single_approved_per_document` sudah tidak ada pada branch rehearsal; jumlah `dokumen_sumber` tetap 784 dan person-match rows tetap 85.
-- Production tetap di migration 0024. Migration 0025 belum diterapkan pada Production karena snapshot tunggal yang ada berasal dari 23 November dan tidak ada snapshot cadangan baru yang dapat dibuat akibat batas kuota.
+- Production kini pada migration 0025 (ledger 25 entri). SHA-256: `c7850ffbeabb008b2a35524d2845bd4c8d198654ab5093203fae4d8eed54da0c`. Snapshot baru pascamigrasi gagal dibuat karena `snapshots limit exceeded`; snapshot lama dan branch PITR restore dipertahankan.
 
 ### Status rilis saat audit
 - Code HEAD yang diuji penuh: `6301978d17e599cf3ceb5fd62b05b0d08e266d7f`, CI `45797092029` SUCCESS. Dokumentasi sebelumnya juga lulus CI `45797575472`.
 - Perubahan dokumentasi audit ini: acceptance matrix dan operations runbook diperbarui agar angka object storage Production dan PITR restore tidak tertukar. CI untuk commit dokumentasi audit terbaru harus diperiksa sebelum status dokumentasi dinyatakan final.
 - Vercel project `appmi` saat audit melaporkan `live:false`; deployment Production terbaru berstatus CANCELED. Ignore Build Step tetap `exit 0` sebagai penahan deployment. Tidak ada Production deployment baru.
-- Gate terbuka: authenticated browser UAT, alur upload/preview/download melalui sesi aplikasi, penerapan migration 0025 ke Production setelah backup terkini yang memadai, lalu satu deployment Production terkontrol.
+- Gate terbuka: authenticated browser UAT dan satu deployment Production terkontrol. Migration 0025 sudah diterapkan.
+
+
+### Production recovery and migration 0025 closure — 26 November 2026
+- PITR branch and Production matched on the 24-entry ledger/checksums and PostgreSQL row counts before migration; no restore swap was necessary.
+- Migration 0025 is now applied on Production with ledger entry 25 and checksum `c7850ffbeabb008b2a35524d2845bd4c8d198654ab5093203fae4d8eed54da0c`.
+- Production object storage inventory remains 784/784 objects and metadata VERIFIED. PITR does not restore object storage.
+- Snapshot quota prevented a new post-migration snapshot; sole manual snapshot retained. Vercel still held pending authenticated UAT and final deployment.
