@@ -48,7 +48,7 @@ export default function Ekspor({ st }: { st: AplikasiState }) {
   const siapTombol = Boolean(st.settings?.namaLingkungan);
 
   return (
-    <div className="page-card">
+    <div className="page-card page-card--wide">
       <p className="lead">
         Ekspor mengisi DATA UMAT, DATA KK, seluruh sheet peristiwa yang relevan, dan REKAP. KRISMA diringkas di DATA UMAT kolom Q:R; PINDAH ALAMAT masuk ke MUTASI. Struktur 17 worksheet dan rumus template dipertahankan.
       </p>
