@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { createReadStream, existsSync, statSync } from 'node:fs';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { resolve, basename, sep, extname, join } from 'node:path';
@@ -22,6 +22,7 @@ if (process.env.VERCEL && process.env.VERCEL_GIT_COMMIT_REF !== 'main') {
   throw new Error('Sinkronisasi Production hanya boleh berjalan dari branch Git main.');
 }
 const dryRun = process.argv.includes('--dry-run');
+const repairMismatchesOnly = process.argv.includes('--repair-mismatches-only');
 const root = resolve('docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB');
 const prefix = 'docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB/';
 const bucket = process.env.AWS_BUCKET;
@@ -42,9 +43,19 @@ const s3 = new S3Client({
   forcePathStyle: true,
   credentials: { accessKeyId: process.env.AWS_ACCESS_KEY_ID, secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY },
 });
-const docs = await sql`SELECT id, source_path, source_file_sha, mime_type, file_size_bytes
-  FROM dokumen_sumber WHERE source_path LIKE ${prefix + '%'} ORDER BY id`;
-if (docs.length !== 784) throw new Error(`Inventaris registry tidak cocok: diharapkan 784 sumber, ditemukan ${docs.length}. Tidak ada unggahan dilakukan.`);
+const docs = repairMismatchesOnly
+  ? await sql`SELECT d.id, d.source_path, d.source_file_sha, d.mime_type, d.file_size_bytes
+      FROM dokumen_sumber d
+      JOIN storage_objects so ON so.owner_type='dokumen_sumber' AND so.owner_id=d.id
+      WHERE d.source_path LIKE ${prefix + '%'} AND so.sync_status='MISMATCH'
+      ORDER BY d.id`
+  : await sql`SELECT id, source_path, source_file_sha, mime_type, file_size_bytes
+      FROM dokumen_sumber WHERE source_path LIKE ${prefix + '%'} ORDER BY id`;
+if (!repairMismatchesOnly && docs.length !== 784) throw new Error(`Inventaris registry tidak cocok: diharapkan 784 sumber, ditemukan ${docs.length}. Tidak ada unggahan dilakukan.`);
+if (repairMismatchesOnly && docs.length === 0) {
+  process.stdout.write('SOURCE_STORAGE_REPAIR_SKIPPED|No mismatch documents remain.\\n');
+  process.exit(0);
+}
 
 const report = {
   compression_profile: compressionProfile,
@@ -143,23 +154,46 @@ async function markMissing(doc) {
   await sql`UPDATE storage_objects SET sync_status='MISSING', verified_at=NULL
     WHERE owner_type='dokumen_sumber' AND owner_id=${doc.id} AND sync_status <> 'MISMATCH'`;
 }
+async function findMatchingSourceFile(targetSha, targetSize) {
+  const pending = [root];
+  while (pending.length) {
+    const directory = pending.pop();
+    const entries = await readdir(directory, { withFileTypes: true });
+    for (const entry of entries) {
+      const candidate = join(directory, entry.name);
+      if (entry.isDirectory()) {
+        pending.push(candidate);
+        continue;
+      }
+      if (!entry.isFile() || !['.jpg', '.jpeg', '.png'].includes(extname(entry.name).toLowerCase())) continue;
+      const size = statSync(candidate).size;
+      if (size !== targetSize) continue;
+      if (await gitBlobSha1(candidate, size) === targetSha) return candidate;
+    }
+  }
+  return null;
+}
 async function preflightWorker(queue) {
   while (queue.length) {
     const doc = queue.shift();
     if (!doc) return;
     try {
-      const filePath = safeSourcePath(doc.source_path);
-      if (!existsSync(filePath)) {
-        missingDocs.push(doc);
-        process.stdout.write(`MISSING|${doc.id}\n`);
-        continue;
-      }
-      const originalSize = statSync(filePath).size;
-      const gitSha = await gitBlobSha1(filePath, originalSize);
-      if (originalSize !== Number(doc.file_size_bytes) || gitSha !== String(doc.source_file_sha || '').toLowerCase()) {
-        mismatchedDocs.push(doc);
-        process.stdout.write(`SOURCE_MISMATCH|${doc.id}|source_size_or_git_sha_mismatch\n`);
-        continue;
+      let filePath = safeSourcePath(doc.source_path);
+      let originalSize = existsSync(filePath) ? statSync(filePath).size : 0;
+      let gitSha = originalSize ? await gitBlobSha1(filePath, originalSize) : '';
+      const expectedSha = String(doc.source_file_sha || '').toLowerCase();
+      const expectedSize = Number(doc.file_size_bytes);
+      if (originalSize !== expectedSize || gitSha !== expectedSha) {
+        const matchingPath = await findMatchingSourceFile(expectedSha, expectedSize);
+        if (!matchingPath) {
+          mismatchedDocs.push(doc);
+          process.stdout.write(`SOURCE_MISMATCH|${doc.id}|source_size_or_git_sha_mismatch\\n`);
+          continue;
+        }
+        filePath = matchingPath;
+        originalSize = statSync(filePath).size;
+        gitSha = await gitBlobSha1(filePath, originalSize);
+        process.stdout.write(`SOURCE_MATCHED_BY_CONTENT|${doc.id}|${filePath}\\n`);
       }
       const extension = extname(filePath).toLowerCase();
       const outputPath = join(tempRoot, `${doc.id.replace(/[^A-Za-z0-9_-]/g, '_')}${extension}`);
