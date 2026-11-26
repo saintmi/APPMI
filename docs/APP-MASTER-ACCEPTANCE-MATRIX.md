@@ -115,3 +115,15 @@ The staff UX/security baseline is tracked in [APP-MASTER-STAFF-UX-RLS-PLAN.md](.
 ## Scope clarification — single operator (26 November 2026)
 
 Pemilik aplikasi memastikan hanya ada satu petugas saat ini. Dengan demikian, multi-user accounts, role matrix, assignment, approval antarpetugas, dan per-user row isolation dinyatakan **OUT OF SCOPE**, bukan blocker. Acceptance difokuskan pada satu akun operasional yang aman, session lifecycle, API authorization/direct-access tests, private document access, database least privilege, audit integrity, backup/restore, dan workflow E2E. RLS dievaluasi selektif sebagai defense-in-depth, bukan syarat otomatis. Lihat `docs/APP-MASTER-STAFF-UX-RLS-PLAN.md`.
+
+
+## Addendum UX petugas tunggal multi-tasking — 26 November 2026
+
+Dokumen ini tetap menjadi referensi historis untuk keputusan dan acceptance sebelumnya. Untuk pekerjaan UX/frontend mulai revisi ini, gunakan `docs/APP-MASTER-STAFF-UX-RLS-PLAN.md` sebagai spesifikasi UX terkini. Keputusan final: satu petugas dengan banyak pekerjaan aktif; tidak ada akun/role/assignment/approval berjenjang antarpetugas.
+
+- UX-1 dimulai dengan Pusat Kendali task-first. Antrean harus berasal dari penanda aktif dan ringkasan API, bukan task atau assignment fiktif.
+- UX-2 menguji deep link, tab baru, draft recovery, unsaved-change warning, upload/OCR progress, dan CAS multi-tab.
+- UX-3 menguji workflow Umat→scan→review→KK/Peristiwa→audit→ekspor.
+- UX-4 menguji responsif, keyboard, fokus, label, empty/loading/error states.
+- UX-5 menjalankan full regression dan security backtest.
+- Tidak ada perubahan Neon Production, migrasi database, atau deployment sebagai bagian dari revisi UX awal.
