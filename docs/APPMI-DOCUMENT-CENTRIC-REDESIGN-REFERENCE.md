@@ -377,14 +377,36 @@ This section is intentionally conservative. It records the known starting point,
 - Existing intake implementation has been documented as requiring an existing `umatId` in at least one path. Re-audit the current API before changing it; document-first registration must not bypass duplicate checks or human approval.
 - Existing acceptance records identify authenticated browser UAT and private-storage application-credential verification as important evidence gates. Recheck the latest acceptance matrix before release.
 
+### Read-only baseline audit — 26 November 2026
+
+- GitHub `main` HEAD before A1 work: `7e114fe319abbbcfa8c88f431090c2ad479e6495`. No additional branch was created.
+- GitHub Actions quality workflow for that HEAD: run `45789980499`, **SUCCESS**. The immediately preceding docs-only run `45789910065` was cancelled by the subsequent push; the newer run supersedes it.
+- Live Neon Production identity was read and confirmed as branch `br-quiet-tooth-a1qh85gb`, database `neondb`. Read-only row counts: 314 Umat, 95 KK, 784 source documents, 85 document-person match rows. No production data was changed.
+- Existing navigation was a task-oriented menu with Beranda, Data, Peristiwa, Perlu Ditindaklanjuti, Rekap, Impor/Ekspor, and Pengaturan/Cadangan. The hash router already supports Umat, KK, peristiwa, OCR review, conflict reconciliation, duplicates, changes, import/export, settings, and backup routes.
+- Existing document review is implemented in `OcrNeedsReview.tsx` and `api/ocr-review.js`; its API is admin-only and returns OCR fields, candidate matches, event proposals, review status, and storage verification state. This is an OCR/review queue, **not yet the full Document Center or multi-record Document Workspace**.
+- `api/source-documents.js` currently serves authorized, verified document previews in specific Umat/event contexts; it is not yet a general document workspace API.
+- Existing source-document intake and OCR review are human-gated. The operations runbook and acceptance matrix still identify authenticated browser UAT, application-credential storage verification, and other production acceptance gates as open.
+- The current acceptance matrix contains historical branch/HEAD metadata from the prior `develop/production-readiness` workflow. The current owner-directed work is on `main`; do not infer that the historical matrix metadata identifies the current deployed Production application.
+- The repository tree includes legacy source-scan assets under `docs/BERKAS UMAT ...`. Treat these as sensitive personal records; do not copy them into new fixtures, logs, generated artifacts, or public URLs.
+
+### A1 — staff navigation foundation
+
+- Implemented on `main`: six workflow groups — Dashboard, Master Data, Dokumen & Bukti, Kualitas & Rekonsiliasi, Laporan, and Administrasi.
+- Existing route destinations are preserved. Existing labels are clarified (for example, Data Umat, Data Keluarga, Peristiwa & Sakramen, Pemeriksaan Dokumen (OCR), Konflik Data).
+- The menu intentionally does **not** advertise Mapping Dokumen, Document Center, or Upload Dokumen Baru as completed destinations before those screens and workflows exist.
+- App shell navigation landmark now has an accessible label; the sidebar has the matching `id` referenced by the mobile menu button; mobile menu button has explicit open/close accessible labels.
+- Navigation acceptance tests were updated for group order, route round-tripping, existing destinations, and the rule against advertising unimplemented routes.
+- Code commits: `f7712008eaa1886220e14e74df2b3d7bce86239d` (navigation), `e6693e14661afb9d1cac55d6c3a99aa79c725140` (tests), `e398cbfb7c81298145e31713a24f5935fcf1b390` (app-shell accessibility).
+- A1 is **IMPLEMENTED; automated CI for the final A1 HEAD is pending**. No Production deployment or Neon migration was performed.
+
 ### Status at document creation
-All new redesign features in Sections 3–13: **PROPOSED / OWNER-DIRECTED BASELINE; NOT YET IMPLEMENTED OR ACCEPTED**.
+All redesign features in Sections 3–13 were initially **PROPOSED / OWNER-DIRECTED BASELINE**. A1 is now tracked separately above.
 
 | Workstream | Status | Evidence required to advance |
 |---|---|---|
-| Living UX reference | IN PROGRESS | Committed to repository and maintained with every approved change |
-| Navigation redesign | PROPOSED | Route/role inventory, implemented shell, responsive browser UAT |
-| Document Center | PROPOSED | Live data-backed search/filter and verified counts |
+| Living UX reference | IMPLEMENTED | Canonical reference committed and linked from README; maintain with every approved change |
+| Navigation redesign | IMPLEMENTED; AUTOMATED TESTED PENDING | A1 menu groups and shell accessibility committed on main; CI and responsive browser UAT remain open |
+| Document Center | PROPOSED | Full registry/search/filter and verified live counts; OCR review queue alone does not satisfy this gate |
 | Document Workspace | PROPOSED | Authenticated scan + linked records + editing UAT |
 | Legacy mapping | PROPOSED | Multi-person approved links and partial-link regression |
 | Family/individual editors | PROPOSED | Field ownership, provenance and audit tests |
@@ -415,6 +437,7 @@ New decisions must be added with an ID, date, rationale, impact, and state. Supe
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-11-26 | Initial living reference created: staff document-centric redesign, navigation, mapping, document-first intake, family/person editors, evidence/provenance, conflict handling, and deferred self-service/identity-card horizon. |
+| 1.1 | 2026-11-26 | Added read-only main/Neon Production baseline findings; recorded A1 grouped staff navigation, route-preservation and accessibility changes; documented CI/UAT and current Document Center limitations. |
 
 ## 17. Next execution step
 
@@ -426,4 +449,4 @@ Before implementing A1, perform a read-only baseline audit of:
 5. private object-storage configuration and authenticated preview/download behavior;
 6. latest acceptance matrix and outstanding UAT gates.
 
-Then prepare the A1 route/navigation design and acceptance tests. Do not make production schema/data changes as part of the read-only baseline audit. Do not deploy until the relevant acceptance gates are met and the owner-directed release target is followed.
+A1 navigation foundation is now committed. Next implement A2 Document Center as a true registry, then A3 Document Workspace. Do not make production schema/data changes as part of UI-only phases. Do not deploy until the relevant acceptance gates are met and the owner-directed release target is followed.
