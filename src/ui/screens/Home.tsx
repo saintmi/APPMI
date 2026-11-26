@@ -4,7 +4,7 @@
 // ============================================================================
 
 import { useAplikasi, penandaDariState, umatDenganStatus } from '../../state/store.ts';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 type DocumentSummary = { total:number; open:number; approved:number; rejected:number; unlinked:number; link_pending:number; storage_unverified:number };
 
@@ -46,7 +46,7 @@ export default function Home() {
   const perluDilengkapi = penanda.filter((p) => p.jenis === 'Perlu dilengkapi').length;
   const perluKonfirmasi = penanda.filter((p) => p.jenis === 'Perlu konfirmasi').length;
 
-  const workItems = useMemo<WorkItem[]>(() => {
+  const workItems: WorkItem[] = (() => {
     const items: WorkItem[] = [];
     if (perluKonfirmasi) items.push({id:'confirm',title:'Data perlu konfirmasi',detail:'Periksa perbedaan data sebelum mengubah data utama.',count:perluKonfirmasi,href:'#/penanda/Perlu%20konfirmasi',priority:1,action:'Periksa data'});
     if (documents?.open) items.push({id:'documents',title:'Dokumen menunggu pemeriksaan',detail:'Buka sumber dokumen dan tentukan status verifikasinya.',count:documents.open,href:'#/document-center',priority:2,action:'Buka dokumen'});
@@ -55,7 +55,7 @@ export default function Home() {
     if (documents?.link_pending) items.push({id:'links',title:'Relasi dokumen menunggu review',detail:'Konfirmasi peran dan identitas Umat yang terkait.',count:documents.link_pending,href:'#/document-center',priority:5,action:'Review relasi'});
     if (documents?.storage_unverified) items.push({id:'storage',title:'Scan belum terverifikasi di penyimpanan',detail:'Periksa status penyimpanan dan lakukan retry bila tersedia.',count:documents.storage_unverified,href:'#/document-center',priority:6,action:'Periksa scan'});
     return items.sort((a,b)=>a.priority-b.priority);
-  },[documents,perluKonfirmasi,perluDilengkapi]);
+  })();
 
   const totalActionable = workItems.reduce((sum,item)=>sum+item.count,0);
   const statusSimpan = st.statusSimpan === 'tersimpan' ? 'Perubahan lokal tersimpan' :
