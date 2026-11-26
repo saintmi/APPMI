@@ -380,7 +380,7 @@ export default function Impor() {
 
   if (!file) {
     return (
-      <div className="page-card">
+      <div className="page-card page-card--wide">
         <p className="lead">
           Unggah berkas hasil sensus/scan (.xlsx, .xls, .csv). Aplikasi akan membaca <b>semua sheet</b>, mendeteksi jenis data (DATA UMAT, DATA KK, atau sheet peristiwa), dan memetakan kolom secara otomatis. Anda bisa meninjau pemetaan sebelum mengimpor.
         </p>
