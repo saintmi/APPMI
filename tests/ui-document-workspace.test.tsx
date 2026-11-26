@@ -25,6 +25,7 @@ describe('Document Workspace',()=>{
     expect(screen.getByText('Yohanes Dua')).toBeInTheDocument();
     expect(screen.getByAltText('Scan dokumen sumber')).toHaveAttribute('src','/api/source-documents?fileId=DOC-1');
     expect(screen.getAllByRole('link',{name:/Buka editor keluarga/})).toHaveLength(2);
+    expect(screen.getByRole('link',{name:/Buka editor data Umat/})).toHaveAttribute('target','_blank');
     expect(screen.getByRole('link',{name:/Buka editor data Umat/})).toBeInTheDocument();
   });
 

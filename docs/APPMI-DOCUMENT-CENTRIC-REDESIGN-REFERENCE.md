@@ -465,7 +465,7 @@ A1 navigation foundation and A2 Document Center registry with pagination are com
 ### A3/A4 — Document Workspace and manual mapping foundation
 
 - Document Center opens an in-context workspace with the original private scan alongside all linked Umat records and their family-card context.
-- Staff can navigate directly to the existing individual or family editor without losing the source-document context.
+- Staff can open the existing individual or family editor in a separate tab; the original Document Workspace remains open with the source scan visible.
 - Staff can submit additional person links from the workspace. New links are created as `PENDING` review candidates; they do not alter canonical Umat/family records and must be approved through the existing audited OCR review flow.
 - Workspace reads and manual mapping share the existing source-document serverless function; no additional Vercel function is introduced.
 - Automated API tests cover multi-person workspace results and pending-link creation. Authenticated browser UAT and production migration remain outstanding.
