@@ -83,26 +83,44 @@ describe('source document access', () => {
     expect(state.sql.mock.calls[1][0].join('')).toContain('REVIEW_PREVIEW');
   });
 
-  it('lists only VERIFIED scans with an approved Umat relationship', async () => {
-    state.sql.mockResolvedValueOnce([{
-      dokumen_id: 'DOC-UMAT-1', source_path: 'docs/KUB 1/KTP/IDENTITAS.jpg',
-      kub: 'KUB 1', kategori_folder: 'KTP', kategori_terbaca: 'KTP',
-      mime_type: 'image/jpeg', file_size_bytes: 4567,
-      bucket: 'private', object_key: 'source-documents/DOC-UMAT-1',
-    }]).mockResolvedValueOnce([]);
+  it('lists all VERIFIED scans linked to a Umat while exposing preview URLs only for approved links', async () => {
+    state.sql.mockResolvedValueOnce([
+      {
+        dokumen_id: 'DOC-UMAT-1', source_path: 'docs/KUB 1/KTP/IDENTITAS.jpg',
+        kub: 'KUB 1', kategori_folder: 'KTP', kategori_terbaca: 'KTP',
+        mime_type: 'image/jpeg', file_size_bytes: 4567, link_status: 'APPROVED',
+        peran: 'SUBJEK', dasar_pencocokan: 'SPREADSHEET_MANUAL_VERIFIED',
+        reviewed_by: 'spreadsheet-import', reviewed_at: '2026-11-26T10:00:00.000Z',
+      },
+      {
+        dokumen_id: 'DOC-UMAT-2', source_path: 'docs/KUB 1/KK/KELUARGA.jpg',
+        kub: 'KUB 1', kategori_folder: 'KK', kategori_terbaca: 'KK',
+        mime_type: 'image/jpeg', file_size_bytes: 7890, link_status: 'NEEDS_CONFIRMATION',
+        peran: 'ANGGOTA_KELUARGA', dasar_pencocokan: 'OCR_NAME_KUB_EXACT',
+        reviewed_by: null, reviewed_at: null,
+      },
+    ]);
     const res = response();
     await handler({ method: 'GET', headers: {}, query: { umatId: 'U-1' } }, res);
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.body).toEqual(expect.objectContaining({
-      items: [expect.objectContaining({
-        dokumenId: 'DOC-UMAT-1', namaFile: 'IDENTITAS.jpg',
-        url: '/api/source-documents?umatId=U-1&fileId=DOC-UMAT-1',
-      })],
+      items: [
+        expect.objectContaining({
+          dokumenId: 'DOC-UMAT-1', namaFile: 'IDENTITAS.jpg', statusReview: 'APPROVED',
+          url: '/api/source-documents?umatId=U-1&fileId=DOC-UMAT-1',
+        }),
+        expect.objectContaining({
+          dokumenId: 'DOC-UMAT-2', namaFile: 'KELUARGA.jpg', statusReview: 'NEEDS_CONFIRMATION',
+          url: null, workspaceUrl: '#/document-center/DOC-UMAT-2',
+        }),
+      ],
     }));
     expect(res.headers['Cache-Control']).toBe('private, no-store');
     expect(state.sql).toHaveBeenCalledTimes(1);
-    expect(state.sql.mock.calls[0][0].join('')).toContain("sync_status='VERIFIED'");
-    expect(state.sql.mock.calls[0][0].join('')).toContain("m.status_review='APPROVED'");
+    const query = state.sql.mock.calls[0][0].join('');
+    expect(query).toContain("sync_status='VERIFIED'");
+    expect(query).toContain('m.id_umat=');
+    expect(query).not.toContain("m.status_review='APPROVED'");
     expect(state.signedUrl).not.toHaveBeenCalled();
   });
 
