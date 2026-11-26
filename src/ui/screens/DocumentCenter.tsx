@@ -1,20 +1,177 @@
-import { useCallback,useEffect,useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import DocumentWorkspace from './DocumentWorkspace.tsx';
 import type { AplikasiState } from '../../state/store.ts';
-type Item={dokumen_id:string;source_path:string;mime_type:string|null;file_size_bytes:number|null;kub:string|null;kategori_folder:string|null;kategori_terbaca:string|null;status_pipeline:string|null;document_status:string;storage_verified:boolean;match_count:number;event_proposal_count:number;field_count:number};
-type Summary={total:number;open:number;approved:number;rejected:number;unlinked:number;link_pending:number;storage_unverified:number};
-const STATUS:Record<string,string>={PENDING:'Menunggu pemeriksaan',NEEDS_CONFIRMATION:'Perlu konfirmasi',APPROVED:'Disetujui',REJECTED:'Ditolak'};
-function size(n:number|null){if(!n||n<1)return 'Ukuran tidak diketahui';return n<1048576?(n/1024).toFixed(0)+' KB':(n/1048576).toFixed(1)+' MB';}
-export default function DocumentCenter({ st, documentId }: { st: AplikasiState; documentId?: string }){
- const [items,setItems]=useState<Item[]>([]),[summary,setSummary]=useState<Summary|null>(null),[q,setQ]=useState(()=>{try{return sessionStorage.getItem('appmi.documentCenter.q')||'';}catch{return '';}}),[status,setStatus]=useState(()=>{try{return sessionStorage.getItem('appmi.documentCenter.status')||'ALL';}catch{return 'ALL';}}),[loading,setLoading]=useState(true),[error,setError]=useState(''),[offset,setOffset]=useState(()=>{try{return Number(sessionStorage.getItem('appmi.documentCenter.offset')||0)||0;}catch{return 0;}}),[hasMore,setHasMore]=useState(false),[refreshKey,setRefreshKey]=useState(0);
- const selectedDocId=documentId||'';
- useEffect(()=>{try{sessionStorage.setItem('appmi.documentCenter.q',q);sessionStorage.setItem('appmi.documentCenter.status',status);sessionStorage.setItem('appmi.documentCenter.offset',String(offset));}catch{/* session storage may be disabled */}},[q,status,offset]);
- const load=useCallback(async()=>{setLoading(true);setError('');try{const p=new URLSearchParams({q,status,limit:'100',offset:String(offset)});const r=await fetch('/api/source-documents?action=center&'+p,{credentials:'same-origin'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Gagal memuat dokumen.');setItems(current=>offset===0?(d.items||[]):[...current,...(d.items||[])]);setSummary(d.summary||null);setHasMore(Boolean(d.hasMore));}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setLoading(false);}},[q,status,offset]);
- useEffect(()=>{const t=window.setTimeout(()=>void load(),250);return()=>window.clearTimeout(t);},[load,refreshKey]);
- if (selectedDocId) return <DocumentWorkspace dokumenId={selectedDocId} st={st} onBack={() => { window.location.hash='#/document-center'; }} />;
- return <section className="page-card"><p className="lead">Katalog scan sumber yang menjadi bukti data Umat dan keluarga. Prioritaskan dokumen yang belum terhubung atau relasinya belum disahkan; dokumen yang sudah disahkan tidak perlu ditinjau ulang. Buka Workspace untuk menautkan satu dokumen ke satu atau beberapa Umat.</p>
- {summary&&<div className="summary-grid" aria-label="Ringkasan dokumen">{[['Seluruh dokumen',summary.total],['Perlu tindakan',summary.open],['Disetujui',summary.approved],['Belum terhubung',summary.unlinked],['Relasi menunggu',summary.link_pending],['Storage belum diverifikasi',summary.storage_unverified],['Ditolak',summary.rejected]].map(([label,n])=><article className="card" key={String(label)}><div className="card__body"><div className="muted">{label}</div><strong style={{fontSize:'1.6rem'}}>{n}</strong></div></article>)}</div>}
- <div className="cluster" style={{margin:'16px 0'}}><label htmlFor="document-search">Cari dokumen</label><input id="document-search" type="search" value={q} onChange={e=>{setQ(e.target.value);setOffset(0);setItems([]);}} placeholder="Nama file, ID, KUB, atau kategori…" style={{minWidth:260,flex:'1 1 260px'}}/><label htmlFor="document-status">Status</label><select id="document-status" value={status} onChange={e=>{setStatus(e.target.value);setOffset(0);setItems([]);}}><option value="ALL">Semua status</option><option value="PENDING">Menunggu</option><option value="NEEDS_CONFIRMATION">Perlu konfirmasi</option><option value="APPROVED">Disetujui</option><option value="REJECTED">Ditolak</option></select><button className="btn btn--secondary" onClick={()=>{setItems([]);setOffset(0);setRefreshKey(v=>v+1);}} disabled={loading}>Muat ulang</button></div>
- {error&&<p role="alert" className="msg-info">{error}</p>}{loading?<p>Memuat katalog dokumen…</p>:items.length===0?<div className="empty-state"><h2 className="empty-state__title">Tidak ada dokumen yang cocok</h2><p className="empty-state__body">Ubah kata pencarian atau filter status.</p></div>:<div className="stack">{items.map(d=><article className="card" key={d.dokumen_id}><div className="card__header"><div className="card__title">{d.source_path.split('/').pop()||d.source_path}</div><div className="card__subtitle">{d.kub||'KUB belum diisi'} · {d.kategori_folder||'Folder tanpa kategori'} · {size(d.file_size_bytes)}</div></div><div className="card__body stack--tight"><div className="cluster"><span className="nav__badge">{STATUS[d.document_status]||d.document_status}</span><span className="muted">{d.storage_verified?'Scan terverifikasi':'Scan belum terverifikasi'}</span><span className="muted">Jenis: {d.kategori_terbaca||'Belum diklasifikasi'}</span></div><div className="cluster muted"><span>{d.match_count} relasi umat</span><span>·</span><span>{d.event_proposal_count} proposal peristiwa</span><span>·</span><span>{d.field_count} field OCR</span></div><div className="cluster">{d.storage_verified?<a className="btn btn--secondary" href={'/api/source-documents?fileId='+encodeURIComponent(d.dokumen_id)} target="_blank" rel="noopener noreferrer">Buka scan asli ↗</a>:<span className="muted">Pratinjau dikunci sampai scan asli terverifikasi.</span>}<button className="btn btn--primary" onClick={() => { window.location.hash='#/document-center/'+encodeURIComponent(d.dokumen_id); }}>Buka Workspace</button><a className="btn btn--secondary" href={'#/document-center/'+encodeURIComponent(d.dokumen_id)} target="_blank" rel="noopener noreferrer">Buka di tab baru</a><a className="btn btn--secondary" href="#/ocr-review">Pemeriksaan OCR</a></div><small className="muted">ID: {d.dokumen_id} · Pipeline: {d.status_pipeline||'—'}</small></div></article>)}</div>}
- {hasMore&&<div className="cluster" style={{justifyContent:'center'}}><button className="btn btn--secondary" onClick={()=>setOffset(v=>v+100)} disabled={loading}>Muat 100 dokumen berikutnya</button></div>}<p className="muted" style={{textAlign:'center'}}>Menampilkan {items.length} dokumen untuk filter saat ini. Ringkasan mencakup seluruh registry.</p></section>;
+
+type Item = {
+  dokumen_id: string; source_path: string; mime_type: string | null;
+  file_size_bytes: number | null; kub: string | null; kategori_folder: string | null;
+  kategori_terbaca: string | null; status_pipeline: string | null;
+  document_status: string; storage_verified: boolean; match_count: number;
+  event_proposal_count: number; field_count: number;
+};
+type Summary = {
+  total: number; open: number; approved: number; rejected: number;
+  unlinked: number; link_pending: number; storage_unverified: number;
+};
+const STATUS: Record<string, string> = {
+  PENDING: 'Menunggu pemeriksaan', NEEDS_CONFIRMATION: 'Perlu konfirmasi',
+  APPROVED: 'Disetujui', REJECTED: 'Ditolak',
+};
+function size(value: number | null) {
+  if (!value || value < 1) return 'Ukuran tidak diketahui';
+  return value < 1048576 ? (value / 1024).toFixed(0) + ' KB' : (value / 1048576).toFixed(1) + ' MB';
+}
+function readSession(key: string, fallback: string) {
+  try { return sessionStorage.getItem(key) || fallback; } catch { return fallback; }
+}
+
+export default function DocumentCenter({ st, documentId }: { st: AplikasiState; documentId?: string }) {
+  const [items, setItems] = useState<Item[]>([]);
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [q, setQ] = useState(() => readSession('appmi.documentCenter.q', ''));
+  const [status, setStatus] = useState(() => readSession('appmi.documentCenter.status', 'ALL'));
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [offset, setOffset] = useState(() => Number(readSession('appmi.documentCenter.offset', '0')) || 0);
+  const [hasMore, setHasMore] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const selectedDocId = documentId || '';
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('appmi.documentCenter.q', q);
+      sessionStorage.setItem('appmi.documentCenter.status', status);
+      sessionStorage.setItem('appmi.documentCenter.offset', String(offset));
+    } catch { /* session storage may be disabled */ }
+  }, [q, status, offset]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const params = new URLSearchParams({ q, status, limit: '100', offset: String(offset) });
+      const response = await fetch('/api/source-documents?action=center&' + params, { credentials: 'same-origin' });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || 'Gagal memuat dokumen.');
+      setItems(current => offset === 0 ? (body.items || []) : [...current, ...(body.items || [])]);
+      setSummary(body.summary || null);
+      setHasMore(Boolean(body.hasMore));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setLoading(false);
+    }
+  }, [q, status, offset]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void load(); }, 250);
+    return () => window.clearTimeout(timer);
+  }, [load, refreshKey]);
+
+  if (selectedDocId) return <DocumentWorkspace
+    dokumenId={selectedDocId} st={st}
+    onBack={() => { window.location.hash = '#/document-center'; }}
+  />;
+
+  const summaries = summary ? [
+    { label: 'Seluruh dokumen', value: summary.total },
+    { label: 'Perlu tindakan', value: summary.open },
+    { label: 'Belum terhubung', value: summary.unlinked },
+    { label: 'Relasi menunggu', value: summary.link_pending },
+    { label: 'Storage belum diverifikasi', value: summary.storage_unverified },
+    { label: 'Disetujui', value: summary.approved },
+  ] : [];
+
+  return <section className="page-card page-card--wide document-center">
+    <div className="document-center__intro">
+      <div><h2>Ruang kerja dokumen & bukti</h2>
+        <p className="muted">Telusuri scan sumber, periksa status penyimpanan, dan buka satu dokumen untuk meninjau relasinya dengan Umat. Dokumen yang sudah disahkan tidak perlu ditinjau ulang tanpa alasan.</p></div>
+      <a className="btn btn--primary" href="#/umat">Tambah scan melalui data Umat</a>
+    </div>
+
+    {summary && <section className="document-center__summary" aria-label="Ringkasan registry dokumen">
+      {summaries.map(item => <article className="document-center__metric" key={item.label}>
+        <span>{item.label}</span><strong className="tabular">{item.value}</strong>
+      </article>)}
+    </section>}
+
+    <section className="card document-center__filters" aria-label="Pencarian dan filter dokumen">
+      <div className="card__body document-center__toolbar">
+        <label className="field document-center__search" htmlFor="document-search">
+          <span className="field__label">Cari dokumen</span>
+          <input className="field__control" id="document-search" type="search" value={q}
+            onChange={event => { setQ(event.target.value); setOffset(0); setItems([]); }}
+            placeholder="Nama file, ID, KUB, atau kategori…" />
+        </label>
+        <label className="field document-center__status" htmlFor="document-status">
+          <span className="field__label">Status pemeriksaan</span>
+          <select className="field__control" id="document-status" value={status}
+            onChange={event => { setStatus(event.target.value); setOffset(0); setItems([]); }}>
+            <option value="ALL">Semua status</option>
+            <option value="PENDING">Menunggu</option>
+            <option value="NEEDS_CONFIRMATION">Perlu konfirmasi</option>
+            <option value="APPROVED">Disetujui</option>
+            <option value="REJECTED">Ditolak</option>
+          </select>
+        </label>
+        <button className="btn btn--secondary document-center__refresh" onClick={() => {
+          setItems([]); setOffset(0); setRefreshKey(value => value + 1);
+        }} disabled={loading}>Muat ulang</button>
+      </div>
+    </section>
+
+    <div className="document-center__list-heading">
+      <h2>Daftar dokumen</h2>
+      <span className="muted">{items.length} ditampilkan{summary ? ` dari ${summary.total} dokumen dalam registry` : ''}</span>
+    </div>
+
+    {error && <div role="alert" className="msg-error document-center__error">
+      <span>Dokumen gagal dimuat: {error}</span>
+      <button className="btn btn--secondary btn--sm" onClick={() => setRefreshKey(value => value + 1)}>Coba lagi</button>
+    </div>}
+    {loading && items.length === 0 ? <p className="muted" role="status">Memuat daftar dokumen…</p> :
+      !loading && !error && items.length === 0 ? <div className="empty-state">
+        <h2 className="empty-state__title">Tidak ada dokumen yang cocok</h2>
+        <p className="empty-state__body">Ubah kata pencarian atau filter status. Hasil kosong berbeda dari kegagalan memuat data.</p>
+      </div> : <div className="document-center__list">
+        {items.map(doc => <article className="card document-card" key={doc.dokumen_id}>
+          <div className="card__body">
+            <div className="document-card__heading">
+              <div className="document-card__identity">
+                <h3>{doc.source_path.split('/').pop() || doc.source_path}</h3>
+                <p className="muted">{doc.kub || 'KUB belum diisi'} · {doc.kategori_folder || 'Folder tanpa kategori'} · {size(doc.file_size_bytes)}</p>
+              </div>
+              <span className={`status-pill status-pill--${doc.document_status.toLowerCase().replaceAll('_', '-')}`}>
+                {STATUS[doc.document_status] || doc.document_status}
+              </span>
+            </div>
+            <div className="document-card__facts">
+              <span className={doc.storage_verified ? 'status-text status-text--ok' : 'status-text status-text--warning'}>
+                {doc.storage_verified ? 'Scan terverifikasi' : 'Scan belum terverifikasi'}
+              </span>
+              <span>Jenis: {doc.kategori_terbaca || 'Belum diklasifikasi'}</span>
+              <span>{doc.match_count} relasi Umat</span>
+              <span>{doc.event_proposal_count} proposal peristiwa</span>
+              <span>{doc.field_count} field OCR</span>
+            </div>
+            <div className="document-card__actions">
+              <button className="btn btn--primary" onClick={() => { window.location.hash = '#/document-center/' + encodeURIComponent(doc.dokumen_id); }}>Buka workspace</button>
+              <a className="btn btn--secondary" href={'#/document-center/' + encodeURIComponent(doc.dokumen_id)} target="_blank" rel="noopener noreferrer">Buka di tab baru</a>
+              {doc.storage_verified
+                ? <a className="btn btn--ghost" href={'/api/source-documents?fileId=' + encodeURIComponent(doc.dokumen_id)} target="_blank" rel="noopener noreferrer">Buka scan asli ↗</a>
+                : <span className="muted">Preview dikunci sampai storage terverifikasi.</span>}
+            </div>
+            <details className="document-card__metadata">
+              <summary>Detail teknis dokumen</summary>
+              <p className="muted mono">ID: {doc.dokumen_id} · Pipeline: {doc.status_pipeline || '—'}</p>
+            </details>
+          </div>
+        </article>)}
+      </div>}
+
+    {hasMore && <div className="document-center__pagination">
+      <button className="btn btn--secondary" onClick={() => setOffset(value => value + 100)} disabled={loading}>Muat 100 dokumen berikutnya</button>
+    </div>}
+    <p className="document-center__footnote">Ringkasan mencakup seluruh registry; daftar mengikuti pencarian, status, dan paginasi yang dipilih. Relasi dan status storage merupakan pemeriksaan yang berbeda.</p>
+  </section>;
 }
