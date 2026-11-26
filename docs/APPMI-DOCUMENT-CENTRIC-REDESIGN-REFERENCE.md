@@ -2,7 +2,7 @@
 > **Living document · Canonical UX/product reference for the document-centric redesign**
 >
 > Status: **DRAFT BASELINE — owner-approved direction, implementation not yet accepted**  
-> Version: 1.3  
+> Version: 1.4  
 > Created: 26 November 2026  
 > Repository: `saintmi/APPMI` · Target branch: `main`  
 > Application: the existing APPMI application and its existing Production data platform.
@@ -460,4 +460,4 @@ Before implementing A1, perform a read-only baseline audit of:
 5. private object-storage configuration and authenticated preview/download behavior;
 6. latest acceptance matrix and outstanding UAT gates.
 
-A1 navigation foundation and A2 Document Center registry with pagination are committed. Next verify CI and authenticated UAT, then implement A3 Document Workspace. Do not make production schema/data changes as part of UI-only phases. Do not deploy until the relevant acceptance gates are met and the owner-directed release target is followed.
+A1 navigation foundation and A2 Document Center registry with pagination are committed. The registry API is multiplexed through the existing source-document function to remain within Vercel Hobby's 12-function limit. Next verify CI and authenticated UAT, then implement A3 Document Workspace. Do not make production schema/data changes as part of UI-only phases. Do not deploy until the relevant acceptance gates are met and the owner-directed release target is followed.

@@ -63,6 +63,38 @@ export default async function handler(req, res) {
   if (actor.role !== 'admin') return json(res, 403, { error: 'Akses dokumen sumber memerlukan peran admin.' });
   try { await assertSchemaReady(); } catch { return json(res, 503, { error: 'Skema inti belum siap.' }); }
 
+
+    // Multiplex the registry through this existing function to stay within
+    // Vercel Hobby's 12-serverless-function deployment limit.
+    if (req.query?.action === 'center') {
+      const limitRaw = req.query?.limit;
+      const offsetRaw = req.query?.offset;
+      const limit = limitRaw === undefined ? 100 : (/^\d+$/.test(limitRaw) ? Number(limitRaw) : NaN);
+      const offset = offsetRaw === undefined ? 0 : (/^\d+$/.test(offsetRaw) ? Number(offsetRaw) : NaN);
+      const q = typeof req.query?.q === 'string' ? req.query.q.trim().slice(0, 160) : '';
+      const status = typeof req.query?.status === 'string' ? req.query.status.toUpperCase() : 'ALL';
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100 ||
+          !Number.isSafeInteger(offset) || offset < 0 || offset > 1000000 ||
+          !['ALL','PENDING','NEEDS_CONFIRMATION','APPROVED','REJECTED'].includes(status)) {
+        return json(res, 400, { error: 'Filter atau posisi halaman tidak valid.' });
+      }
+      const allStatuses = status === 'ALL';
+      const rows = await sql`SELECT d.id AS dokumen_id,d.source_path,d.mime_type,d.file_size_bytes,d.kub,d.kategori_folder,d.kategori_terbaca,d.status_pipeline,d.review_status AS document_status,d.created_at,d.updated_at,
+        EXISTS(SELECT 1 FROM storage_objects so WHERE so.owner_type='dokumen_sumber' AND so.owner_id=d.id AND so.sync_status='VERIFIED') AS storage_verified,
+        (SELECT count(*)::int FROM dokumen_umat_match m WHERE m.dokumen_id=d.id) AS match_count,
+        (SELECT count(*)::int FROM dokumen_peristiwa_proposal p WHERE p.dokumen_id=d.id) AS event_proposal_count,
+        (SELECT count(*)::int FROM dokumen_ocr_field f WHERE f.dokumen_id=d.id) AS field_count
+        FROM dokumen_sumber d
+        WHERE (${allStatuses} OR d.review_status=${status})
+          AND (${q}='' OR d.source_path ILIKE '%'||${q}||'%' OR COALESCE(d.kub,'') ILIKE '%'||${q}||'%' OR COALESCE(d.kategori_folder,'') ILIKE '%'||${q}||'%' OR COALESCE(d.kategori_terbaca,'') ILIKE '%'||${q}||'%' OR d.id::text ILIKE '%'||${q}||'%')
+        ORDER BY d.created_at DESC,d.id DESC LIMIT ${limit+1} OFFSET ${offset}`;
+      const hasMore = rows.length > limit;
+      const items = hasMore ? rows.slice(0, limit) : rows;
+      const [summary] = await sql`SELECT count(*)::int AS total,count(*) FILTER(WHERE review_status IN ('PENDING','NEEDS_CONFIRMATION'))::int AS open,count(*) FILTER(WHERE review_status='APPROVED')::int AS approved,count(*) FILTER(WHERE review_status='REJECTED')::int AS rejected FROM dokumen_sumber`;
+      res.setHeader('Cache-Control', 'private, no-store');
+      return json(res, 200, { items, hasMore, summary, limit, offset });
+    }
+
   const rawUmatId = req.query?.umatId;
   const rawEventId = req.query?.eventId;
   const idUmat = typeof rawUmatId === 'string' ? rawUmatId : '';
