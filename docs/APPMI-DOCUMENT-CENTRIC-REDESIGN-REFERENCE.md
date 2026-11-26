@@ -2,7 +2,7 @@
 > **Living document · Canonical UX/product reference for the document-centric redesign**
 >
 > Status: **DRAFT BASELINE — owner-approved direction, implementation not yet accepted**  
-> Version: 1.6  
+> Version: 1.7  
 > Created: 26 November 2026  
 > Repository: `saintmi/APPMI` · Target branch: `main`  
 > Application: the existing APPMI application and its existing Production data platform.
@@ -468,4 +468,9 @@ A1 navigation foundation and A2 Document Center registry with pagination are com
 - Staff can navigate directly to the existing individual or family editor without losing the source-document context.
 - Staff can submit additional person links from the workspace. New links are created as `PENDING` review candidates; they do not alter canonical Umat/family records and must be approved through the existing audited OCR review flow.
 - Workspace reads and manual mapping share the existing source-document serverless function; no additional Vercel function is introduced.
-- Automated API tests cover multi-person workspace results and pending-link creation. Authenticated browser UAT and production migration remain outstanding. The registry API is multiplexed through the existing source-document function to remain within Vercel Hobby's 12-function limit. Next verify CI and authenticated UAT, then implement A3 Document Workspace. Do not make production schema/data changes as part of UI-only phases. Do not deploy until the relevant acceptance gates are met and the owner-directed release target is followed.
+- Automated API tests cover multi-person workspace results and pending-link creation. Authenticated browser UAT and production migration remain outstanding.
+
+### A8 — Completeness dashboard foundation
+
+- Home now combines canonical-data completeness indicators (Umat missing core identity fields, Umat without a family link, and empty family cards) with live source-document counts (unlinked documents, unverified scans, and open review queue).
+- Dashboard metrics link directly to Document Center, OCR review, and conflict reconciliation. Metrics are triage indicators only; they do not approve or overwrite canonical data. The registry API is multiplexed through the existing source-document function to remain within Vercel Hobby's 12-function limit. Next verify CI and authenticated UAT, then implement A3 Document Workspace. Do not make production schema/data changes as part of UI-only phases. Do not deploy until the relevant acceptance gates are met and the owner-directed release target is followed.
