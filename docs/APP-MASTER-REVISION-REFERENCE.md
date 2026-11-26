@@ -2175,3 +2175,10 @@ CI GitHub Actions run `44995626534` — **success**:
 - Migration 0025 is now applied on Production with ledger entry 25 and checksum `c7850ffbeabb008b2a35524d2845bd4c8d198654ab5093203fae4d8eed54da0c`.
 - Production object storage inventory remains 784/784 objects and metadata VERIFIED. PITR does not restore object storage.
 - Snapshot quota prevented a new post-migration snapshot; sole manual snapshot retained. Vercel still held pending authenticated UAT and final deployment.
+
+
+### Deployment Production — 26 November 2026
+- Vercel Ignore Build Step `exit 0` was removed; one Production deployment from `main` was created and reached `READY`.
+- Deployment ID `dpl_2kFp7CuT83gonGMYMceFy4QbhqZX`, commit `82805de986c313cf3ceb5fd62c0279bead7b1d3c`, aliases include `appmi.vercel.app`.
+- Production build passed TypeScript/Vite. Non-blocking warnings remain: npm cache-dir config, tesseract.js install-script allowlist, and JS chunk size 711.74 kB.
+- Runtime log/error query showed no entries. Authenticated browser UAT and confirmation that the custom domain resolves to the READY deployment remain open; Vercel project metadata reports `live:false` despite deployment READY.
