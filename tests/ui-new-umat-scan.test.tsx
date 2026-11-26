@@ -12,6 +12,13 @@ const mocks = vi.hoisted(() => ({
   upload: vi.fn(),
 }));
 
+vi.mock('../src/db/database.ts', () => ({
+  db: { formDrafts: {
+    get: vi.fn(async () => undefined),
+    put: vi.fn(async () => undefined),
+    delete: vi.fn(async () => undefined),
+  } },
+}));
 vi.mock('../src/state/autoSave.ts', () => ({
   persistensiAktif: () => ({ simpan: mocks.save }),
 }));
