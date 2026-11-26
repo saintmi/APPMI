@@ -2105,3 +2105,27 @@ CI GitHub Actions run `44995626534` — **success**:
 - Tidak ada nilai secret yang diambil atau diubah; yang ditambahkan hanya branch ID non-secret. Tidak ada Production deployment.
 - CI [45133225055](https://github.com/saintmi/APPMI/actions/runs/45133225055) pada SHA `9ea7ba5d93ad8f64f4d9f501ad8d322a52fea409`: SUCCESS; 43 test files / 260 tests; build, lint, workbook 17-sheet smoke/manifest, dan npm audit 0 vulnerabilities.
 - Authenticated browser UAT, app-level Production storage upload/preview, dan Excel desktop visual acceptance tetap open. Production DB dan PITR PostgreSQL sudah PASS; object-storage backup tetap terpisah dari database PITR.
+
+
+## Catatan revisi 1.17.29 — 26 November 2026 — otorisasi pemilik untuk rilis main
+
+### Keputusan rilis dan konsolidasi branch
+- Pada 26 November 2026 pemilik secara eksplisit menginstruksikan penyelesaian repository APPMI dan deployment Production menggunakan branch `main` pada GitHub, Vercel, dan NeonDB. Instruksi ini menggantikan larangan merge/deployment terdahulu yang berlaku sebelum otorisasi tersebut.
+- Repository tetap `saintmi/APPMI`, privat, default branch `main`. Perbandingan `main` terhadap `develop/production-readiness` menunjukkan `main` sudah 5 commit lebih maju; tidak ada perubahan unik pada branch pengembangan yang perlu digabung. Tidak dibuat branch GitHub baru.
+- Workflow `.github/workflows/ci.yml` diperbarui agar quality gate berjalan pada push dan pull request ke `main`, selain branch kerja historis. Commit workflow: `6abfad5b1d97f5bfa16d999a79df77138bea2f84`.
+- Neon project `tiny-band-97639755`: branch default/primary yang sebelumnya bernama `production` diganti nama menjadi `main` tanpa mengganti branch ID `br-quiet-tooth-a1qh85gb`, tanpa membuat branch baru, dan tanpa menjalankan migrasi atau mengubah data. Branch tetap default/primary. Upaya mengaktifkan protection ditolak oleh batas maksimum protected branches pada paket Neon saat ini; status protection tetap tidak aktif.
+- Neon identity sesudah rename tetap `br-quiet-tooth-a1qh85gb/neondb`; ledger tetap 24 migrasi (`0001`–`0024`). Pemeriksaan read-only: 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 0 objek pada `storage_objects`; tidak ada data yang diubah dalam sesi rilis ini.
+- Vercel project `appmi` tetap terhubung ke GitHub `saintmi/APPMI`. Environment Production tetap menunjuk Neon branch ID yang sama; seluruh variabel storage Production yang diperlukan terdaftar. Nilai secret tidak dibaca atau diubah.
+
+### Hasil deployment Production
+- Commit `6abfad5b1d97f5bfa16d999a79df77138bea2f84` pada branch `main` berhasil dibangun dan dideploy oleh Vercel sebagai Production.
+- Deployment: `dpl_6U4WVYNREvxN1pWVTc3LWWkGUmzy`; status `READY`; alias `appmi.vercel.app`, `appmi-appmi.vercel.app`, dan `appmi-git-main-appmi.vercel.app`.
+- TypeScript + Vite production build berhasil; 111 modul ditransformasikan dan PWA service worker berhasil dibuat. Peringatan non-blocking: bundle JavaScript sekitar 694 kB (204.59 kB gzip), melebihi ambang peringatan 500 kB; tidak menyebabkan build gagal.
+- Tidak ada migrasi database, penghapusan data, atau perubahan kredensial Production dalam deployment ini.
+
+### Gerbang penerimaan yang masih harus ditutup
+- **OPEN:** authenticated browser UAT end-to-end (login, role, multi-tab/offline-online, scan/upload, preview/download, manual review). Tidak ada transaksi aplikasi atau data umat yang dibuat untuk simulasi tanpa petugas.
+- **OPEN:** verifikasi upload/HEAD/GET menggunakan kredensial aplikasi pada runtime Production. Build sukses dan konfigurasi environment tersedia bukan bukti bahwa alur autentikasi dan storage berhasil secara end-to-end.
+- **OPEN:** pemeriksaan visual dan pagination file hasil ekspor menggunakan Microsoft Excel desktop. CI workbook smoke/manifest bukan pengganti pemeriksaan Excel desktop.
+- **OPEN:** hasil eksekusi GitHub Actions pada push `main` belum dapat diverifikasi melalui status connector yang tersedia dalam sesi ini. Deployment Vercel Production sendiri sudah `READY`.
+- OCR massal dan transfer arsip lama tetap bukan prasyarat operasional sesuai keputusan pemilik 22 November; `storage_objects=0` tidak diartikan sebagai arsip lama sudah dipindahkan.
