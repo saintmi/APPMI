@@ -2,7 +2,7 @@
 > **Living document · Canonical UX/product reference for the document-centric redesign**
 >
 > Status: **DRAFT BASELINE — owner-approved direction, implementation not yet accepted**  
-> Version: 1.1  
+> Version: 1.2  
 > Created: 26 November 2026  
 > Repository: `saintmi/APPMI` · Target branch: `main`  
 > Application: the existing APPMI application and its existing Production data platform.
@@ -399,6 +399,17 @@ This section is intentionally conservative. It records the known starting point,
 - Code commits: `f7712008eaa1886220e14e74df2b3d7bce86239d` (navigation), `e6693e14661afb9d1cac55d6c3a99aa79c725140` (tests), `e398cbfb7c81298145e31713a24f5935fcf1b390` (app-shell accessibility).
 - A1 is **IMPLEMENTED; automated CI for the final A1 HEAD is pending**. No Production deployment or Neon migration was performed.
 
+### A2 — Document Center registry
+
+- Implemented on `main`: new staff Document Center screen at `#/document-center` and dedicated `GET /api/document-center`.
+- Registry reads existing `dokumen_sumber` rows; it does not create, update, approve, or delete source records and does not run a migration.
+- Search covers source path, document ID, KUB, folder category, and detected category. Review-status filter supports all, pending, needs confirmation, approved, and rejected.
+- Summary reports total, open, approved, and rejected counts across the registry. Each row reports storage verification and counts of person links, event proposals, and OCR fields.
+- Original scan link is shown only where `storage_objects` has a VERIFIED record; the existing source-document API remains responsible for authenticated access.
+- The endpoint independently requires a valid session and admin role. Query length and page size are bounded; invalid filters are rejected. This phase intentionally does not add pagination controls beyond the first 100 records; a cursor-based registry is a follow-up requirement before the registry is considered complete for larger archives.
+- Code commits: `64a9151b24e1b76ab141b90911d1e78d8ea9f32b` (API), `2674095bff05a99ac4a471273e53eb6e51a74c1c` (screen).
+- A2 is **IMPLEMENTED; automated CI, authenticated browser UAT, and production API verification pending**. No Neon migration or Production data mutation was performed.
+
 ### Status at document creation
 All redesign features in Sections 3–13 were initially **PROPOSED / OWNER-DIRECTED BASELINE**. A1 is now tracked separately above.
 
@@ -406,7 +417,7 @@ All redesign features in Sections 3–13 were initially **PROPOSED / OWNER-DIREC
 |---|---|---|
 | Living UX reference | IMPLEMENTED | Canonical reference committed and linked from README; maintain with every approved change |
 | Navigation redesign | IMPLEMENTED; AUTOMATED TESTED PENDING | A1 menu groups and shell accessibility committed on main; CI and responsive browser UAT remain open |
-| Document Center | PROPOSED | Full registry/search/filter and verified live counts; OCR review queue alone does not satisfy this gate |
+| Document Center | IMPLEMENTED; TESTS/UAT PENDING | Read-only registry, search/status filter, global counts, storage and relationship indicators committed on main; cursor pagination and authenticated UAT remain open |
 | Document Workspace | PROPOSED | Authenticated scan + linked records + editing UAT |
 | Legacy mapping | PROPOSED | Multi-person approved links and partial-link regression |
 | Family/individual editors | PROPOSED | Field ownership, provenance and audit tests |
@@ -437,7 +448,7 @@ New decisions must be added with an ID, date, rationale, impact, and state. Supe
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-11-26 | Initial living reference created: staff document-centric redesign, navigation, mapping, document-first intake, family/person editors, evidence/provenance, conflict handling, and deferred self-service/identity-card horizon. |
-| 1.1 | 2026-11-26 | Added read-only main/Neon Production baseline findings; recorded A1 grouped staff navigation, route-preservation and accessibility changes; documented CI/UAT and current Document Center limitations. |
+| 1.1 | 2026-11-26 | Added read-only main/Neon Production baseline findings; recorded A1 grouped staff navigation, route-preservation and accessibility changes; documented CI/UAT and current Document Center limitations. |\n| 1.2 | 2026-11-26 | Implemented A2 read-only Document Center registry, authenticated API, search/status filters, global counts, scan verification and relationship indicators; documented test/UAT limitations. |
 
 ## 17. Next execution step
 
@@ -449,4 +460,4 @@ Before implementing A1, perform a read-only baseline audit of:
 5. private object-storage configuration and authenticated preview/download behavior;
 6. latest acceptance matrix and outstanding UAT gates.
 
-A1 navigation foundation is now committed. Next implement A2 Document Center as a true registry, then A3 Document Workspace. Do not make production schema/data changes as part of UI-only phases. Do not deploy until the relevant acceptance gates are met and the owner-directed release target is followed.
+A1 navigation foundation and A2 Document Center registry are committed. Next complete A2 pagination, test coverage and authenticated UAT, then implement A3 Document Workspace. Do not make production schema/data changes as part of UI-only phases. Do not deploy until the relevant acceptance gates are met and the owner-directed release target is followed.
