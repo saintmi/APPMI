@@ -2,9 +2,9 @@
 
 **Tanggal verifikasi:** 26 November 2026  
 **Branch kerja:** `main`  
-**HEAD repository saat audit ini:** `2626dc804852b0c2635412aec974d6ad445a31a1` (perubahan dokumentasi P5; branch `main`).  
+**HEAD repository saat audit ini:** `ff324928be84ec651395ca36995db2cc380b9568` (acceptance matrix diperbarui; branch `main`).  
 **HEAD implementasi UX-6/P2–P6 yang diuji penuh:** `7c87ebd7a298e2568d52bc8ca6f34110fa76086a` — [CI 45819812381](https://github.com/saintmi/APPMI/actions/runs/45819812381), SUCCESS; 47 test files / 283 tests PASS. Perubahan P5 runtime least-privilege diverifikasi predeploy dan didokumentasikan pada commit berikutnya.  
-**CI terbaru pada HEAD `2626dc804852b0c2635412aec974d6ad445a31a1`:** [45823408252](https://github.com/saintmi/APPMI/actions/runs/45823408252), SUCCESS; TypeScript/Vite build, ESLint, dependency gate, workbook 17-sheet + manifest, dan 47 test files / 283 tests seluruhnya PASS.  
+**CI terbaru pada HEAD `ff324928be84ec651395ca36995db2cc380b9568`:** [45825110260](https://github.com/saintmi/APPMI/actions/runs/45825110260), SUCCESS; TypeScript/Vite build, ESLint, dependency gate, workbook 17-sheet + manifest, dan 47 test files / 283 tests seluruhnya PASS.  
 **Batas lingkup:** satu branch kerja `main`; tidak ada branch baru. Neon Production sudah dikonsolidasikan. Deployment Production yang tersedia masih menggunakan source sebelum UX-6/P5 remediation; runtime/UAT belum diterima.
 
 ## Ringkasan status
@@ -212,10 +212,10 @@ A controlled database-role remediation was completed after the 20:37 audit check
 
 ## Final verification update — 26 November 2026, 20:55 UTC+08
 
-- Current repository HEAD: `2626dc804852b0c2635412aec974d6ad445a31a1`, branch `main`.
-- GitHub Actions [45823408252](https://github.com/saintmi/APPMI/actions/runs/45823408252) completed SUCCESS on that exact HEAD. All quality steps passed: TypeScript/Vite build, ESLint, dependency vulnerability gate, 17-sheet workbook generation, workbook manifest, and 47 test files / 283 tests.
+- Current repository HEAD: `ff324928be84ec651395ca36995db2cc380b9568`, branch `main`.
+- GitHub Actions [45825110260](https://github.com/saintmi/APPMI/actions/runs/45825110260) completed SUCCESS on that exact HEAD. All quality steps passed: TypeScript/Vite build, ESLint, dependency vulnerability gate, 17-sheet workbook generation, workbook manifest, and 47 test files / 283 tests.
 - Latest source implementation covered by the full 283-test regression is `7c87ebd7a298e2568d52bc8ca6f34110fa76086a`. Commit `2626dc8` updates the security/acceptance documentation after the least-privilege remediation.
-- P5 predeploy: Neon Production role `appmi_runtime` and sensitive Vercel Production `DATABASE_URL` are configured. Role privilege checks passed; do not revert runtime to `neondb_owner`.
+- P5 direct runtime-role verification on Neon Production: connected as `appmi_runtime`; `rolsuper=false`, `rolbypassrls=false`, `rolcreaterole=false`, `rolcreatedb=false`, `rolreplication=false`; `public` USAGE true / CREATE false; DML privileges 29/29 tables; sequence privileges 5/5; database CONNECT true / CREATE false; EXECUTE true only for `apply_dokumen_review` and `apply_umat_admin_status` among public routines (all other custom public routines false; PUBLIC EXECUTE false). Read-only count query returned 314 Umat, 95 KK, 2,001 Peristiwa, 784 `dokumen_sumber`, 784 `storage_objects`, and 25 `schema_migrations`. Do not revert runtime to `neondb_owner`.
 - Vercel: project metadata `live=false`; latest Production attempt is CANCELED. Last READY Production deployment `dpl_2kFp7CuT83gonGMYMceFy4QbhqZX` serves source commit `82805de986c313ef83501fe35c0279bead7b1d3c`, which predates UX-6/P5 changes. Do not claim current `main` is deployed.
 - Remaining release gates are unchanged and OPEN: authenticated browser UAT (including storage API HEAD/GET, private preview/download, OCR/manual review, offline/online and multi-tab); manual accessibility/device audit; Microsoft Excel desktop visual/pagination check; independent object-storage backup/restore rehearsal; deployed-runtime identity and API smoke; final operational sign-off.
 - No new Git branch, no Production data/schema write, no object-storage mutation, and no Production deployment were performed in this verification update.
