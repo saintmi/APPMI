@@ -14,7 +14,7 @@ type Payload={document:Document;matches:Match[];previewUrl:string|null};
 export default function DocumentWorkspace({dokumenId,st,onBack}:{dokumenId:string;st:AplikasiState;onBack:()=>void}) {
  const [data,setData]=useState<Payload|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[personId,setPersonId]=useState(''),[role,setRole]=useState('SUBJEK'),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const load=useCallback(async()=>{setLoading(true);setError('');try{const r=await fetch('/api/source-documents?action=workspace&fileId='+encodeURIComponent(dokumenId),{credentials:'same-origin'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Gagal memuat workspace.');setData(d);}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setLoading(false);}},[dokumenId]);
- useEffect(()=>{void load();},[load]);
+ useEffect(()=>{const timer=window.setTimeout(()=>{void load();},0);return()=>window.clearTimeout(timer);},[load]);
  const addLink=async()=>{if(!personId)return;setBusy(true);setMessage('');try{const r=await fetch('/api/source-documents?action=link',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({dokumenId,idUmat:personId,peran:role})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Pengaitan gagal.');setMessage(d.created?'Usulan pengaitan ditambahkan ke antrean review.':'Relasi ini sudah ada; statusnya tidak diubah.');await load();}catch(e){setMessage(e instanceof Error?e.message:String(e));}finally{setBusy(false);}};
  if(loading)return <section className="page-card"><button className="btn btn--ghost" onClick={onBack}>← Kembali</button><p>Memuat ruang kerja dokumen…</p></section>;
  if(error||!data)return <section className="page-card"><button className="btn btn--ghost" onClick={onBack}>← Kembali</button><p role="alert" className="msg-info">{error||'Dokumen tidak ditemukan.'}</p></section>;
@@ -23,7 +23,7 @@ export default function DocumentWorkspace({dokumenId,st,onBack}:{dokumenId:strin
   <div className="cluster" style={{justifyContent:'space-between'}}><button className="btn btn--ghost" onClick={onBack}>← Kembali ke Document Center</button><a className="btn btn--secondary" href="#/ocr-review">Buka pemeriksaan OCR</a></div>
   <h2>{d.source_path.split('/').pop()||d.source_path}</h2>
   <p className="muted">{d.kub} · {d.kategori_folder} · {d.kategori_terbaca||'Belum diklasifikasi'} · Status {d.document_status}</p>
-  <div style={{display:'grid',gridTemplateColumns:'minmax(0,1.3fr) minmax(300px,1fr)',gap:16,alignItems:'start'}}>
+  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,320px),1fr))',gap:16,alignItems:'start'}}>
    <article className="card"><div className="card__header"><b>Scan sumber (bukti asli)</b></div><div className="card__body">
     {!data.previewUrl?<p role="status" className="msg-info">Scan belum terverifikasi di penyimpanan private. Pratinjau dikunci.</p>:
      d.mime_type?.startsWith('image/')?<img src={data.previewUrl} alt="Scan dokumen sumber" style={{display:'block',maxWidth:'100%',maxHeight:760,objectFit:'contain',margin:'0 auto'}}/>:
