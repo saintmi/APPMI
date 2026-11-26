@@ -35,8 +35,8 @@ export default function DocumentWorkspace({dokumenId,st,onBack}:{dokumenId:strin
      {data.matches.length===0?<p className="muted">Belum ada relasi Umat. Tambahkan usulan pengaitan di bawah.</p>:data.matches.map(m=><div className="card" key={m.match_id}><div className="card__body stack--tight">
       <b>{m.nama}</b><span className="muted">{m.id_umat} · {m.peran} · {m.status_review}</span>
       <span className="muted">KUB {m.umat_kub||'—'} · Lahir {m.tanggal_lahir||'—'}</span>
-      {m.id_kk?<><span className="muted">Keluarga: {m.nama_kepala_keluarga||m.nomor_kk||m.id_kk}</span><span className="muted">{m.alamat_keluarga||''}</span><a href={'#/kk/'+encodeURIComponent(m.id_kk)}>Buka editor keluarga →</a></>:<span className="muted">Belum terhubung ke keluarga.</span>}
-      <a href={'#/umat/'+encodeURIComponent(m.id_umat)}>Buka editor data Umat →</a>
+      {m.id_kk?<><span className="muted">Keluarga: {m.nama_kepala_keluarga||m.nomor_kk||m.id_kk}</span><span className="muted">{m.alamat_keluarga||''}</span><a href={'#/kk/'+encodeURIComponent(m.id_kk)} target="_blank" rel="noopener noreferrer">Buka editor keluarga →</a></>:<span className="muted">Belum terhubung ke keluarga.</span>}
+      <a href={'#/umat/'+encodeURIComponent(m.id_umat)} target="_blank" rel="noopener noreferrer">Buka editor data Umat →</a>
      </div></div>)}
     </div></article>
     <article className="card"><div className="card__header"><b>Tambahkan relasi Umat</b></div><div className="card__body stack--tight">
