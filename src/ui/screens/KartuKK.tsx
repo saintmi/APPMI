@@ -9,6 +9,7 @@ import PersonLink from '../components/PersonLink.tsx';
 import Field from '../components/Field.tsx';
 import MemberPicker from '../components/MemberPicker.tsx';
 import LampiranList from '../components/LampiranList.tsx';
+import { useFormDraft } from '../../state/formDrafts.ts';
 import { parseTanggal } from '../../engine/tanggal.ts';
 
 
@@ -83,17 +84,18 @@ export default function KartuKK({ id }: { id: string }) {
   const simpanKK = async (patch: { nomorKK: string; namaKepalaKeluarga: string; alamat: string; KUB: string; rtRw?: string; kodePos?: string; desaKelurahan?: string; kecamatan?: string; kabupatenKota?: string; provinsi?: string; tanggalDikeluarkan?: string; basisStasi?: string; telp?: string; email?: string; statusPerkawinan?: string; tanggalInput?: string; keterangan?: string }) => {
     if (!patch.nomorKK.trim() || !patch.namaKepalaKeluarga.trim() || !patch.KUB) {
       st.tampilkanPesan('Nomor KK, nama kepala keluarga, dan KUB wajib diisi.', 'galat');
-      return;
+      return false;
     }
     const duplicate = st.kk.find(item => item.id !== kk.id && item.nomorKK.trim().toLowerCase() === patch.nomorKK.trim().toLowerCase());
     if (duplicate) {
       st.tampilkanPesan('Nomor KK sudah digunakan oleh keluarga ' + duplicate.id + '.', 'galat');
-      return;
+      return false;
     }
     st.ubahKk(kk.id, patch);
     await persistensiAktif().simpan(snapshotDari(useAplikasi.getState()));
     st.tampilkanPesan('Data KK disimpan.', 'ok');
     setEditKK(false);
+    return true;
   };
 
 
@@ -253,7 +255,7 @@ export default function KartuKK({ id }: { id: string }) {
 
 type FamilyPatch = { nomorKK: string; namaKepalaKeluarga: string; alamat: string; KUB: string; rtRw: string; kodePos: string; desaKelurahan: string; kecamatan: string; kabupatenKota: string; provinsi: string; tanggalDikeluarkan: string; basisStasi: string; telp: string; email: string; statusPerkawinan: string; tanggalInput: string; keterangan: string };
 
-function EditKKForm({ kk, daftarKUB, onSelesai, onClose }: { kk: { id: string; nomorKK: string; namaKepalaKeluarga: string; alamat: string; KUB: string; rtRw?: string; kodePos?: string; desaKelurahan?: string; kecamatan?: string; kabupatenKota?: string; provinsi?: string; tanggalDikeluarkan?: string; basisStasi?: string; telp?: string; email?: string; statusPerkawinan?: string; tanggalInput?: string; keterangan?: string }; daftarKUB: string[]; onSelesai: (p: FamilyPatch) => void; onClose: () => void }) {
+function EditKKForm({ kk, daftarKUB, onSelesai, onClose }: { kk: { id: string; nomorKK: string; namaKepalaKeluarga: string; alamat: string; KUB: string; rtRw?: string; kodePos?: string; desaKelurahan?: string; kecamatan?: string; kabupatenKota?: string; provinsi?: string; tanggalDikeluarkan?: string; basisStasi?: string; telp?: string; email?: string; statusPerkawinan?: string; tanggalInput?: string; keterangan?: string }; daftarKUB: string[]; onSelesai: (p: FamilyPatch) => Promise<boolean>; onClose: () => void }) {
 
   const [form, setForm] = useState<FamilyPatch>({
     nomorKK: kk.nomorKK, namaKepalaKeluarga: kk.namaKepalaKeluarga, alamat: kk.alamat, KUB: kk.KUB,
@@ -262,16 +264,20 @@ function EditKKForm({ kk, daftarKUB, onSelesai, onClose }: { kk: { id: string; n
     tanggalDikeluarkan: kk.tanggalDikeluarkan ?? '', basisStasi: kk.basisStasi ?? '', telp: kk.telp ?? '', email: kk.email ?? '',
     statusPerkawinan: kk.statusPerkawinan ?? '', tanggalInput: kk.tanggalInput ?? '', keterangan: kk.keterangan ?? '',
   });
+  const { draftRestored, clearDraft } = useFormDraft('form:kk:edit:' + kk.id, form, setForm);
+  const tutup = async () => { await clearDraft(); onClose(); };
+  const simpan = async () => { if (await onSelesai(form)) await clearDraft(); };
 
   return (
     <div className="card" style={{ marginTop: 16 }}>
       <div className="card__header">
         <div className="card__title">Edit Data KK</div>
-        <button className="btn btn--ghost btn--sm" onClick={onClose}>
+        <button className="btn btn--ghost btn--sm" onClick={() => void tutup()}>
           Tutup
         </button>
       </div>
       <div className="card__body">
+        {draftRestored && <p className="msg-info" role="status">Draft perubahan KK dipulihkan dari perangkat ini.</p>}
         <div className="form-grid form-grid--2">
           <Field label="Nomor KK" htmlFor="kk-edit-nomor" required>
             <input id="kk-edit-nomor" className="field__control" value={form.nomorKK} onChange={(e) => setForm({ ...form, nomorKK: e.target.value })} />
@@ -304,10 +310,10 @@ function EditKKForm({ kk, daftarKUB, onSelesai, onClose }: { kk: { id: string; n
           <Field label="Keterangan" htmlFor="kk-edit-note"><input id="kk-edit-note" className="field__control" value={form.keterangan} onChange={e => setForm({ ...form, keterangan:e.target.value })} /></Field>
         </div>
         <div className="cluster" style={{ marginTop: 10 }}>
-          <button className="btn btn--primary" onClick={() => onSelesai(form)}>
+          <button className="btn btn--primary" onClick={() => void simpan()}>
             Simpan
           </button>
-          <button className="btn btn--ghost" onClick={onClose}>
+          <button className="btn btn--ghost" onClick={() => void tutup()}>
             Batal
           </button>
         </div>
