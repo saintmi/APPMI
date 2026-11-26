@@ -192,3 +192,11 @@ Aturan:
 - Migration 0025 rehearsed on existing rehearsal branch and applied transactionally to Production. Ledger 25 entries; checksum `c7850ffbeabb008b2a35524d2845bd4c8d198654ab5093203fae4d8eed54da0c`; old single-approved-person index absent, relation unique index retained, review function has nine arguments.
 - Fresh post-migration snapshot attempt failed (`snapshots limit exceeded`). Preserve the sole manual snapshot and restored branch. Do not delete the only snapshot without an independently verified replacement.
 - Remaining: authenticated browser UAT for login/roles, upload, app credential HEAD/GET, preview/download, multi-person mapping, audit, offline/online, multi-tab and export; then exactly one Production deployment. Ignore Build Step remains `exit 0` until release gates pass.
+
+
+## 17. Production deployment — 26 November 2026
+- Vercel Ignore Build Step `exit 0` dihapus (`commandForIgnoringBuildStep=null`) dan satu Production deployment dibuat dari GitHub `main` commit `82805de986c313cf3ceb5fd62c0279bead7b1d3c`.
+- Deployment ID: `dpl_2kFp7CuT83gonGMYMceFy4QbhqZX`; final Vercel state `READY`; aliases include `appmi.vercel.app`.
+- `npm run build` completed: TSC/Vite build succeeded. Non-blocking warnings: unknown npm `cache-dir` config, tesseract.js install-script allowlist warning, and 711.74 kB JS chunk warning.
+- Runtime logs and runtime errors query returned no entries. Authenticated browser UAT has not been performed; zero logs is not proof of successful login or feature workflows.
+- Vercel project metadata still reports `live:false` while deployment is READY. Confirm the domain alias resolves correctly and perform authenticated UAT before marking final operational acceptance.
