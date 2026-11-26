@@ -92,7 +92,7 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
     }));
   };
 
-  return <section className="page-card">
+  return <section className="page-card page-card--wide">
     <p className="lead">Antrean ini hanya memuat dokumen yang belum disahkan atau masih memiliki relasi yang belum pasti. Dokumen yang sudah dipetakan dari sumber verifikasi dan lolos pemeriksaan penyimpanan tidak diminta untuk ditinjau ulang. Untuk kandidat yang belum pasti, periksa hanya hubungan dokumen–Umat yang perlu dikonfirmasi; OCR tetap merupakan usulan dan tidak menimpa data canonical.</p>
     <div className="cluster">
       <label htmlFor="ocr-filter">Status antrean</label>
