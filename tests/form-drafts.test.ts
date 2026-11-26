@@ -1,17 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const store = vi.hoisted(() => new Map<string, { id: string; updatedAt: string; payload: unknown }>());
-const table = vi.hoisted(() => ({
-  get: vi.fn(async (id: string) => store.get(id)),
-  put: vi.fn(async (record: { id: string; updatedAt: string; payload: unknown }) => { store.set(record.id, record); }),
-  delete: vi.fn(async (id: string) => { store.delete(id); }),
-}));
-vi.mock('../src/db/database.ts', () => ({ db: { formDrafts: table } }));
+const mocks = vi.hoisted(() => {
+  const store = new Map<string, { id: string; updatedAt: string; payload: unknown }>();
+  return { store, table: {
+    get: vi.fn(async (id: string) => store.get(id)),
+    put: vi.fn(async (record: { id: string; updatedAt: string; payload: unknown }) => { store.set(record.id, record); }),
+    delete: vi.fn(async (id: string) => { store.delete(id); }),
+  } };
+});
+vi.mock('../src/db/database.ts', () => ({ db: { formDrafts: mocks.table } }));
 
 import { bacaDraft, hapusDraft, simpanDraft } from '../src/state/formDrafts.ts';
 
 describe('IndexedDB form drafts', () => {
-  beforeEach(() => { store.clear(); vi.clearAllMocks(); });
+  beforeEach(() => { mocks.store.clear(); vi.clearAllMocks(); });
 
   it('persists and restores draft payload with a stable key', async () => {
     const payload = { nama: 'Maria', alamat: 'Jalan 1' };
