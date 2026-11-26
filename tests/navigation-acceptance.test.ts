@@ -5,13 +5,30 @@ import { formatRute, judulRute, parseRute, ruteAktif } from '../src/ui/router.ts
 describe('application navigation acceptance', () => {
   it('round-trips every registered menu destination', () => {
     const destinations = MENU.flatMap((group) => group.items.map((item) => item.rute));
-    expect(destinations.length).toBeGreaterThan(20);
+    expect(destinations.length).toBeGreaterThan(15);
     for (const destination of destinations) {
       const parsed = parseRute(formatRute(destination));
       expect(parsed.layar).toBe(destination.layar);
       expect(parsed.id).toBe(destination.id);
       expect(parsed.jenis).toBe(destination.jenis);
     }
+  });
+
+  it('organizes staff work into the approved document-centric navigation groups', () => {
+    expect(MENU.map(group => group.label)).toEqual([
+      'Dashboard', 'Master Data', 'Dokumen & Bukti',
+      'Kualitas & Rekonsiliasi', 'Laporan', 'Administrasi',
+    ]);
+    const items = MENU.flatMap(group => group.items);
+    expect(items.some(item => item.label === 'Data Umat' && item.rute.layar === 'umat')).toBe(true);
+    expect(items.some(item => item.label === 'Data Keluarga' && item.rute.layar === 'kk')).toBe(true);
+    expect(items.some(item => item.label === 'Pemeriksaan Dokumen (OCR)' && item.rute.layar === 'ocr-review')).toBe(true);
+    expect(items.some(item => item.label === 'Konflik Data' && item.rute.layar === 'rekonsiliasi')).toBe(true);
+  });
+
+  it('does not advertise unimplemented mapping or document-first intake routes', () => {
+    const items = MENU.flatMap(group => group.items);
+    expect(items.some(item => /mapping dokumen|registrasi dari dokumen|upload dokumen baru/i.test(item.label))).toBe(false);
   });
 
   it('registers an explicit conflict reconciliation route', () => {
