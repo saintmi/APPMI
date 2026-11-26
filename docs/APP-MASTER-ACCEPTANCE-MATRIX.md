@@ -127,3 +127,17 @@ Dokumen ini tetap menjadi referensi historis untuk keputusan dan acceptance sebe
 - UX-4 menguji responsif, keyboard, fokus, label, empty/loading/error states.
 - UX-5 menjalankan full regression dan security backtest.
 - Tidak ada perubahan Neon Production, migrasi database, atau deployment sebagai bagian dari revisi UX awal.
+
+
+## UX-2 through UX-5 implementation verification — 26 November 2026
+
+Current implementation commit on `main`: `3ab06811d0a7c0236c58fc9f14f5339ceb13489a`.
+
+| Area | Implemented / verified | Remaining limitation |
+|---|---|---|
+| UX-2 context | Document workspace has stable deep link `#/document-center/:documentId`; open in new tab; Document Center query/status/page restored per browser tab; beforeunload warning while global state is dirty/saving | Local unsaved form drafts before commit are not persisted/recovered across route changes |
+| UX-3 workflow | Existing Umat multi-scan intake, partial failure retention/retry path, document workspace person/family links, OCR review, canonical review flow retained; new-tab workspaces support parallel work | Authenticated end-to-end workflow on real browser remains unverified without a deployment |
+| UX-4 responsive/accessibility | Search combobox/listbox semantics, keyboard selection, no-result state; nav active state uses aria-current; reduced-motion and narrow viewport refinements | Manual screen reader, keyboard-only, and physical mobile/tablet viewport audit remains open |
+| UX-5 regression/security | GitHub Actions run 45812230773 SUCCESS: TypeScript/Vite build, ESLint, dependency vulnerability gate, 17-sheet workbook export + manifest, 46 test files / 279 tests | Authenticated browser UAT and real deployment runtime smoke test intentionally deferred |
+
+**Deployment instruction:** no Vercel deployment was performed for these changes. Neon Production schema/data were not modified. Automated CI does not substitute for authenticated browser UAT. Form-local draft recovery is not claimed complete.
