@@ -2,10 +2,10 @@
 
 **Tanggal verifikasi:** 26 November 2026  
 **Branch kerja:** `main`  
-**HEAD saat dokumentasi ini diperbarui:** `44ed7bdc9bd78f2495ba4fcb9070daf890c4a833`  
-**HEAD implementasi terakhir yang diuji penuh:** `6301978d17e599cf3ceb5fd62b05b0d08e266d7f` — [CI 45797092029](https://github.com/saintmi/APPMI/actions/runs/45797092029), SUCCESS. Dokumentasi terbaru sebelumnya lulus pada [CI 45797575472](https://github.com/saintmi/APPMI/actions/runs/45797575472); perubahan audit terbaru masih menunggu CI.  
-**CI dokumentasi terbaru sebelum pembaruan metadata ini:** [45131035293](https://github.com/saintmi/APPMI/actions/runs/45131035293), SUCCESS. Preview Vercel untuk branch dan HEAD ini berstatus READY; tidak dipromosikan ke Production.  
-**Batas lingkup:** tidak ada merge ke `main` dan tidak ada deployment aplikasi Production. Database Neon Production sudah dikonsolidasikan sesuai instruksi pemilik.
+**HEAD repository saat audit ini:** `2626dc804852b0c2635412aec974d6ad445a31a1` (perubahan dokumentasi P5; branch `main`).  
+**HEAD implementasi UX-6/P2–P6 yang diuji penuh:** `7c87ebd7a298e2568d52bc8ca6f34110fa76086a` — [CI 45819812381](https://github.com/saintmi/APPMI/actions/runs/45819812381), SUCCESS; 47 test files / 283 tests PASS. Perubahan P5 runtime least-privilege diverifikasi predeploy dan didokumentasikan pada commit berikutnya.  
+**CI terbaru pada HEAD `2626dc804852b0c2635412aec974d6ad445a31a1`:** [45823408252](https://github.com/saintmi/APPMI/actions/runs/45823408252), SUCCESS; TypeScript/Vite build, ESLint, dependency gate, workbook 17-sheet + manifest, dan 47 test files / 283 tests seluruhnya PASS.  
+**Batas lingkup:** satu branch kerja `main`; tidak ada branch baru. Neon Production sudah dikonsolidasikan. Deployment Production yang tersedia masih menggunakan source sebelum UX-6/P5 remediation; runtime/UAT belum diterima.
 
 ## Ringkasan status
 
@@ -27,9 +27,9 @@
 | P3 | Workbook 17 sheet / mapping / round-trip | **PASS IN CI** | Manifest, formula/validation/mapping dan structural round-trip diuji. |
 | P3 | Full-volume workbook export | **PASS IN CI** | Synthetic Development volume 314 Umat, 95 KK, 2.001 Peristiwa berhasil diekspor ke 17 sheet; LibreOffice structural smoke lulus. |
 | P3 | Microsoft Excel desktop visual/pagination | **OPEN** | Belum ada pemeriksaan langsung menggunakan Microsoft Excel desktop. LibreOffice/manifest bukan pengganti pemeriksaan ini. |
-| P4/P5 | Authentication, roles, sessions, navigation | **PASS IN AUTOMATED TESTS; LEAST-PRIVILEGE DB ROLE + LIVE UAT OPEN** | Revocable sessions, rate limiting, cookie/CORS, API authorization and private-storage admin capability covered by tests; Production runtime still uses `neondb_owner` (BYPASSRLS). Live login and role workflows remain unobserved in authenticated browser. |
+| P4/P5 | Authentication, sessions, API authorization, least-privilege DB runtime | **AUTOMATED + PREDEPLOY SECURITY PASS; DEPLOYED RUNTIME UAT OPEN** | Session lifecycle, revocation, login throttle, cookie/CORS and API authorization tests pass. Neon Production `appmi_runtime` is verified without superuser/BYPASSRLS/DDL/role/database/replication privileges; DML on 29 tables, required sequences and EXECUTE on only two API routines. Vercel Production `DATABASE_URL` is configured as a sensitive variable for `appmi_runtime`. Actual deployed-runtime identity and authenticated login/storage workflow remain unverified until controlled deployment + UAT. |
 | P5 | Dependency security | **PASS** | Overrides `glob@14.0.2`, `minimatch@11.0.9`; latest exact implementation CI reports 0 moderate, 0 high, 0 critical; CI policy blocks moderate/high/critical. |
-| P6 | Full build/regression | **PASS — LATEST 47 FILES / 283 TESTS** | CI [45819812381](https://github.com/saintmi/APPMI/actions/runs/45819812381) on `7c87ebd7a298e2568d52bc8ca6f34110fa76086a`: TypeScript/build, ESLint, dependency gate, 17-sheet workbook + manifest, 47 files / 283 tests all passed. |
+| P6 | Full build/regression | **PASS — LATEST HEAD 2626dc8; 47 FILES / 283 TESTS** | CI [45823408252](https://github.com/saintmi/APPMI/actions/runs/45823408252) on `2626dc804852b0c2635412aec974d6ad445a31a1`: TypeScript/build, ESLint, dependency gate, 17-sheet workbook + manifest, 47 files / 283 tests all passed. |
 | P6 | Authenticated browser E2E and final operational acceptance | **OPEN** | Login/role, new-member scan, upload, private preview/download, manual review, offline/online, multi-tab and export have not been exercised end-to-end in an authenticated browser. |
 
 ## Remaining acceptance work
@@ -44,7 +44,7 @@
 - Legacy archive bulk object transfer and mass OCR for KUB 1–4 remain non-blocking, as previously decided.
 - Arsip 784 dokumen telah disinkronkan ke bucket private Production: 784/784 objek dan metadata VERIFIED, total 208,062,944 byte. OCR massal tetap non-blocking sesuai keputusan pemilik.
 - Mismatch historis SHA/size pada `doc_445dad7748395809` telah direkonsiliasi menggunakan file sumber dengan Git blob SHA dan ukuran identik; audit inventaris 26 Nov tidak menemukan objek kosong atau prefix yang menyimpang.
-- Tidak ada branch Git baru. Deployment aplikasi Production saat ini tetap ditahan: project Vercel `appmi` melaporkan `live:false` dan deployment Production terbaru berstatus CANCELED; jangan menganggap commit `main` telah live.
+- Tidak ada branch Git baru. Vercel project `appmi` melaporkan `live=false`; latest deployment record berstatus `CANCELED` (build-rate-limit). Deployment Production terakhir yang `READY` adalah `dpl_2kFp7CuT83gonGMYMceFy4QbhqZX`, source commit `82805de986c313ef83501fe35c0279bead7b1d3c`, sebelum UX-6 dan P5 least-privilege remediation. Alias `appmi.vercel.app` tercantum pada deployment lama tersebut; jangan menganggap source `main` terkini sudah live.
 
 ## Recovery evidence
 
@@ -169,7 +169,7 @@ Current implementation commit on `main`: `3ab06811d0a7c0236c58fc9f14f5339ceb1348
 - Canonical counts rechecked: 314 Umat, 95 KK, 2,001 Peristiwa, 784 `dokumen_sumber`, 784 `storage_objects` rows with `VERIFIED`, and 25 migration ledger entries.
 - Private bucket `appmi-source-documents`: 784 actual objects, total 208,062,944 bytes; zero zero-byte objects; every key uses `source-documents/`. Bucket access level is `private`.
 - Snapshot inventory: exactly one manual snapshot remains, `snap-damp-block-a1iwu3vb` (`APPMI-production-post-consolidation-2026-11-23`). No additional snapshot or destructive cleanup was attempted.
-- Runtime DB identity remains `neondb_owner`; catalog flags confirm `rolbypassrls=true`, `rolcreaterole=true`, `rolcreatedb=true`, and `rolreplication=true`. No least-privilege login role is present.
+- Historical state at this 20:37 checkpoint: runtime DB identity was `neondb_owner` with elevated role flags. This was remediated afterward; see the P5 remediation follow-up below. Do not use this historical row as the current runtime configuration.
 - Public table grants to `PUBLIC`, `anonymous`, and `authenticated` remain zero. RLS is disabled on all 29 public tables. This is not treated as an automatic failure by itself under the single-operator design; do not enable blanket RLS while runtime remains owner/BYPASSRLS.
 - No Production SQL writes, schema changes, object writes/deletes, or role changes were made during this checkpoint.
 
@@ -208,3 +208,16 @@ A controlled database-role remediation was completed after the 20:37 audit check
 - No application deployment was performed. The latest Vercel Production deployment attempt for checkpoint commit `504dc908e2fd4803c792fc9ce21ac02fa3f3346e` is `CANCELED`; project metadata remains `live=false`.
 
 **P5 status:** least-privilege database role and Production environment configuration **PASS — PREDEPLOY VERIFIED**. Actual deployed-runtime connection, authenticated API regression, and login/storage workflow UAT remain **OPEN** until a controlled deployment is authorized after the other acceptance gates pass. Do not revert `DATABASE_URL` to `neondb_owner`.
+
+
+## Final verification update — 26 November 2026, 20:55 UTC+08
+
+- Current repository HEAD: `2626dc804852b0c2635412aec974d6ad445a31a1`, branch `main`.
+- GitHub Actions [45823408252](https://github.com/saintmi/APPMI/actions/runs/45823408252) completed SUCCESS on that exact HEAD. All quality steps passed: TypeScript/Vite build, ESLint, dependency vulnerability gate, 17-sheet workbook generation, workbook manifest, and 47 test files / 283 tests.
+- Latest source implementation covered by the full 283-test regression is `7c87ebd7a298e2568d52bc8ca6f34110fa76086a`. Commit `2626dc8` updates the security/acceptance documentation after the least-privilege remediation.
+- P5 predeploy: Neon Production role `appmi_runtime` and sensitive Vercel Production `DATABASE_URL` are configured. Role privilege checks passed; do not revert runtime to `neondb_owner`.
+- Vercel: project metadata `live=false`; latest Production attempt is CANCELED. Last READY Production deployment `dpl_2kFp7CuT83gonGMYMceFy4QbhqZX` serves source commit `82805de986c313ef83501fe35c0279bead7b1d3c`, which predates UX-6/P5 changes. Do not claim current `main` is deployed.
+- Remaining release gates are unchanged and OPEN: authenticated browser UAT (including storage API HEAD/GET, private preview/download, OCR/manual review, offline/online and multi-tab); manual accessibility/device audit; Microsoft Excel desktop visual/pagination check; independent object-storage backup/restore rehearsal; deployed-runtime identity and API smoke; final operational sign-off.
+- No new Git branch, no Production data/schema write, no object-storage mutation, and no Production deployment were performed in this verification update.
+
+**Release decision: NOT YET FINAL.** Automated source quality is green, but manual and deployed-runtime gates are operational evidence requirements and cannot be truthfully marked PASS from CI alone.
