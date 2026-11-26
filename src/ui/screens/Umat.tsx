@@ -151,7 +151,7 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
           className="field__control"
           type="search"
           aria-label="Cari Umat berdasarkan nama, ID, atau KUB"
-          placeholder="Cari nama, ID, atau KUB…
+          placeholder="Cari nama, ID, atau KUB…"
           value={cari}
           onChange={(e) => setCari(e.target.value)}
           style={{ width: 260 }}
