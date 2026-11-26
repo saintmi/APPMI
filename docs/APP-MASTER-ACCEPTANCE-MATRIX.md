@@ -21,15 +21,15 @@
 | P1 | New-member intake dengan banyak scan | **IMPLEMENTED + AUTOMATED TESTED; UAT OPEN** | Maks. 20 scan/batch dan 40 MiB turunan; kompresi gambar, PDF preserve, idempotent retry, partial-failure retention. Identitas Umat disimpan lebih dahulu; operasi Umat+semua scan bersifat staged, bukan satu transaksi lintas object-storage. |
 | P2 | Document registry/provenance | **PASS — STORAGE INVENTORY VERIFIED; APP UAT OPEN** | 784 source registry rows, 784 baris `storage_objects` berstatus VERIFIED, dan 784 objek aktual dalam bucket Production. Tidak ada mismatch/zero-byte/unexpected-prefix pada inventaris bucket saat audit 26 Nov. Uji preview/download melalui sesi aplikasi terautentikasi tetap OPEN. |
 | P2 | Private object storage | **OBJECT INVENTORY PASS; AUTHENTICATED APP UAT OPEN** | Bucket Production `appmi-source-documents` tetap private. Audit 26 Nov menemukan 784 objek dengan total 208,062,944 byte (sekitar 198.4 MiB), seluruhnya memakai prefix `source-documents/`, tidak ada objek kosong; DB juga mencatat 784/784 VERIFIED. PITR restore branch tidak membawa bucket (0 objek di branch restore); object storage memerlukan backup/retensi terpisah. Uji login→upload→API HEAD/GET→preview/download melalui browser Production masih OPEN. |
-| P2 | Private preview/download dan audit | **IMPLEMENTED; AUTHENTICATED RUNTIME UAT OPEN** | API authorization, signed URL, dan audit paths covered by tests; belum ada sesi browser terautentikasi untuk memverifikasi jalur aplikasi. |
+| P2 | Private preview/download dan audit | **IMPLEMENTED + AUTHZ REGRESSION; AUTHENTICATED RUNTIME UAT OPEN** | API authorization, signed URL, audit paths, checksum/read-back tests pass; private-storage signing now rejects non-admin sessions before S3 access. Authenticated app upload/HEAD/GET/preview/download UAT remains open. |
 | P2 | Manual review tanpa OCR | **PASS IN DB/API/UI TESTS; BROWSER UAT OPEN** | Approve/reject/needs-confirmation dan audit; tidak ada auto-promotion OCR ke canonical. |
 | P2 | OCR workflow | **PASS FOR APPLICATION WORKFLOW** | Human-gated; mass OCR/arsip lama non-blocking sesuai keputusan pemilik. |
 | P3 | Workbook 17 sheet / mapping / round-trip | **PASS IN CI** | Manifest, formula/validation/mapping dan structural round-trip diuji. |
 | P3 | Full-volume workbook export | **PASS IN CI** | Synthetic Development volume 314 Umat, 95 KK, 2.001 Peristiwa berhasil diekspor ke 17 sheet; LibreOffice structural smoke lulus. |
 | P3 | Microsoft Excel desktop visual/pagination | **OPEN** | Belum ada pemeriksaan langsung menggunakan Microsoft Excel desktop. LibreOffice/manifest bukan pengganti pemeriksaan ini. |
-| P4/P5 | Authentication, roles, sessions, navigation | **PASS IN AUTOMATED TESTS; LIVE UAT OPEN** | Revocable sessions, rate limiting, cookie/CORS, role API and navigation regressions covered by automated tests; live login and role workflows not yet observed in authenticated browser. |
+| P4/P5 | Authentication, roles, sessions, navigation | **PASS IN AUTOMATED TESTS; LEAST-PRIVILEGE DB ROLE + LIVE UAT OPEN** | Revocable sessions, rate limiting, cookie/CORS, API authorization and private-storage admin capability covered by tests; Production runtime still uses `neondb_owner` (BYPASSRLS). Live login and role workflows remain unobserved in authenticated browser. |
 | P5 | Dependency security | **PASS** | Overrides `glob@14.0.2`, `minimatch@11.0.9`; latest exact implementation CI reports 0 moderate, 0 high, 0 critical; CI policy blocks moderate/high/critical. |
-| P6 | Full build/regression | **PASS** | CI 45132325949 on implementation SHA `016d696ed0e1584e78035ad7ec97faa2aa74887d`: TypeScript/build, ESLint, npm audit (0 vulnerabilities), workbook smoke/manifest, 43 files / 256 tests passed. Latest docs-only CI 45113020542 also SUCCESS. |
+| P6 | Full build/regression | **PASS — LATEST 47 FILES / 283 TESTS** | CI [45819812381](https://github.com/saintmi/APPMI/actions/runs/45819812381) on `7c87ebd7a298e2568d52bc8ca6f34110fa76086a`: TypeScript/build, ESLint, dependency gate, 17-sheet workbook + manifest, 47 files / 283 tests all passed. |
 | P6 | Authenticated browser E2E and final operational acceptance | **OPEN** | Login/role, new-member scan, upload, private preview/download, manual review, offline/online, multi-tab and export have not been exercised end-to-end in an authenticated browser. |
 
 ## Remaining acceptance work
@@ -141,3 +141,18 @@ Current implementation commit on `main`: `3ab06811d0a7c0236c58fc9f14f5339ceb1348
 | UX-5 regression/security | GitHub Actions run 45812230773 SUCCESS: TypeScript/Vite build, ESLint, dependency vulnerability gate, 17-sheet workbook export + manifest, 46 test files / 279 tests | Authenticated browser UAT and real deployment runtime smoke test intentionally deferred |
 
 **Deployment instruction:** no Vercel deployment was performed for these changes. Neon Production schema/data were not modified. Automated CI does not substitute for authenticated browser UAT. Form-local draft recovery is not claimed complete.
+
+
+## UX-6 through UX-8 and P2–P6 follow-up — 26 November 2026
+
+- Source implementation HEAD before this documentation update: `7c87ebd7a298e2568d52bc8ca6f34110fa76086a`.
+- CI [45819812381](https://github.com/saintmi/APPMI/actions/runs/45819812381) SUCCESS: TypeScript/Vite build, ESLint, dependency gate, representative 17-sheet workbook/manifest, 47 test files / 283 tests.
+- UX-6 implemented: Dexie v2 `formDrafts` store, local-only draft save/restore for Umat intake and compressed scans, Umat edit, KK create/edit, Peristiwa and conditional options, and Import workbook/parsed sheets/mappings/mode. Drafts do not enter canonical snapshots or Neon sync. Success clears draft; failed save/import retains it.
+- UX-7 automated UI/build/lint checks pass; manual screen-reader, keyboard-only, and physical mobile/tablet audit remains OPEN.
+- UX-8 authenticated browser UAT remains OPEN; no Vercel deployment was performed.
+- P2: Production read-only check reconfirmed 784 source documents, 784 VERIFIED private storage objects, 85 person links, and 25 migration ledger entries. Storage signer now explicitly requires admin capability; direct authenticated runtime storage UAT remains OPEN.
+- P3: 17-sheet workbook generation/manifest PASS in CI; Microsoft Excel desktop visual/pagination inspection OPEN.
+- P4: PostgreSQL PITR restore evidence remains valid; Neon Object Storage is separate from PostgreSQL PITR, so independent object-storage backup/restore rehearsal OPEN.
+- P5: authentication/session/CORS/API authorization automated tests pass. Production database connection still uses `neondb_owner` with BYPASSRLS; least-privilege runtime role remains OPEN. No blanket RLS enablement was attempted.
+- P6: automated regression PASS; integrated authenticated E2E and final operational sign-off OPEN.
+- No Neon Production writes/schema changes, no new branches, and no Vercel deployment in this work.
