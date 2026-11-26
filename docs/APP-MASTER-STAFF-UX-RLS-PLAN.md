@@ -135,13 +135,16 @@ Tidak ada role matrix atau scope antarpetugas. Identitas actor tetap dicatat sec
 |---|---|
 | Baseline navigasi/master/dokumen/review/laporan | Existing |
 | Keputusan single-operator | Confirmed |
-| Pusat Kendali task-first | Implementasi awal; lint issue teridentifikasi dan diperbaiki pada commit lanjutan |
-| Queue multi-domain lengkap | In progress |
-| Draft recovery lintas layar | Global save-in-progress unload warning ditambahkan; form-local draft recovery belum terbukti |
-| Multi-tab conflict | CAS existing; browser UAT open |
-| Responsive/accessibility full audit | Perbaikan awal keyboard semantics, reduced-motion, dan narrow-screen layout; full audit masih open |
-| Authenticated browser UAT | Open |
+| Pusat Kendali task-first | Implemented; build + lint PASS on CI `45812230773` |
+| Queue multi-domain | Implemented from active local flags + API summary; automated regression PASS; semantic overlap documented |
+| Context recovery | Document Workspace deep link, open-in-new-tab, Document Center filter session restore, and beforeunload guard implemented. Form-local draft persistence is NOT implemented; avoid claiming arbitrary unsaved form fields survive route changes |
+| Multi-tab conflict | Existing CAS/version conflict flow retained; automated persistence/conflict tests in suite PASS; browser UAT open |
+| Responsive/accessibility | Global search combobox semantics/empty state, nav aria-current, reduced-motion, and narrow-screen refinements implemented; automated lint/build PASS; manual screen-reader/device audit open |
+| Authenticated browser UAT | Open — deliberately not deployed; must be tested before release |
 | RLS | Tidak dijadikan target default; review arsitektur terpisah |
 
 ## 10. Catatan perubahan
+- 26 Nov 2026 — UX-2/UX-4 implementation: Document Workspace deep links and new-tab support; Document Center filters retained in sessionStorage; unload guard for changes currently being saved; global search keyboard/combobox semantics and empty state; responsive/reduced-motion refinements. CI run `45812230773` SUCCESS: TypeScript/Vite build, ESLint, dependency vulnerability gate, 17-sheet workbook export + manifest, 46 test files / 279 tests PASS. No Vercel deployment, Neon migration, or Production data change.
+- Batasan UX-2 yang tetap eksplisit: form-local unsaved values (mis. draft Umat/KK/Peristiwa/Impor sebelum menekan Simpan/Impor) belum memiliki pemulihan lintas route. Browser unload guard hanya melindungi status perubahan global `ada-perubahan`/`menyimpan`; jangan menafsirkan ini sebagai full draft recovery.
+
 - 26 Nov 2026 — Mengganti asumsi multi-petugas dengan desain satu operator multi-task. Pusat Kendali menjadi entry point operasional. RLS dinilai proporsional, bukan checklist wajib.
