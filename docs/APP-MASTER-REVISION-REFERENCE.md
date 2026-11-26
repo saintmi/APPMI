@@ -2196,3 +2196,8 @@ Verified current source/Production facts:
 - Do not enable RLS en masse while application requests still use a shared owner/BYPASSRLS connection. First establish individual identities, server-side permission/scope resolution, a non-owner runtime DB role, transaction-bound trusted actor context, and positive/negative isolation tests.
 
 No Production data/schema change and no Vercel deployment were performed for this baseline audit. Staff UX maturity, individual accounts, granular authorization, RLS, authenticated multi-role browser UAT remain OPEN/BLOCKERS as detailed in the living plan.
+
+
+## Klarifikasi ruang lingkup 1.17.26 — 26 November 2026
+
+Pemilik aplikasi menegaskan bahwa saat ini hanya ada satu petugas. Karena itu, kebutuhan multi-petugas, koordinasi antarpetugas, multi-role operator/reviewer/auditor, invitation, assignment/claim task, approval berjenjang, segregation-of-duties, dan isolasi row per petugas **tidak termasuk scope**. Gunakan satu akun operasional dengan akses yang diperlukan untuk seluruh workflow. Fokus keamanan adalah autentikasi dan lifecycle sesi, centralized API authorization, database least-privilege, private object storage, audit trail, backup/restore, serta proteksi operasi destruktif. RLS bukan acceptance target yang wajib; evaluasi hanya jika menambah defense-in-depth yang nyata untuk arsitektur single-operator. Rincian diperbarui pada `docs/APP-MASTER-STAFF-UX-RLS-PLAN.md`.
