@@ -2182,3 +2182,17 @@ CI GitHub Actions run `44995626534` — **success**:
 - Deployment ID `dpl_2kFp7CuT83gonGMYMceFy4QbhqZX`, commit `82805de986c313cf3ceb5fd62c0279bead7b1d3c`, aliases include `appmi.vercel.app`.
 - Production build passed TypeScript/Vite. Non-blocking warnings remain: npm cache-dir config, tesseract.js install-script allowlist, and JS chunk size 711.74 kB.
 - Runtime log/error query showed no entries. Authenticated browser UAT and confirmation that the custom domain resolves to the READY deployment remain open; Vercel project metadata reports `live:false` despite deployment READY.
+
+
+## Addendum 1.17.25 — Staff UX, identity, authorization and RLS baseline (26 November 2026)
+
+The current working direction is recorded in [APP-MASTER-STAFF-UX-RLS-PLAN.md](./APP-MASTER-STAFF-UX-RLS-PLAN.md). This addendum supersedes older status statements that imply the application is already multi-staff ready.
+
+Verified current source/Production facts:
+- `api/auth/login.js` authenticates one environment credential pair (`APP_USERNAME`/`APP_PASSWORD`); it does not authenticate individual staff accounts from `app_users`.
+- `api/_lib/auth.js` issues JWT with `role: 'admin'`; source-document APIs explicitly reject actors whose role is not admin.
+- `src/auth/auth.ts` holds username/session state only; no client capability map or role-aware navigation has been evidenced.
+- Neon Production catalog: 29/29 public tables have RLS disabled and zero policies. All are owned by `neondb_owner` with `BYPASSRLS=true`; `anonymous` and `authenticated` have no SELECT on the inspected public tables. Public Data API ACL closure is not equivalent to staff row isolation.
+- Do not enable RLS en masse while application requests still use a shared owner/BYPASSRLS connection. First establish individual identities, server-side permission/scope resolution, a non-owner runtime DB role, transaction-bound trusted actor context, and positive/negative isolation tests.
+
+No Production data/schema change and no Vercel deployment were performed for this baseline audit. Staff UX maturity, individual accounts, granular authorization, RLS, authenticated multi-role browser UAT remain OPEN/BLOCKERS as detailed in the living plan.
