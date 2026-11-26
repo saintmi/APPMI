@@ -28,6 +28,7 @@ export function useFormDraft<T>(
   value: T,
   setValue: (value: T) => void,
   enabled = true,
+  shouldPersist = true,
 ) {
   const [ready, setReady] = useState(false);
   const [restored, setRestored] = useState(false);
@@ -60,14 +61,14 @@ export function useFormDraft<T>(
   }, [id, enabled, setValue]);
 
   useEffect(() => {
-    if (!enabled || !ready || !hydrated.current) return;
+    if (!enabled || !shouldPersist || !ready || !hydrated.current) return;
     const timer = window.setTimeout(() => {
       void simpanDraft(id, value).catch((error: unknown) => {
         console.error('[form-draft] gagal menyimpan draft', error);
       });
     }, 350);
     return () => window.clearTimeout(timer);
-  }, [id, value, enabled, ready]);
+  }, [id, value, enabled, shouldPersist, ready]);
 
   const clearDraft = async () => {
     await hapusDraft(id);
