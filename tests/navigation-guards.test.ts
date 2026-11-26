@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { installUnsavedChangesWarning, needsUnloadWarning } from '../src/ui/navigation-guards.ts';
 import type { StatusSimpan } from '../src/state/store.ts';
 
