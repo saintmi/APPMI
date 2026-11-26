@@ -4,7 +4,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { useAplikasi, type AplikasiState } from '../state/store.ts';
-import { parseRute, gotoRute, type Rute } from './router.ts';
+import { parseRute, gotoRute, judulRute, type Rute } from './router.ts';
 import { logout } from '../auth/auth.ts';
 import { MENU, itemAktif, penandaBadge } from './nav.ts';
 import { installUnsavedChangesWarning } from './navigation-guards.ts';
@@ -157,7 +157,7 @@ export default function AppShell() {
         <main className="page-content" id="konten-utama" data-page={rute.layar}>
           {(rute.layar !== 'beranda' || !siap) && <PageHeader
             breadcrumbs={breadcrumbs}
-            judul={siap ? (breadcrumbs[breadcrumbs.length - 1]?.label ?? 'APPMI') : 'Pengaturan Lingkungan'}
+            judul={siap ? judulRute(rute) : 'Pengaturan Lingkungan'}
             deskripsi={siap ? undefined : 'Atur nama lingkungan dan daftar KUB sebelum menggunakan fitur lain.'}
           />}
           {!siap && rute.layar !== 'pengaturan' && rute.layar !== 'cadangan' ? (
