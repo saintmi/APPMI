@@ -81,6 +81,7 @@ export default function KartuUmat({ id, tab }: { id: string; tab?: string }) {
     st.ubahUmat(u.id, patch);
     await persistensiAktif().simpan(snapshotDari(st));
     await clearDraft();
+    setEdit({ bagian: null, data: null });
     st.tampilkanPesan(`${bagian} disimpan.`, 'ok');
   };
 
