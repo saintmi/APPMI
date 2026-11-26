@@ -160,7 +160,7 @@ export default function Kk() {
 
 
   return (
-    <div className="page-card">
+    <div className="page-card page-card--wide">
       <div className="cluster" style={{ marginBottom: 14, gap: 8 }}>
         <button className="btn btn--primary" onClick={() => setForm({ ...form, show: true })}>
           Tambah KK
