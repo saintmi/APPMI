@@ -1,9 +1,9 @@
 # APPMI — P0–P6 Acceptance Matrix
 
-**Tanggal verifikasi:** 23 November 2026  
-**Branch kerja:** `develop/production-readiness`  
-**HEAD saat dokumentasi ini diperbarui:** `7a06f0762607bca109674533127daf457a9ed0b2`  
-**HEAD implementasi terakhir yang diuji penuh:** `9ea7ba5d93ad8f64f4d9f501ad8d322a52fea409` — [CI 45133225055](https://github.com/saintmi/APPMI/actions/runs/45133225055), SUCCESS, 43 test files / 260 tests.  
+**Tanggal verifikasi:** 26 November 2026  
+**Branch kerja:** `main`  
+**HEAD saat dokumentasi ini diperbarui:** `dfaf0f1f2e62be337459792abde21f6827f7d766`  
+**HEAD implementasi terakhir yang diuji penuh:** `6301978d17e599cf3ceb5fd62b05b0d08e266d7f` — [CI 45797092029](https://github.com/saintmi/APPMI/actions/runs/45797092029), SUCCESS. Dokumentasi terbaru sebelumnya lulus pada [CI 45797575472](https://github.com/saintmi/APPMI/actions/runs/45797575472); perubahan audit terbaru masih menunggu CI.  
 **CI dokumentasi terbaru sebelum pembaruan metadata ini:** [45131035293](https://github.com/saintmi/APPMI/actions/runs/45131035293), SUCCESS. Preview Vercel untuk branch dan HEAD ini berstatus READY; tidak dipromosikan ke Production.  
 **Batas lingkup:** tidak ada merge ke `main` dan tidak ada deployment aplikasi Production. Database Neon Production sudah dikonsolidasikan sesuai instruksi pemilik.
 
@@ -14,13 +14,13 @@
 | P0 | Migrasi dan schema Production | **PASS** | Migrasi 0001–0024 diterapkan; ledger Development dan Production 24/24, checksum identik. Struktur schema telah dibandingkan. |
 | P0 | Rekonsiliasi data Production | **PASS** | Production dan Development: 314 Umat, 95 KK, 2.001 Peristiwa, 784 dokumen sumber, 1.052 OCR runs, 1.505 OCR fields, 85 identity matches, 46 event proposals. Duplicate/orphan/invalid constraints/indexes = 0. |
 | P0 | Backup sebelum konsolidasi | **PASS** | Clone pra-konsolidasi `br-red-sea-a1p4l5cf` dipertahankan dari Production pada LSN `0/3E789140`. |
-| P0 | Provider-level PITR Production | **PASS — RESTORE VERIFIED** | Snapshot `snap-damp-block-a1iwu3vb` dibuat dari Production pascakonsolidasi. Dipulihkan tanpa finalize ke `br-cool-mouse-a1do18xa`. Branch restore siap; 24 migrasi/checksum dan seluruh row counts PostgreSQL cocok dengan Production; invalid constraints/indexes = 0. Production tidak di-swap atau ditimpa saat drill. Neon Object Storage bucket tidak ikut muncul pada restored branch dan membutuhkan backup/retensi terpisah; saat ini storage_objects=0. |
+| P0 | Provider-level PITR Production | **PASS — RESTORE VERIFIED** | Snapshot `snap-damp-block-a1iwu3vb` dibuat dari Production pascakonsolidasi. Dipulihkan tanpa finalize ke `br-cool-mouse-a1do18xa`. Branch restore siap; 24 migrasi/checksum dan row counts PostgreSQL cocok dengan Production; invalid constraints/indexes = 0. Production tidak di-swap atau ditimpa. Neon Object Storage memang tidak ikut dipulihkan ke branch PITR (storage_objects=0 pada branch restore), tetapi inventaris bucket Production diverifikasi terpisah: 784 objek private, 208,062,944 byte. |
 | P0 | Public Data API / database role isolation | **PASS** | Data API dinonaktifkan pada Production/Development dan branch aktif terkait; PUBLIC/anonymous/authenticated privileges serta default grants dicabut; schema readiness API fail-closed; Neon Auth signup dinonaktifkan pada branch terkait. |
 | P1 | Local persistence dan restore validation | **PASS IN AUTOMATED TESTS; BROWSER UAT OPEN** | Dexie transaction/rollback, recovery write, snapshot malformed/partial/duplicate/orphan rejection diuji. |
 | P1 | Conflict-safe remote persistence | **PASS IN AUTOMATED TESTS; MULTI-TAB UAT OPEN** | CAS stale-writer rejection dan perlindungan local edits diuji; multi-tab/offline-online belum diuji dalam browser terautentikasi. |
 | P1 | New-member intake dengan banyak scan | **IMPLEMENTED + AUTOMATED TESTED; UAT OPEN** | Maks. 20 scan/batch dan 40 MiB turunan; kompresi gambar, PDF preserve, idempotent retry, partial-failure retention. Identitas Umat disimpan lebih dahulu; operasi Umat+semua scan bersifat staged, bukan satu transaksi lintas object-storage. |
-| P2 | Document registry/provenance | **PARTIAL** | 784 source registry rows dan evidence OCR telah di Production. Satu mismatch historis SHA/size tetap dikarantina untuk pemeriksaan manual; tidak boleh dianggap VERIFIED. |
-| P2 | Private object storage | **PARTIAL — DIRECT PROBE PASS** | Bucket Production private `appmi-source-documents`; probe sintetis 50-byte presigned PUT→GET dengan SHA-256/ukuran cocok, objek probe dihapus. API intake kini memetakan branch Development/Production ke endpoint yang tepat dan fail-closed pada mismatch; aplikasi-credential HEAD/GET dan alur API terautentikasi tetap belum diuji. `storage_objects=0` untuk arsip lama. |
+| P2 | Document registry/provenance | **PASS — STORAGE INVENTORY VERIFIED; APP UAT OPEN** | 784 source registry rows, 784 baris `storage_objects` berstatus VERIFIED, dan 784 objek aktual dalam bucket Production. Tidak ada mismatch/zero-byte/unexpected-prefix pada inventaris bucket saat audit 26 Nov. Uji preview/download melalui sesi aplikasi terautentikasi tetap OPEN. |
+| P2 | Private object storage | **OBJECT INVENTORY PASS; AUTHENTICATED APP UAT OPEN** | Bucket Production `appmi-source-documents` tetap private. Audit 26 Nov menemukan 784 objek dengan total 208,062,944 byte (sekitar 198.4 MiB), seluruhnya memakai prefix `source-documents/`, tidak ada objek kosong; DB juga mencatat 784/784 VERIFIED. PITR restore branch tidak membawa bucket (0 objek di branch restore); object storage memerlukan backup/retensi terpisah. Uji login→upload→API HEAD/GET→preview/download melalui browser Production masih OPEN. |
 | P2 | Private preview/download dan audit | **IMPLEMENTED; AUTHENTICATED RUNTIME UAT OPEN** | API authorization, signed URL, dan audit paths covered by tests; belum ada sesi browser terautentikasi untuk memverifikasi jalur aplikasi. |
 | P2 | Manual review tanpa OCR | **PASS IN DB/API/UI TESTS; BROWSER UAT OPEN** | Approve/reject/needs-confirmation dan audit; tidak ada auto-promotion OCR ke canonical. |
 | P2 | OCR workflow | **PASS FOR APPLICATION WORKFLOW** | Human-gated; mass OCR/arsip lama non-blocking sesuai keputusan pemilik. |
@@ -42,9 +42,9 @@
 ## Non-blocking follow-up
 
 - Legacy archive bulk object transfer and mass OCR for KUB 1–4 remain non-blocking, as previously decided.
-- The 784-document legacy archive is packaged but not bulk-synced to the private bucket; therefore `storage_objects=0` for that archive.
-- One historical SHA/size provenance mismatch remains quarantined for manual review.
-- No Production application deployment, merge to `main`, or Git branch creation is included in this phase.
+- Arsip 784 dokumen telah disinkronkan ke bucket private Production: 784/784 objek dan metadata VERIFIED, total 208,062,944 byte. OCR massal tetap non-blocking sesuai keputusan pemilik.
+- Mismatch historis SHA/size pada `doc_445dad7748395809` telah direkonsiliasi menggunakan file sumber dengan Git blob SHA dan ukuran identik; audit inventaris 26 Nov tidak menemukan objek kosong atau prefix yang menyimpang.
+- Tidak ada branch Git baru. Deployment aplikasi Production saat ini tetap ditahan: project Vercel `appmi` melaporkan `live:false` dan deployment Production terbaru berstatus CANCELED; jangan menganggap commit `main` telah live.
 
 ## Recovery evidence
 
@@ -54,7 +54,7 @@
 - Restored branch matched Production counts: 314 Umat, 95 KK, 2,001 Peristiwa, 784 source documents, 1,052 OCR runs, 1,505 OCR fields, 85 matches, 46 proposals, 24 migration entries; invalid constraints/indexes = 0.
 - Restore test used `finalize=false`; it did not replace or modify Production.
 
-## Closure rule
+## Audit 26 November 2026 — snapshot, object storage, dan migration rehearsal\n\n- Neon project `tiny-band-97639755` hanya memiliki satu snapshot manual: `snap-damp-block-a1iwu3vb` (`APPMI-production-post-consolidation-2026-11-23`, 50,200,576 byte). Snapshot dipertahankan sebagai satu-satunya titik pemulihan manual; tidak ada snapshot lain yang aman dihapus.\n- Production branch `br-quiet-tooth-a1qh85gb`: 784 `dokumen_sumber`, 784 `storage_objects` VERIFIED, 85 match rows, migration ledger 24. Bucket private aktual berisi 784 objek, total 208,062,944 byte.\n- PITR restore branch `br-cool-mouse-a1do18xa`: PostgreSQL row counts/ledger cocok, tetapi Neon Object Storage tidak ikut dipulihkan dan bucket tidak memiliki objek pada branch restore.\n- Migration 0025 berhasil diuji pada branch rehearsal yang telah ada `br-sweet-lab-a1f7vd1w`; fungsi `apply_dokumen_review` memiliki 9 argumen dan unique index single-approved-per-document telah hilang. Production tetap pada migration 0024 dan tidak berubah.\n- CI docs-only `45797575472` SUCCESS; commit audit berikutnya masih menunggu CI.\n\n## Closure rule
 
 A gate closes only when the evidence listed for that gate exists. “Implemented” and automated tests do not substitute for authenticated browser UAT or Microsoft Excel desktop acceptance. A successful PITR restore branch is evidence of PostgreSQL recovery capability, not Neon Object Storage recovery. Object-storage backup/retention must be managed and tested separately. It also does not replace routine backup monitoring and retention checks.
 
