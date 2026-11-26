@@ -1441,7 +1441,7 @@ select.field__control {
   padding:var(--space-5); margin-bottom:var(--space-4); border:1px solid var(--color-border);
   border-radius:var(--radius-lg); background:var(--color-surface);
 }
-.work-home__eyebrow { margin:0 0 var(--space-2); color:var(--color-primary-text); font-size:var(--font-size-xs); font-weight:var(--font-weight-semibold); letter-spacing:.08em; }
+.work-home__eyebrow { margin:0 0 var(--space-2); color:var(--color-primary-text); font-size:var(--font-size-xs); font-weight:var(--font-weight-medium); letter-spacing:.08em; }
 .work-home__title { margin:0 0 var(--space-2); font-size:clamp(1.35rem,2vw,1.8rem); }
 .work-home__status { display:flex; flex-direction:column; align-items:flex-end; gap:var(--space-1); color:var(--color-text-muted); font-size:var(--font-size-sm); text-align:right; }
 .work-home__status small { font-size:var(--font-size-xs); }
@@ -1468,4 +1468,26 @@ select.field__control {
   .work-home__task { grid-template-columns:42px minmax(0,1fr); }
   .work-home__task-count { width:36px; height:36px; }
   .work-home__task .btn { grid-column:2; justify-self:start; }
+}
+
+
+/* UX-4: keyboard, motion preference, and narrow-screen resilience */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+@media (max-width: 640px) {
+  .page-content { padding: var(--space-4) var(--space-3) var(--space-8); }
+  .app-topbar { gap: var(--space-2); padding: var(--space-2) var(--space-3); }
+  .app-topbar__meta { gap: var(--space-1); }
+  .app-topbar__env { display: none; }
+  .app-topbar__meta .badge { max-width: 42vw; overflow-wrap: anywhere; }
+  .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  .stat { min-width: 0; }
+  .card__header { flex-wrap: wrap; gap: var(--space-2); }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 }
