@@ -110,3 +110,8 @@ The staff UX/security baseline is tracked in [APP-MASTER-STAFF-UX-RLS-PLAN.md](.
 | Multi-role authenticated E2E | OPEN | No authenticated browser evidence for operator/reviewer/auditor. |
 
 **Safety gate:** do not turn on RLS across Production while the runtime still uses owner/BYPASSRLS credentials. First build and test non-owner runtime authorization and trusted transaction-scoped actor context. Public ACL closure and branch identity checks remain valuable controls, but they do not prove staff row isolation.
+
+
+## Scope clarification — single operator (26 November 2026)
+
+Pemilik aplikasi memastikan hanya ada satu petugas saat ini. Dengan demikian, multi-user accounts, role matrix, assignment, approval antarpetugas, dan per-user row isolation dinyatakan **OUT OF SCOPE**, bukan blocker. Acceptance difokuskan pada satu akun operasional yang aman, session lifecycle, API authorization/direct-access tests, private document access, database least privilege, audit integrity, backup/restore, dan workflow E2E. RLS dievaluasi selektif sebagai defense-in-depth, bukan syarat otomatis. Lihat `docs/APP-MASTER-STAFF-UX-RLS-PLAN.md`.
