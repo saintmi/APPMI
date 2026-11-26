@@ -137,10 +137,10 @@ Tidak ada role matrix atau scope antarpetugas. Identitas actor tetap dicatat sec
 | Keputusan single-operator | Confirmed |
 | Pusat Kendali task-first | Implemented; build + lint PASS on CI `45812230773` |
 | Queue multi-domain | Implemented from active local flags + API summary; automated regression PASS; semantic overlap documented |
-| Context recovery | Document Workspace deep link, open-in-new-tab, Document Center filter session restore, and beforeunload guard implemented. Form-local draft persistence is NOT implemented; avoid claiming arbitrary unsaved form fields survive route changes |
+| Context recovery | Document Workspace deep link, open-in-new-tab, Document Center filter restore, beforeunload guard, and IndexedDB form-draft recovery implemented for Umat intake + compressed scans, Umat editor, KK create/edit, Peristiwa form/options, and Import workbook/sheet mapping |
 | Multi-tab conflict | Existing CAS/version conflict flow retained; automated persistence/conflict tests in suite PASS; browser UAT open |
 | Responsive/accessibility | Global search combobox semantics/empty state, nav aria-current, reduced-motion, and narrow-screen refinements implemented; automated lint/build PASS; manual screen-reader/device audit open |
-| Authenticated browser UAT | Open — deliberately not deployed; must be tested before release |
+| Authenticated browser UAT | Open — no new Vercel deployment or authenticated browser session used in this work; must be tested before release |
 | RLS | Tidak dijadikan target default; review arsitektur terpisah |
 
 ## 10. Catatan perubahan
@@ -148,3 +148,36 @@ Tidak ada role matrix atau scope antarpetugas. Identitas actor tetap dicatat sec
 - Batasan UX-2 yang tetap eksplisit: form-local unsaved values (mis. draft Umat/KK/Peristiwa/Impor sebelum menekan Simpan/Impor) belum memiliki pemulihan lintas route. Browser unload guard hanya melindungi status perubahan global `ada-perubahan`/`menyimpan`; jangan menafsirkan ini sebagai full draft recovery.
 
 - 26 Nov 2026 — Mengganti asumsi multi-petugas dengan desain satu operator multi-task. Pusat Kendali menjadi entry point operasional. RLS dinilai proporsional, bukan checklist wajib.
+
+
+## 11. UX-6 through UX-8 and P2–P6 implementation audit — 26 November 2026
+
+**Verified source HEAD:** `7c87ebd7a298e2568d52bc8ca6f34110fa76086a` on `main`.  
+**CI:** [45819812381](https://github.com/saintmi/APPMI/actions/runs/45819812381) — SUCCESS. TypeScript/Vite build, ESLint, dependency gate, 17-sheet workbook generation/manifest, and **47 test files / 283 tests PASS**.
+
+### UX-6 — local draft recovery
+- Dexie schema version 2 adds a dedicated `formDrafts` object store. Draft payloads stay in local IndexedDB and are excluded from canonical snapshots and Neon synchronization.
+- Implemented draft save/restore for new Umat form and compressed scan bytes/category, Umat edit form, new KK form, KK editor, Peristiwa form and conditional options, and Import workbench (File object, parsed sheets, detected mappings, import mode, preview sheet).
+- Draft is cleared only after successful canonical save/import, or when the operator explicitly cancels the KK editor. Failed canonical save/import keeps the draft.
+- Import file bytes and compressed scan ArrayBuffers rely on browser IndexedDB structured-clone support. The operator is shown a recovery notice when a draft is restored.
+- Automated tests cover draft isolation, read/write/delete lifecycle, storage API authorization, and the existing Umat/KK workflows.
+- Limitation: local draft availability is per browser profile/device; it is not synchronized to another device. Browser-level crash/reopen and real-device quota behavior still need UAT.
+
+### UX-7 — accessibility and responsive behavior
+- Automated build/lint and UI regressions pass. Existing implementation includes skip link, labeled fields, combobox/listbox keyboard behavior, active navigation semantics, reduced-motion support, and narrow-screen table/layout handling.
+- Manual screen-reader, keyboard-only walkthrough, and physical phone/tablet viewport audit remain OPEN; automated tests do not substitute for those observations.
+
+### UX-8 — authenticated workflow UAT
+- API/UI automated tests remain green.
+- Live login → Umat multi-scan → upload/verify → private preview/download → manual review → audit → export, including offline/online and multi-tab conflict, remains OPEN because no authenticated browser session was available and no Vercel deployment was performed.
+
+### P2–P6 status
+| Gate | Current evidence | Status |
+|---|---|---|
+| P2 — registry/private storage/review | Production read-only inventory: 784 source documents, 784 VERIFIED private-object metadata rows, 85 person links; private storage presign endpoint now explicitly rejects a valid non-admin token before S3 access; authorization and checksum/read-back tests pass | Implementation + inventory PASS; authenticated runtime upload/HEAD/GET/preview/download UAT OPEN |
+| P3 — 17-sheet workbook | CI workbook generation and manifest pass; existing full-volume synthetic workbook/LibreOffice structural smoke remains evidence | CI PASS; Microsoft Excel desktop visual/pagination inspection OPEN |
+| P4 — backup/recovery | Existing PostgreSQL PITR restore evidence remains valid; Neon Object Storage is separate and was not restored with PITR | PostgreSQL restore PASS; independent object-storage backup/restore rehearsal OPEN |
+| P5 — security | Session lifecycle, revocation, login throttle, CORS and API authorization tests pass; private-storage signer now checks admin capability | Automated security PASS; Production DB runtime still connects as `neondb_owner` (BYPASSRLS); least-privilege runtime role and authenticated runtime UAT OPEN. RLS is not enabled indiscriminately. |
+| P6 — release acceptance | Full CI run 45819812381 SUCCESS, 47 files / 283 tests; no Production data/schema change | Automated regression PASS; authenticated E2E, Excel desktop and final operational sign-off OPEN |
+
+**Safety:** no Neon Production writes/schema changes, no branch creation, and no Vercel deployment were performed. Production inventory was read-only. Do not describe UX-7/UX-8 or P2/P3/P4/P5/P6 as fully accepted until the explicitly open manual/runtime gates have evidence.
