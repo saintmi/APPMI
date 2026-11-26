@@ -38,6 +38,12 @@ describe('application navigation acceptance', () => {
     expect(judulRute(route)).toBe('Document Center');
   });
 
+  it('round-trips a specific Document Workspace deep link including encoded IDs', () => {
+    const route = parseRute('#/document-center/DOC%2F2026%20A');
+    expect(route).toEqual({ layar: 'document-center', id: 'DOC/2026 A' });
+    expect(formatRute(route)).toBe('#/document-center/DOC%2F2026%20A');
+  });
+
   it('registers an explicit conflict reconciliation route', () => {
     const route = parseRute('#/rekonsiliasi');
     expect(route.layar).toBe('rekonsiliasi');
