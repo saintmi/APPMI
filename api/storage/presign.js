@@ -38,6 +38,7 @@ export default async function handler(req, res) {
   if (!token) { res.status(401).json({ error: 'Belum login.' }); return; }
   let payload;
   try { payload = await verifyToken(token); } catch { res.status(401).json({ error: 'Token tidak valid.' }); return; }
+  if (payload?.role !== 'admin') { res.status(403).json({ error: 'Akses private storage tidak diizinkan.' }); return; }
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return; }
 
   const bucket = process.env.AWS_BUCKET;
