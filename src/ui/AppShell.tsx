@@ -7,6 +7,7 @@ import { useAplikasi, type AplikasiState } from '../state/store.ts';
 import { parseRute, gotoRute, type Rute } from './router.ts';
 import { logout } from '../auth/auth.ts';
 import { MENU, itemAktif, penandaBadge } from './nav.ts';
+import { installUnsavedChangesWarning } from './navigation-guards.ts';
 import PageHeader from './components/PageHeader.tsx';
 import GlobalSearch from './components/GlobalSearch.tsx';
 import SaveStatus from './components/SaveStatus.tsx';
@@ -51,17 +52,7 @@ export default function AppShell() {
     };
   }, [drawerOpen]);
 
-  useEffect(() => {
-    const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      const status = useAplikasi.getState().statusSimpan;
-      if (status === 'ada-perubahan' || status === 'menyimpan') {
-        event.preventDefault();
-        event.returnValue = '';
-      }
-    };
-    window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, []);
+  useEffect(() => installUnsavedChangesWarning(window, () => useAplikasi.getState().statusSimpan), []);
 
   const siap = st.settings !== null;
 
