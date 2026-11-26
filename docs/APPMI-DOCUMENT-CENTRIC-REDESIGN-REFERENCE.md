@@ -437,7 +437,7 @@ All redesign features in Sections 3–13 were initially **PROPOSED / OWNER-DIREC
 
 ### A9 — hardening and release-gate status — 26 November 2026
 
-- GitHub `main` HEAD: `6301978d17e599cf3ceb5fd62b05b0d08e266d7f`.
+- Tested code HEAD immediately before this documentation-only update: `6301978d17e599cf3ceb5fd62b05b0d08e266d7f`.
 - Quality workflow run `45797092029`: **SUCCESS** — TypeScript/production build, ESLint, dependency vulnerability gate, 17-sheet workbook export, manifest evidence, and all unit/regression tests passed.
 - API function inventory: 12 deployable functions under `api/`; Document Center, Workspace, manual mapping, and registry summary are multiplexed through `api/source-documents.js`. No 13th function remains.
 - Vercel Hobby deployment remains paused with the project's Ignore Build Step set to `exit 0`; recent Git-triggered deployment records were canceled before deployment. Vercel deployment policies are unavailable on Hobby (Pro/Enterprise only). No production deployment has been attempted after the consolidation.
