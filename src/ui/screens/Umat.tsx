@@ -149,7 +149,9 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
       <div className="cluster" style={{ marginBottom: 14, gap: 8 }}>
         <input
           className="field__control"
-          placeholder="Cari nama, ID, atau KUB…"
+          type="search"
+          aria-label="Cari Umat berdasarkan nama, ID, atau KUB"
+          placeholder="Cari nama, ID, atau KUB…
           value={cari}
           onChange={(e) => setCari(e.target.value)}
           style={{ width: 260 }}
