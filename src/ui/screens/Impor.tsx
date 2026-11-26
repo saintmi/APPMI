@@ -36,6 +36,7 @@ export default function Impor() {
 
   const [draftReady, setDraftReady] = useState(false);
   const [draftRestored, setDraftRestored] = useState(false);
+  const [importCompleted, setImportCompleted] = useState(false);
   useEffect(() => {
     let active = true;
     void bacaDraft<{ file: File; sheets: SheetBerkas[]; deteksi: [string, DeteksiHasil][]; mode: JenisImpor; previewSheet: string }>('form:import:workbench')
@@ -53,20 +54,21 @@ export default function Impor() {
     return () => { active = false; };
   }, []);
   useEffect(() => {
-    if (!draftReady || !file || memuat) return;
+    if (!draftReady || !file || memuat || importCompleted) return;
     const timer = window.setTimeout(() => {
       void simpanDraft('form:import:workbench', {
         file, sheets, deteksi: [...deteksiMap.entries()], mode: modeImpor, previewSheet,
       }).catch((error: unknown) => console.error('[form-draft] gagal menyimpan import', error));
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [draftReady, file, sheets, deteksiMap, modeImpor, previewSheet, memuat]);
+  }, [draftReady, file, sheets, deteksiMap, modeImpor, previewSheet, memuat, importCompleted]);
 
   const handleFile = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
       const f = e.target.files?.[0];
       if (!f) return;
       setFile(f);
+      setImportCompleted(false);
       setPesan('');
       setDeteksiMap(new Map());
       setPreviewSheet('');
@@ -368,6 +370,7 @@ export default function Impor() {
       setPesan(p);
       await hapusDraft('form:import:workbench');
       setDraftRestored(false);
+      setImportCompleted(true);
     } catch (err) {
       setPesan('Gagal mengimpor: ' + (err instanceof Error ? err.message : String(err)));
     } finally {
