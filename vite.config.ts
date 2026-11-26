@@ -94,6 +94,7 @@ export default defineConfig({
         name: 'APPMI — Statistik Umat Lingkungan',
         short_name: 'APPMI',
         description: 'Aplikasi Input & Verifikasi Statistik Umat (1 Lingkungan)',
+        lang: 'id',
         start_url: '/',
         display: 'standalone',
         background_color: '#F6F8FB',
