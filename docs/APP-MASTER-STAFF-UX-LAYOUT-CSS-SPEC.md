@@ -535,215 +535,108 @@ Warna harus selalu disertai teks status. Jangan gunakan badge warna untuk dekora
 - Semua CSS baru harus scoped dengan prefix domain, mis. \`.work-home__\`, \`.document-workspace__\`, \`.umat-list__\`.
 - Jangan menambahkan dependency CSS framework hanya untuk merapikan tampilan.
 
-### 7.2 CSS target Pusat Kendali
+### 7.2 CSS implementasi Pusat Kendali
 
-CSS berikut adalah baseline implementasi yang harus diintegrasikan/diadaptasi di section Pusat Kendali pada \`global.css\`. Gunakan token yang sudah ada; jangan menyalin ulang token global.
+CSS dashboard telah diimplementasikan pada `src/ui/styles/global.css`, bagian **23. UX redesign — meja kerja petugas tunggal dan workspace domain**. Bagian tersebut adalah source of truth untuk keseluruhan selector dan media query. Tidak ada stylesheet global kedua.
 
-\`\`\`css
-/* UX TARGET — Pusat Kendali Petugas */
+Cuplikan berikut menunjukkan selector utama yang dipakai komponen React saat ini. Nilai token diambil dari `:root` yang sudah ada; jangan menggandakan token ini di stylesheet lain.
+
+```css
 .work-home {
   width: 100%;
   max-width: var(--content-max-width);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+  display: grid;
+  gap: var(--space-5);
 }
 
-.work-home__welcome {
+.work-home__hero {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-5);
-  margin: 0;
+  gap: var(--space-5);
+  padding: var(--space-6);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
 
-.work-home__eyebrow {
-  margin: 0 0 var(--space-2);
-  color: var(--color-primary-text);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: .06em;
-  text-transform: uppercase;
-}
-
-.work-home__title {
-  margin: 0 0 var(--space-2);
-  font-size: var(--font-size-page-title);
-}
-
-.work-home__status {
+.work-home__save {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--space-1);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  text-align: right;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 220px;
+  max-width: 320px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
 }
-
-.work-home__status-dot {
-  width: 9px;
-  height: 9px;
-  display: inline-block;
-  border-radius: 50%;
-  background: var(--color-success);
-}
-
-.work-home__status-dot--error { background: var(--color-danger); }
 
 .work-home__quick {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-2);
-  margin: 0;
+  gap: var(--space-3);
 }
-
-.work-home__quick-link {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  min-width: 0;
-  min-height: var(--control-height-lg);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-weight: var(--font-weight-medium);
-}
-
-.work-home__quick-link:hover {
-  border-color: var(--color-primary);
-  background: var(--color-primary-soft);
-  text-decoration: none;
-}
-
-.work-home__quick-link--primary {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: #fff;
-}
-
-.work-home__quick-link--primary:hover {
-  border-color: var(--color-primary-hover);
-  background: var(--color-primary-hover);
-  color: #fff;
-}
-
-.work-home__queue { margin: 0; }
-
-.work-home__queue-total {
-  white-space: nowrap;
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-medium);
-  font-variant-numeric: tabular-nums;
-}
-
-.work-home__task-list { display: grid; }
 
 .work-home__task {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) 0;
   border-bottom: 1px solid var(--color-border);
 }
 
-.work-home__task:last-child { border-bottom: 0; }
-
-.work-home__task-count {
+.work-home__metrics {
   display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-md);
-  background: var(--color-surface-muted);
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-medium);
-  font-variant-numeric: tabular-nums;
-}
-
-.work-home__task-copy h4 { margin: 0 0 var(--space-1); }
-.work-home__task-copy p {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.work-home__secondary-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-4);
-}
-
-.work-home__resume-list,
-.work-home__process-list {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.work-home__resume-item,
-.work-home__process-item {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
 }
 
-.work-home__empty {
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-muted);
+.work-home__quality-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
 }
-
-.work-home__empty p { margin: var(--space-1) 0 0; }
 
 @media (max-width: 1199px) {
-  .work-home__quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .work-home__quick,
+  .work-home__metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 899px) {
+  .work-home__quality-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 767px) {
-  .work-home__welcome {
+  .work-home__hero {
     flex-direction: column;
     padding: var(--space-4);
   }
 
-  .work-home__status {
-    align-items: flex-start;
-    text-align: left;
+  .work-home__quick {
+    grid-template-columns: minmax(0, 1fr);
   }
-
-  .work-home__quick { grid-template-columns: minmax(0, 1fr); }
 
   .work-home__task {
     grid-template-columns: 40px minmax(0, 1fr);
     align-items: start;
   }
-
-  .work-home__task-count {
-    width: 36px;
-    height: 36px;
-  }
-
-  .work-home__task .btn {
-    grid-column: 2;
-    justify-self: start;
-  }
-
-  .work-home__secondary-grid { grid-template-columns: minmax(0, 1fr); }
 }
-\`\`\`
 
-Catatan: kelas \`.work-home__secondary-grid\`, \`.work-home__resume-*\`, dan \`.work-home__process-*\` adalah target baru. Komponen React hanya boleh menggunakannya setelah sumber draft/job status tersedia dan diuji. Jangan membuat data dummy agar panel tampak terisi.
+@media (max-width: 420px) {
+  .work-home__quality-grid,
+  .work-home__metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+```
+
+Kelas yang digunakan komponen dashboard: `.work-home__hero`, `.work-home__save`, `.work-home__quick`, `.work-home__queue`, `.work-home__task`, `.work-home__metrics`, `.work-home__quality-grid`, dan `.work-home__activity-list`. Panel “Lanjutkan pekerjaan” dan “Proses berjalan” tidak ditampilkan sebelum ada registry draft/job yang dapat dipulihkan dan diverifikasi; tidak boleh diisi contoh statis.
 
 ### 7.3 CSS pola domain
 
@@ -1007,3 +900,25 @@ Tidak ada deployment Production otomatis setelah satu halaman selesai. Deploymen
 - Catatan status implementasi dan bukti CI/UAT tetap berada di dokumen induk, bukan diduplikasi di sini.
 
 **Definisi selesai:** layout telah diimplementasikan sesuai wireframe dan aturan CSS, semua viewport wajib diperiksa, fungsi dan sumber data nyata tetap benar, serta checklist visual/fungsional pada §11 memiliki bukti. Dokumen tanpa bukti implementasi bukan bukti bahwa UX telah selesai.
+
+
+## 14. Implementasi UX/frontend — checkpoint 26 November 2026
+
+**Source checkpoint:** `e36b52397cce49f366d3245e2f1844a453d33a44` pada branch `main`.  
+**CI:** [45849208755](https://github.com/saintmi/APPMI/actions/runs/45849208755) SUCCESS — build, lint, dependency vulnerability gate, workbook smoke + manifest, **48 test files / 285 tests PASS**.
+
+Yang sudah diterapkan:
+- Pusat Kendali dirombak dengan hierarki aksi cepat, antrean tindakan, ringkasan data yang lebih ringkas, kualitas data/bukti, dan aktivitas terakhir.
+- Status simpan dan kegagalan ringkasan dokumen dibedakan; kegagalan fetch tidak disamarkan sebagai antrean kosong.
+- Navigasi utama disusun ulang menjadi delapan kelompok sesuai arsitektur informasi pada dokumen ini.
+- Header ganda di dashboard dihilangkan; judul halaman domain memakai judul rute aktual.
+- Document Center ditata ulang menjadi daftar kerja dengan ringkasan registry, filter pencarian/status, metadata dan CTA workspace.
+- Document Workspace memakai layout preview bukti dan detail/relasi dalam dua kolom desktop serta satu kolom responsif.
+- Halaman Umat, KK, Peristiwa, OCR Review, Rekap, Ekspor, dan Impor memakai lebar konten domain yang konsisten.
+- Label aksesibilitas ditambahkan pada pencarian Umat/KK dan combobox pemilihan Umat pada form Peristiwa.
+- CSS baru ditempatkan pada section 23 `src/ui/styles/global.css`; tidak membuat stylesheet global kedua.
+
+Batas yang disengaja:
+- Panel resume draft dan proses latar belum ditampilkan karena belum tersedia indeks lintas-form/job tracker yang dapat membuktikan item mana yang aman untuk dilanjutkan. Draft yang sudah ada tetap dipulihkan pada form asal.
+- CI otomatis tidak membuktikan usability nyata pada perangkat petugas. Keyboard-only, screen-reader, mobile fisik, authenticated workflow UAT, dan inspeksi visual browser tetap perlu bukti manual.
+- Tidak ada perubahan schema/data Neon dalam tahap UX ini.

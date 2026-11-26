@@ -199,3 +199,12 @@ The role and environment configuration are predeploy-verified, and the latest av
 Dokumen tunggal yang mengikat untuk menerjemahkan rencana UX menjadi layout dan CSS adalah **[APP-MASTER-STAFF-UX-LAYOUT-CSS-SPEC.md](./APP-MASTER-STAFF-UX-LAYOUT-CSS-SPEC.md)**.
 
 Dokumen pendamping tersebut memuat wireframe desktop/mobile, struktur App Shell dan navigasi, layout final Pusat Kendali, pola halaman domain, design tokens yang mengikuti `global.css`, CSS implementasi, breakpoint, pemetaan ke source, dan acceptance criteria visual/fungsional. Dokumen ini tidak menggantikan dokumen induk dan tidak memecah spesifikasi menjadi beberapa dokumen tambahan. Jika ada perbedaan, dokumen induk mengatur keputusan produk/workflow; dokumen pendamping mengatur visual/layout/CSS sesuai keputusan induk.
+
+
+## 15. Implementasi revisi UX berdasarkan dokumen layout/CSS — 26 November 2026
+
+Source checkpoint `e36b52397cce49f366d3245e2f1844a453d33a44` pada `main`. CI [45849208755](https://github.com/saintmi/APPMI/actions/runs/45849208755) SUCCESS: build, lint, dependency gate, workbook 17-sheet + manifest, 48 test files / 285 tests PASS.
+
+Dashboard, App Shell, navigasi, Document Center, Document Workspace, dan lebar halaman domain sudah diimplementasikan mengikuti spesifikasi pendamping. Detail selector CSS dan layout aktual tercatat di [APP-MASTER-STAFF-UX-LAYOUT-CSS-SPEC.md](./APP-MASTER-STAFF-UX-LAYOUT-CSS-SPEC.md), bagian 14.
+
+Panel resume dan job background tidak ditampilkan karena belum ada registry yang dapat membuktikan status dan rute pemulihannya. Tidak ada data dummy, perubahan schema/data Neon, atau branch baru. Authenticated UAT, keyboard/screen-reader audit, dan inspeksi visual perangkat nyata tetap terbuka; CI tidak boleh dianggap sebagai pengganti UAT.
