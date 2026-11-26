@@ -169,7 +169,7 @@ Tidak ada role matrix atau scope antarpetugas. Identitas actor tetap dicatat sec
 
 ### UX-8 — authenticated workflow UAT
 - API/UI automated tests remain green.
-- Live login → Umat multi-scan → upload/verify → private preview/download → manual review → audit → export, including offline/online and multi-tab conflict, remains OPEN because no authenticated browser session was available and no Vercel deployment was performed.
+- Live login → Umat multi-scan → upload/verify → private preview/download → manual review → audit → export, including offline/online and multi-tab conflict, remains OPEN. Vercel Production is now READY, but this environment has no authenticated browser session or operator credentials with which to execute and attest the complete workflow.
 
 ### P2–P6 status
 | Gate | Current evidence | Status |
@@ -180,20 +180,20 @@ Tidak ada role matrix atau scope antarpetugas. Identitas actor tetap dicatat sec
 | P5 — security | Session lifecycle, revocation, login throttle, CORS and API authorization tests pass; private-storage signer checks admin capability; Neon Production role `appmi_runtime` is scoped to `neondb/public`, has no BYPASSRLS/DDL/role-creation privileges, and has only the required API routine EXECUTE grants; Vercel Production `DATABASE_URL` is configured for this role | Automated and predeploy least-privilege checks PASS; deployed-runtime and authenticated UAT remain OPEN until a controlled deployment. RLS is not enabled indiscriminately. |
 | P6 — release acceptance | Full CI run 45819812381 SUCCESS, 47 files / 283 tests; no Production data/schema change | Automated regression PASS; authenticated E2E, Excel desktop and final operational sign-off OPEN |
 
-**Safety:** no Neon Production writes/schema changes, no branch creation, and no Vercel deployment were performed. Production inventory was read-only. Do not describe UX-7/UX-8 or P2/P3/P4/P5/P6 as fully accepted until the explicitly open manual/runtime gates have evidence.
+**Safety:** no Neon Production data/schema writes and no branch creation were performed. A controlled Vercel Production deployment is now READY. Do not describe UX-7/UX-8 or P2/P3/P4/P5/P6 as fully accepted until the explicitly open manual/runtime gates have evidence.
 
 
 ## P5 least-privilege remediation follow-up — 26 November 2026
 
 Neon Production now has a dedicated `appmi_runtime` login scoped to `neondb/public`. Direct connection checks confirmed no superuser, BYPASSRLS, CREATE, role-management, database-creation, or replication privileges; the role has DML on the 29 application tables, required sequence access, and EXECUTE only on the two stored routines invoked by the API. Vercel Production `DATABASE_URL` was updated as a sensitive variable. The owner credential remains outside the runtime environment for controlled migrations.
 
-No Vercel deployment was performed. The role and environment configuration are predeploy-verified; actual runtime and authenticated browser tests remain open. Never restore `neondb_owner` as the application runtime credential.
+The role and environment configuration are predeploy-verified, and the latest available Production deployment uses `appmi_runtime` configuration. Actual runtime identity under authenticated API requests and browser workflow tests remain open. Never restore `neondb_owner` as the application runtime credential.
 
 
 ## Finalization and Production deployment checkpoint — 26 November 2026
 
 - Owner-authorized source branch: `main`; no new branch created.
 - Current implementation and UX revisions remain the single-operator multi-task design; no multi-staff accounts, assignment, or approval hierarchy added.
-- CI [45827314566](https://github.com/saintmi/APPMI/actions/runs/45827314566): Node 24, build/lint/security gate/workbook 17-sheet + manifest PASS; 47 test files / 283 tests PASS.
-- Vercel Production deployment `dpl_9sFgA7J5J25sWxQLHv6R4YFfGExU` READY from `main` commit `b9b6676f42cc71cd8490b77562952a6b94cf5718`; alias `appmi.vercel.app` assigned.
-- Post-deploy authenticated E2E, manual screen-reader/device audit, and Microsoft Excel desktop acceptance remain OPEN. These must not be marked accepted from CI alone.
+- Latest source HEAD `855a1f450065bcbd5efdbc83d384914c919e29ff`; CI [45831231975](https://github.com/saintmi/APPMI/actions/runs/45831231975) SUCCESS: 47 files / 283 tests, Node 24, build/lint/dependency gate/workbook 17-sheet + manifest PASS. The final source change sets PWA manifest language to Indonesian.
+- Vercel Production deployment `dpl_DE3uhky2uEpbZYaJzBcU51jW7CT5` READY from `main` commit `3bb88e7da671a6620e8151a16d6360eead66e2b4`; alias `appmi.vercel.app` assigned and root/assets respond HTTP 200. The latest `855a1f4` PWA manifest correction is not yet deployed because Vercel returned HTTP 402 deployment quota (100/day; retryAfter 24h).
+- Post-deploy authenticated E2E, manual screen-reader/device audit, Microsoft Excel desktop acceptance, and independent object-storage backup/restore remain OPEN. These must not be marked accepted from CI alone.
