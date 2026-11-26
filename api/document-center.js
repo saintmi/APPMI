@@ -12,6 +12,9 @@ export default async function handler(req,res) {
  try {
   await assertSchemaReady(); const limit=safeLimit(req.query?.limit); if(!limit) return json(res,400,{error:'Batas halaman harus 1–100.'});
   const q=typeof req.query?.q==='string'?req.query.q.trim().slice(0,160):'';
+  const offsetRaw=req.query?.offset===undefined?'0':req.query.offset;
+  if(typeof offsetRaw!=='string'||!/^\\d+$/.test(offsetRaw)||Number(offsetRaw)>1000000) return json(res,400,{error:'Posisi halaman tidak valid.'});
+  const offset=Number(offsetRaw);
   const status=typeof req.query?.status==='string'?req.query.status.toUpperCase():'ALL';
   if(!new Set(['ALL','PENDING','NEEDS_CONFIRMATION','APPROVED','REJECTED']).has(status)) return json(res,400,{error:'Filter status tidak valid.'});
   const rows=await sql\`SELECT d.id AS dokumen_id,d.source_path,d.mime_type,d.file_size_bytes,d.kub,d.kategori_folder,d.kategori_terbaca,d.status_pipeline,d.review_status AS document_status,d.created_at,d.updated_at,
@@ -24,6 +27,6 @@ export default async function handler(req,res) {
    ORDER BY d.created_at DESC,d.id DESC LIMIT ${limit+1}\`;
   const hasMore=rows.length>limit; const items=hasMore?rows.slice(0,limit):rows;
   const [summary]=await sql\`SELECT count(*)::int AS total,count(*) FILTER(WHERE review_status IN ('PENDING','NEEDS_CONFIRMATION'))::int AS open,count(*) FILTER(WHERE review_status='APPROVED')::int AS approved,count(*) FILTER(WHERE review_status='REJECTED')::int AS rejected FROM dokumen_sumber\`;
-  return json(res,200,{items,hasMore,summary,limit});
+  return json(res,200,{items,hasMore,summary,limit,offset});
  } catch(error) { if(['42P01','42703'].includes(error?.code)) return json(res,503,{error:'Skema Document Center belum lengkap. Tidak ada data yang diubah.'}); return json(res,500,{error:'Gagal memuat Document Center.'}); }
 }
