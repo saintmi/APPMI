@@ -73,6 +73,7 @@ export default function AppShell() {
       </a>
 
       <aside
+        id="sidebar"
         className="app-sidebar"
         data-open={drawerOpen ? 'true' : 'false'}
         aria-label="Navigasi utama"
@@ -86,7 +87,7 @@ export default function AppShell() {
             </div>
           </div>
         </div>
-        <nav className="app-sidebar__nav">
+        <nav className="app-sidebar__nav nav" aria-label="Menu petugas">
           {MENU.map((grup) => (
             <div key={grup.label} className="nav__group">
               <div className="nav__group-label">{grup.label}</div>
@@ -128,6 +129,7 @@ export default function AppShell() {
         <header className="app-topbar">
           <button
             className="app-topbar__menu"
+            aria-label={drawerOpen ? 'Tutup navigasi utama' : 'Buka navigasi utama'}
             aria-expanded={drawerOpen}
             aria-controls="sidebar"
             onClick={() => setDrawerOpen(!drawerOpen)}
