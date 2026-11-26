@@ -1,5 +1,49 @@
 # APPMI — REFERENSI TUNGGAL REVISI APLIKASI HINGGA FINAL
 
+## Addendum integrasi spreadsheet terverifikasi dan relasi scan–Umat — 26 November 2026
+
+**Versi dokumen: 1.17.33**
+
+### Keputusan dan hasil implementasi
+
+Pemilik aplikasi menyatakan seluruh dokumen/data yang tercantum pada workbook Google Sheets telah diperiksa manual terhadap scan. Karena itu, APPMI tidak boleh meminta petugas mengulang pemeriksaan isi dokumen yang sudah memiliki bukti pemetaan eksplisit. Status validasi isi dan status integritas penyimpanan file tetap dipisahkan.
+
+- API daftar scan Umat sekarang mengembalikan relasi `APPROVED`, `PENDING`, dan `NEEDS_CONFIRMATION` beserta statusnya. URL pratinjau hanya diberikan untuk relasi `APPROVED`; kandidat yang belum disahkan hanya menampilkan tautan ke Document Center.
+- Kartu Umat menampilkan scan yang sudah terhubung, status relasi, dasar pencocokan, serta jalan pintas untuk mencari/menautkan dokumen lain. Satu dokumen hanya ditampilkan satu kali per Umat.
+- Tidak ada nilai canonical Umat/KK yang diubah oleh migrasi pemetaan ini.
+- Semua relasi hasil migrasi memiliki jejak audit. Scan hanya diproses bila objek private storage berstatus `VERIFIED`.
+
+### Migrasi database yang diterapkan
+
+Target: Neon project `tiny-band-97639755`, branch default `main` (`br-quiet-tooth-a1qh85gb`), database `neondb`. Tidak dibuat branch baru.
+
+| Migrasi | Hasil |
+|---|---:|
+| `0026_spreadsheet_verified_document_links` | 43 dokumen dari `CATATAN SCAN OCR`, 45 relasi |
+| `0027_verified_kk_document_member_links` | 85 scan KK, ditautkan ke 262 anggota keluarga |
+| `0028_exact_ktp_person_links` | 65 scan KTP dengan nama Umat exact dan unik |
+| `0029_exact_ktp_spouse_links` | 45 scan KTP pasangan dengan satu relasi pasangan yang cocok |
+| `0030_verified_sacrament_and_marriage_links` | 189 dokumen sasaran dan 235 relasi dari pemetaan sakramen/perkawinan yang unik; satu dokumen berkonflik dikecualikan |
+
+**Hasil verifikasi database setelah migrasi:**
+- 784 objek scan tetap terdaftar; seluruh objek yang disahkan memiliki storage status `VERIFIED`.
+- 409 dokumen berstatus `APPROVED`; 374 masih `PENDING`; 1 `NEEDS_CONFIRMATION`.
+- 636 relasi dokumen–Umat `APPROVED`; 20 `NEEDS_CONFIRMATION`; 16 `PENDING`.
+- 237 Umat telah memiliki relasi scan yang disahkan.
+- 1.045 catatan audit dibuat oleh lima migrasi.
+- 0 relasi yatim; 0 dokumen disetujui tanpa objek storage terverifikasi.
+- 314 record Umat canonical tidak berubah.
+
+**Batas hasil:** dokumen yang tidak dapat dipasangkan melalui ID eksplisit, nama canonical exact, KUB, atau hubungan keluarga tunggal tetap menjadi pengecualian. Jangan mengesahkan pencocokan nama yang ambigu, dokumen duplikat yang belum dipastikan, atau subjek anak yang tidak dapat ditentukan secara unik.
+
+### Status source, test, dan deployment
+
+- Perubahan API/UI dan migrasi telah dicatat di branch GitHub `main`; migrasi 0026–0030 juga telah tercatat di `schema_migrations` dengan checksum SHA-256.
+- CI pada commit `448bea63574d9cfda3e67f4c9d93942db046fa67` lulus setelah penyesuaian daftar scan Umat dan test UI; CI untuk commit migrasi 0030 masih berjalan saat addendum ini disiapkan.
+- Deployment Production belum diperbarui. Batas deployment Vercel harian sebelumnya menolak deploy terbaru; jangan menganggap source `main` sudah live sampai alias `appmi.vercel.app` menunjuk deployment dari commit terbaru dan HTTP smoke test lulus.
+
+---
+
 ## Addendum UX petugas tunggal multi-tasking — 26 November 2026
 
 Dokumen ini tetap menjadi referensi historis untuk keputusan dan acceptance sebelumnya. Untuk pekerjaan UX/frontend mulai revisi ini, gunakan `docs/APP-MASTER-STAFF-UX-RLS-PLAN.md` sebagai spesifikasi UX terkini. Keputusan final: satu petugas dengan banyak pekerjaan aktif; tidak ada akun/role/assignment/approval berjenjang antarpetugas.
@@ -14,7 +58,7 @@ Dokumen ini tetap menjadi referensi historis untuk keputusan dan acceptance sebe
 
 **Dokumen kanonis proyek — wajib menjadi titik acuan tunggal untuk seluruh revisi, pengujian, acceptance, dan serah terima APPMI.**
 
-- Versi dokumen: **1.17.32**
+- Versi dokumen: **1.17.33**
 - Tanggal: **26 November 2026**
 - Branch kerja saat ini: `main` (otorisasi pemilik 26 November 2026; lihat addendum terbaru)
 - Repository: `saintmi/APPMI`
