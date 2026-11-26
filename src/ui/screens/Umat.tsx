@@ -35,8 +35,8 @@ export default function Umat({ idUmat }: { idUmat?: string } = {}) {
   const [scanPrepared, setScanPrepared] = useState<Lampiran[]>([]);
   const [scanPreview, setScanPreview] = useState<string[]>([]);
   const [kategoriScan, setKategoriScan] = useState<'KTP' | 'KK' | 'KARTU_BAPTIS' | 'KOMUNI_PERTAMA' | 'KRISMA' | 'PERKAWINAN' | 'LAINNYA'>('KTP');
-  const { draftRestored: scanDraftRestored, clearDraft: clearScanDraft } = useFormDraft('form:umat:new:scans', scanPrepared, setScanPrepared, form.show);
-  const { clearDraft: clearCategoryDraft } = useFormDraft('form:umat:new:category', kategoriScan, setKategoriScan, form.show);
+  const { draftRestored: scanDraftRestored, clearDraft: clearScanDraft } = useFormDraft('form:umat:new:scans', scanPrepared, setScanPrepared, form.show, scanPrepared.length > 0);
+  const { clearDraft: clearCategoryDraft } = useFormDraft('form:umat:new:category', kategoriScan, setKategoriScan, form.show, scanPrepared.length > 0);
   useEffect(() => () => { scanPreview.forEach(url => URL.revokeObjectURL(url)); }, [scanPreview]);
 
   const daftarKUB = st.settings?.daftarKUB ?? [];
