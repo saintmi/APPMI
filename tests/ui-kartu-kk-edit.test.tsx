@@ -28,11 +28,17 @@ describe('KartuKK family-level editor',()=>{
   fireEvent.change(screen.getByLabelText('Kabupaten/Kota'),{target:{value:'Banjarmasin'}});
   fireEvent.change(screen.getByLabelText('Provinsi'),{target:{value:'Kalimantan Selatan'}});
   fireEvent.change(screen.getByLabelText('Tanggal Dikeluarkan'),{target:{value:'02/02/2026'}});
+  fireEvent.change(screen.getByLabelText('Basis/Stasi'),{target:{value:'Stasi Baru'}});
+  fireEvent.change(screen.getByLabelText('Telp/HP'),{target:{value:'08123456789'}});
+  fireEvent.change(screen.getByLabelText('Email'),{target:{value:'keluarga@example.test'}});
+  fireEvent.change(screen.getByLabelText('Status Perkawinan'),{target:{value:'Keduanya Katolik'}});
+  fireEvent.change(screen.getByLabelText('Tanggal Input'),{target:{value:'03/03/2026'}});
+  fireEvent.change(screen.getByLabelText('Keterangan'),{target:{value:'Sudah diverifikasi'}});
   fireEvent.click(screen.getByRole('button',{name:'Simpan'}));
   await waitFor(()=>expect(useAplikasi.getState().kk[0].rtRw).toBe('03/04'));
   expect(useAplikasi.getState().kk[0]).toEqual(expect.objectContaining({
    kodePos:'70111',desaKelurahan:'Desa Baru',kecamatan:'Kecamatan Baru',
-   kabupatenKota:'Banjarmasin',provinsi:'Kalimantan Selatan',tanggalDikeluarkan:'02/02/2026',
+   kabupatenKota:'Banjarmasin',provinsi:'Kalimantan Selatan',tanggalDikeluarkan:'02/02/2026',basisStasi:'Stasi Baru',telp:'08123456789',email:'keluarga@example.test',statusPerkawinan:'Keduanya Katolik',tanggalInput:'03/03/2026',keterangan:'Sudah diverifikasi',
   }));
   expect(persistence.save).toHaveBeenCalledTimes(1);
  });

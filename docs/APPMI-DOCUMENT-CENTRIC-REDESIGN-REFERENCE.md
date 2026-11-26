@@ -2,7 +2,7 @@
 > **Living document · Canonical UX/product reference for the document-centric redesign**
 >
 > Status: **DRAFT BASELINE — owner-approved direction, implementation not yet accepted**  
-> Version: 1.9  
+> Version: 2.0  
 > Created: 26 November 2026  
 > Repository: `saintmi/APPMI` · Target branch: `main`  
 > Application: the existing APPMI application and its existing Production data platform.
@@ -479,7 +479,7 @@ A1 navigation foundation and A2 Document Center registry with pagination are com
 
 ### A5 — Family-level editor completion
 
-- The existing `KartuKK` editor now exposes all family-owned registry/address fields: family-card number, head of household, address, KUB, RT/RW, postal code, village, district, city/regency, province, and issue date.
+- The existing `KartuKK` editor now exposes all family-owned fields: family-card number, head of household, address, KUB, RT/RW, postal code, village, district, city/regency, province, issue date, base/station, phone, email, marital status, registration date, and notes.
 - Duplicate family-card numbers are rejected before saving; member-level data remains in the individual Umat editor and is not rewritten by a family-card edit.
 - UI regression tests cover field persistence and duplicate-number rejection.
 
