@@ -2,10 +2,9 @@
 
 **Tanggal verifikasi:** 26 November 2026  
 **Branch kerja:** `main`  
-**HEAD repository saat audit ini:** `caaa43a87ccb47799bdf2d30ef9a594c9dbd7091` (dokumen revisi/runbook/UX diperbarui; branch `main`).  
-**HEAD implementasi UX-6/P2–P6 yang diuji penuh:** `7c87ebd7a298e2568d52bc8ca6f34110fa76086a`; seluruh perubahan implementasi tercakup oleh regression terkini di bawah.  
-**CI terbaru pada HEAD `43a3d4e7d5bc9147b87f7a1056fc2c3c01d24f5e`:** [45827314566](https://github.com/saintmi/APPMI/actions/runs/45827314566), SUCCESS; Node 24, actions/checkout v7, setup-node v7, upload-artifact v7; TypeScript/Vite build, ESLint, dependency gate, workbook 17-sheet + manifest, 47 test files / 283 tests PASS. Peringatan Node 20 sudah hilang.  
-**Batas lingkup:** seluruh revisi pada `main`; tidak ada branch baru. Source aplikasi pada HEAD ini sama dengan source yang diuji pada CI `45827314566`; commit setelahnya hanya dokumentasi.
+**HEAD repository saat audit ini:** `855a1f450065bcbd5efdbc83d384914c919e29ff` (branch `main`).  
+**CI terbaru pada HEAD yang sama:** [45831231975](https://github.com/saintmi/APPMI/actions/runs/45831231975), SUCCESS; Node 24, actions/checkout v7, setup-node v7, upload-artifact v7; TypeScript/Vite build, ESLint, dependency gate (0 vulnerabilities), workbook 17-sheet + manifest, 47 test files / 283 tests PASS.  
+**Source aplikasi:** implementasi UX/P2–P6 yang telah diuji sebelumnya; commit terbaru menambahkan `lang: id` pada manifest PWA agar bahasa instalasi selaras dengan aplikasi. Tidak ada branch baru.
 
 ## Ringkasan status
 
@@ -260,3 +259,33 @@ A controlled database-role remediation was completed after the 20:37 audit check
 - Temporary ignored-build-step guard is in place while this documentation-only acceptance update is committed. It will be reset to automatic build behavior after the final documentation CI completes.
 
 **Remaining gates:** authenticated Production workflow UAT; keyboard/screen-reader/physical-device audit; Microsoft Excel desktop visual/pagination inspection; independent off-provider object-storage backup and restore rehearsal. No data/schema/object mutation was performed.
+
+
+## Finalization and deployment checkpoint — 26 November 2026, 21:40 UTC+08
+
+### Source and automated acceptance
+- Canonical branch `main`; latest HEAD `855a1f450065bcbd5efdbc83d384914c919e29ff`.
+- CI [45831231975](https://github.com/saintmi/APPMI/actions/runs/45831231975) SUCCESS on that exact HEAD: 47 test files / 283 tests PASS; TypeScript/Vite build, ESLint, dependency vulnerability gate (0 total), 17-sheet workbook smoke and manifest artifact all PASS.
+- Node 24 and current GitHub Actions v7 are used. CI is scoped to `main`.
+- PWA manifest language was corrected to `id`. This last small commit is not yet in the current Vercel Production build.
+
+### Neon Production
+- Production remains Neon project `tiny-band-97639755`, branch `br-quiet-tooth-a1qh85gb`, database `neondb`.
+- Direct connection as `appmi_runtime` confirms no superuser, BYPASSRLS, role/database creation, replication or schema CREATE privileges; DML on 29/29 tables, sequence access 5/5, database CONNECT only, and EXECUTE limited to the two approved API routines.
+- Read-only inventory: 314 Umat, 95 KK, 2,001 Peristiwa, 784 dokumen sumber, 784 storage metadata rows, 25 migration entries.
+- Private bucket `appmi-source-documents`: 784 objects / 208,062,944 bytes; database metadata reports 784/784 VERIFIED. Production storage variables match API contract; `RUN_SOURCE_STORAGE_SYNC=false`. No Production data, schema, migration, or object changes were made in this finalization.
+
+### Vercel Production deployment
+- Deployment `dpl_DE3uhky2uEpbZYaJzBcU51jW7CT5` reached `READY` from `main` commit `3bb88e7da671a6620e8151a16d6360eead66e2b4`.
+- Vercel alias metadata confirms `appmi.vercel.app` points to this deployment. HTTP checks: app root 200; JavaScript bundle 200; PWA manifest 200; login/intake API GET checks return the expected 405 method response. No runtime errors were returned in the checked window.
+- Vercel API refused the next deployment of the latest `855a1f4` commit with HTTP 402 `api-deployments-free-per-day` and `retryAfter=86400`. The already deployed `3bb88e7` build is healthy; it differs from latest source only by the Indonesian PWA manifest language correction. No billing or team plan settings were changed.
+- Project metadata still reports `live=false` despite the READY Production deployment, verified alias assignment, and successful HTTP 200 domain response. Keep this discrepancy visible rather than masking it.
+
+### Remaining operational acceptance — not represented as PASS
+1. Authenticated browser UAT for login/session, new Umat multi-scan, retry, private upload, app-credential HEAD/GET checksum verification, preview/download, manual review, export, offline/online and multi-tab.
+2. Manual keyboard-only, screen-reader, mobile and tablet accessibility/device audit.
+3. Microsoft Excel desktop visual and print-pagination check.
+4. Independent off-provider backup and restore rehearsal for Neon Object Storage. PostgreSQL PITR does not cover the 784 private objects; the provider tools available in this session can inventory and presign objects but do not provide an independent bucket backup/restore workflow.
+5. Runtime DB identity smoke under actual authenticated requests. Direct role verification and environment configuration pass, but the protected unauthenticated endpoint could not be used to assert the identity of an authenticated request.
+
+**Release decision:** automated code acceptance PASS; current Production deployment READY; full operational acceptance remains OPEN. Do not state that all manual UAT and independent object-storage recovery are complete without evidence. Next deployment of HEAD `855a1f4` must wait for Vercel's reported 24-hour deployment quota cooldown or an authorized deployment path that does not bypass the same account limit.
