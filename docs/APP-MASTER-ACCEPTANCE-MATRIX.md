@@ -93,3 +93,20 @@ A gate closes only when the evidence listed for that gate exists. “Implemented
 - Satu deployment Production dibuat dari `main` commit `82805de986c313cf3ceb5fd62c0279bead7b1d3c` (Vercel deployment ID `dpl_2kFp7CuT83gonGMYMceFy4QbhqZX`). Status akhir Vercel `READY`; alias `appmi.vercel.app` disertakan pada deployment.
 - Build menjalankan `npm run build`: TypeScript dan Vite build selesai. Build warnings: npm `cache-dir` deprecated/unknown env config, tesseract.js install script warning, dan chunk JS 711.74 kB (>500 kB warning); tidak ada build error.
 - Runtime log/error query setelah deployment tidak menemukan log/error. Ini tidak membuktikan alur login/fitur; authenticated browser UAT masih harus dilakukan. Project metadata `live:false` tetap perlu diverifikasi dari sisi domain/alias meski deployment state READY.
+
+
+## Staff UX and RLS acceptance addendum — 26 November 2026
+
+The staff UX/security baseline is tracked in [APP-MASTER-STAFF-UX-RLS-PLAN.md](./APP-MASTER-STAFF-UX-RLS-PLAN.md). This is a newly verified blocker, not a PASS:
+
+| Gate | Status | Evidence |
+|---|---|---|
+| Individual staff identity | BLOCKER | Login still uses one APP_USERNAME/APP_PASSWORD environment pair. |
+| Role/permission enforcement | BLOCKER | JWT role is hard-coded to admin; document APIs are admin-only. |
+| Production RLS | NOT ENABLED | Catalog audit: 29/29 public tables RLS disabled; zero policies. |
+| Runtime non-owner DB role | BLOCKER | Tables owned by neondb_owner; this role has BYPASSRLS. |
+| Staff scope isolation | NOT TESTED | No positive/negative cross-KUB or cross-assignment tests. |
+| Role-aware UX | OPEN | Existing operational screens exist; per-user task queue and capability-aware UI are not established. |
+| Multi-role authenticated E2E | OPEN | No authenticated browser evidence for operator/reviewer/auditor. |
+
+**Safety gate:** do not turn on RLS across Production while the runtime still uses owner/BYPASSRLS credentials. First build and test non-owner runtime authorization and trusted transaction-scoped actor context. Public ACL closure and branch identity checks remain valuable controls, but they do not prove staff row isolation.
