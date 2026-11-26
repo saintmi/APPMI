@@ -2,7 +2,7 @@
 > **Living document · Canonical UX/product reference for the document-centric redesign**
 >
 > Status: **DRAFT BASELINE — owner-approved direction, implementation not yet accepted**  
-> Version: 2.0  
+> Version: 2.1  
 > Created: 26 November 2026  
 > Repository: `saintmi/APPMI` · Target branch: `main`  
 > Application: the existing APPMI application and its existing Production data platform.
@@ -435,6 +435,14 @@ All redesign features in Sections 3–13 were initially **PROPOSED / OWNER-DIREC
 | Parishioner dashboard | DEFERRED | Horizon A accepted and Horizon B release gate met |
 | APPMI Catholic identity/family credentials | DEFERRED | Legal/governance/privacy/security research and owner approval |
 
+### A9 — hardening and release-gate status — 26 November 2026
+
+- GitHub `main` HEAD: `6301978d17e599cf3ceb5fd62b05b0d08e266d7f`.
+- Quality workflow run `45797092029`: **SUCCESS** — TypeScript/production build, ESLint, dependency vulnerability gate, 17-sheet workbook export, manifest evidence, and all unit/regression tests passed.
+- API function inventory: 12 deployable functions under `api/`; Document Center, Workspace, manual mapping, and registry summary are multiplexed through `api/source-documents.js`. No 13th function remains.
+- Vercel Hobby deployment remains paused with the project's Ignore Build Step set to `exit 0`; recent Git-triggered deployment records were canceled before deployment. Vercel deployment policies are unavailable on Hobby (Pro/Enterprise only). No production deployment has been attempted after the consolidation.
+- Neon Production was inspected read-only. Migration 0025 is prepared but not applied. The only listed manual snapshot is dated 23 November 2026; creating a current snapshot on 26 November was rejected because the project's snapshot limit is full. The old snapshot was not deleted, and no Production schema or data was changed.
+- Authenticated browser UAT and the Production migration/deployment release sequence remain open. Do not deploy the multi-person approval workflow until migration 0025 is applied and verified, because the current Production unique index still prevents multiple approved person links for one document.
 ## 15. Decision log
 
 | ID | Decision | State |
