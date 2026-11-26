@@ -47,7 +47,8 @@ export default function Home() {
         {kartu('Perlu Dilengkapi', String(perluDilengkapi), 'Kolom penting kosong')}
         {kartu('Perlu Konfirmasi', String(perluKonfirmasi), 'Data saling berselisih')}
       </div>
-\n
+
+
       <div className="card" style={{ marginTop: 16 }}>
         <div className="card__header">
           <div className="card__title">Kualitas Data & Bukti Dokumen</div>
@@ -70,7 +71,10 @@ export default function Home() {
           <p className="muted">Angka ini adalah indikator kelengkapan dan antrean, bukan keputusan otomatis. Verifikasi perubahan data melalui scan sumber dan pemeriksaan petugas.</p>
         </div>
       </div>
-\n      <div className="card">\n        <div className="card__header">\n          <div className="card__title">Perubahan Terkini</div>
+
+      <div className="card">
+        <div className="card__header">
+          <div className="card__title">Perubahan Terkini</div>
         </div>
         <div className="card__body">
           <div className="table-wrap--scroll-y">
