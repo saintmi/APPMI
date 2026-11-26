@@ -2129,3 +2129,19 @@ CI GitHub Actions run `44995626534` — **success**:
 - **OPEN:** pemeriksaan visual dan pagination file hasil ekspor menggunakan Microsoft Excel desktop. CI workbook smoke/manifest bukan pengganti pemeriksaan Excel desktop.
 - **OPEN:** hasil eksekusi GitHub Actions pada push `main` belum dapat diverifikasi melalui status connector yang tersedia dalam sesi ini. Deployment Vercel Production sendiri sudah `READY`.
 - OCR massal dan transfer arsip lama tetap bukan prasyarat operasional sesuai keputusan pemilik 22 November; `storage_objects=0` tidak diartikan sebagai arsip lama sudah dipindahkan.
+
+
+## Catatan revisi 1.17.30 — 26 November 2026 — private source storage Production complete
+
+### Migrasi 784 dokumen sumber ke private Neon Storage
+- Target: Neon project `tiny-band-97639755`, branch `main` / `br-quiet-tooth-a1qh85gb`, database `neondb`.
+- Bucket `appmi-source-documents` tetap `private`; object key menggunakan `source-documents/<dokumen_id>`.
+- Inventaris Production: 784 dokumen sumber. Hasil akhir: **784 VERIFIED, 0 MISMATCH, 0 FAILED, 0 MISSING**.
+- Total ukuran asli terdaftar: 910,188,690 byte. Total hasil kompresi dan upload: 208,062,944 byte (sekitar 198.4 MiB), di bawah anggaran 225 MiB. Pengurangan ukuran sekitar 77.14%.
+- Profil kompresi: `balanced-2400-q74` (maksimum dimensi 2400 px; JPEG quality 74; PNG compression level 9). Berkas sumber di Git tidak diubah.
+- Setiap objek berhasil melalui PutObject, HEAD metadata/size verification, GET read-back, dan SHA-256 read-back sebelum status `VERIFIED` dicatat.
+- Satu record `doc_445dad7748395809` awalnya mismatch pada path yang terdaftar. Perbaikan menemukan file repository lain dengan Git blob SHA dan ukuran yang identik persis dengan nilai sumber kanonis; file tersebut dipakai untuk byte sumber yang sama, tanpa mengubah `source_file_sha` atau metadata OCR. Hasil akhir record tersebut `VERIFIED`.
+- Contoh dokumen dari screenshot petugas: `doc_k4_ffa5842143086bc7` — `LAMBRITA TADIUS-SURAT BAPTIS ANAK PERTAMA.jpg` — status storage `VERIFIED`, ukuran hasil 334,287 byte, checksum SHA-256 tercatat. `LOW_QUALITY` dan `PENDING` tetap dipertahankan agar petugas melakukan pemeriksaan manual; migrasi storage tidak mengubah hasil OCR atau keputusan review.
+- Deployment Production setelah repair: `dpl_7p26XLeB8UKreMNhWbQGJ6yR9j6Q`, branch `main`, commit `853f703204e65a8384086b9fa51ed50c13df1e01`, status `READY`, alias `appmi.vercel.app`.
+- Variabel `RUN_SOURCE_STORAGE_SYNC` dikembalikan ke `false` setelah sinkronisasi agar build normal berikutnya tidak mengulang migrasi. `MIGRATION_TARGET=production` tetap menjadi guard target.
+- Tidak ada perubahan pada status review umat, data umat, atau hasil OCR. Tidak ada objek yang dibuat public.
