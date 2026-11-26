@@ -176,6 +176,11 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
           <div style={{ position: 'relative' }}>
             <input
               className="field__control"
+              role="combobox"
+              aria-label="Cari dan pilih Umat untuk peristiwa"
+              aria-expanded={umatOpen}
+              aria-controls="event-umat-options"
+              aria-autocomplete="list"
               placeholder="Ketik nama/ID umat untuk filter..."
               value={umatQuery}
               onChange={(e) => { setUmatQuery(e.target.value); setForm({ ...form, idUmat: '' }); setUmatOpen(true); }}
@@ -184,6 +189,9 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
             />
             {umatOpen && (
               <ul
+                id="event-umat-options"
+                role="listbox"
+                aria-label="Pilihan Umat"
                 style={{
                   position: 'absolute', zIndex: 20, left: 0, right: 0, top: '100%',
                   background: 'var(--color-surface, #fff)', border: '1px solid var(--color-border, #ccc)',
@@ -197,6 +205,8 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
                 {umatFiltered.map((u) => (
                   <li
                     key={u.id}
+                    role="option"
+                    aria-selected={form.idUmat === u.id}
                     style={{ padding: '6px 8px', cursor: 'pointer' }}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => {
