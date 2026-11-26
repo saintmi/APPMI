@@ -17,7 +17,7 @@ export interface MenuGrup {
 }
 
 export const MENU: MenuGrup[] = [
-  { label: 'Dashboard', items: [{ label: 'Ringkasan', rute: { layar: 'beranda' } }] },
+  { label: 'Dashboard', items: [{ label: 'Pusat Kendali', rute: { layar: 'beranda' } }] },
   {
     label: 'Master Data',
     items: [
