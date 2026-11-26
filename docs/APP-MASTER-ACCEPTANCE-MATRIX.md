@@ -86,3 +86,10 @@ A gate closes only when the evidence listed for that gate exists. “Implemented
 - Migration 0025 applied atomically to Production. Ledger is now 25 entries; checksum `c7850ffbeabb008b2a35524d2845bd4c8d198654ab5093203fae4d8eed54da0c`. Old single-approved-person index absent; relation uniqueness index retained; `apply_dokumen_review` has nine arguments.
 - Production storage: 784 VERIFIED metadata rows, 208,062,944 bytes, 784 actual private bucket objects. PITR branch has zero object-storage objects because Neon Object Storage is independent of PostgreSQL PITR.
 - Post-migration snapshot creation was rejected with `snapshots limit exceeded`; sole manual snapshot and its verified restore branch retained.
+
+
+### Deployment Production 26 November 2026
+- Ignore Build Step `exit 0` dilepas (`commandForIgnoringBuildStep=null`) setelah migration 0025 diverifikasi.
+- Satu deployment Production dibuat dari `main` commit `82805de986c313cf3ceb5fd62c0279bead7b1d3c` (Vercel deployment ID `dpl_2kFp7CuT83gonGMYMceFy4QbhqZX`). Status akhir Vercel `READY`; alias `appmi.vercel.app` disertakan pada deployment.
+- Build menjalankan `npm run build`: TypeScript dan Vite build selesai. Build warnings: npm `cache-dir` deprecated/unknown env config, tesseract.js install script warning, dan chunk JS 711.74 kB (>500 kB warning); tidak ada build error.
+- Runtime log/error query setelah deployment tidak menemukan log/error. Ini tidak membuktikan alur login/fitur; authenticated browser UAT masih harus dilakukan. Project metadata `live:false` tetap perlu diverifikasi dari sisi domain/alias meski deployment state READY.
