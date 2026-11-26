@@ -30,6 +30,7 @@ export const MENU: MenuGrup[] = [
   {
     label: 'Dokumen & Bukti',
     items: [
+      { label: 'Document Center', rute: { layar: 'document-center' } },
       { label: 'Pemeriksaan Dokumen (OCR)', rute: { layar: 'ocr-review' } },
       { label: 'Impor Dokumen/Data', rute: { layar: 'impor' } },
     ],
