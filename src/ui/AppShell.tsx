@@ -29,6 +29,7 @@ import Duplikat from './screens/Duplikat.tsx';
 import Impor from './screens/Impor.tsx';
 import ModeTabel from './screens/ModeTabel.tsx';
 import OcrNeedsReview from './screens/OcrNeedsReview.tsx';
+import DocumentCenter from './screens/DocumentCenter.tsx';
 import ConflictResolution from './screens/ConflictResolution.tsx';
 
 export default function AppShell() {
@@ -200,6 +201,7 @@ function layarDariRute(r: Rute, st: AplikasiState): ReactNode {
     case 'penanda': return <Penanda />;
     case 'duplikat': return <Duplikat />;
     case 'perubahan': return <Perubahan />;
+    case 'document-center': return <DocumentCenter />;
     case 'ocr-review': return <OcrNeedsReview st={st} />;
     case 'rekonsiliasi': return <ConflictResolution />;
   }
