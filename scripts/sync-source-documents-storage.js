@@ -8,22 +8,28 @@ import { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand } from 
 import { neon } from '@neondatabase/serverless';
 import sharp from 'sharp';
 
-const expectedBranch = 'br-billowing-cherry-a11u5dsk';
+const expectedBranch = 'br-quiet-tooth-a1qh85gb';
+if (process.env.RUN_SOURCE_STORAGE_SYNC !== 'true') {
+  process.stdout.write('SOURCE_STORAGE_SYNC_SKIPPED|RUN_SOURCE_STORAGE_SYNC is not true\\n');
+  process.exit(0);
+}
 const required = ['DATABASE_URL', 'AWS_BUCKET', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'EXPECTED_NEON_BRANCH_ID'];
 for (const key of required) if (!process.env[key]) throw new Error(`Variabel ${key} wajib diisi.`);
-if (process.env.MIGRATION_TARGET !== 'development' || process.env.EXPECTED_NEON_BRANCH_ID !== expectedBranch) {
-  throw new Error('Sinkronisasi hanya diizinkan untuk Neon Development APPMI.');
+if (process.env.MIGRATION_TARGET !== 'production' || process.env.EXPECTED_NEON_BRANCH_ID !== expectedBranch) {
+  throw new Error('Sinkronisasi hanya diizinkan untuk Neon Production main APPMI.');
 }
-if (process.env.VERCEL) throw new Error('Sinkronisasi arsip tidak boleh berjalan saat deployment.');
+if (process.env.VERCEL && process.env.VERCEL_GIT_COMMIT_REF !== 'main') {
+  throw new Error('Sinkronisasi Production hanya boleh berjalan dari branch Git main.');
+}
 const dryRun = process.argv.includes('--dry-run');
 const root = resolve('docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB');
 const prefix = 'docs/BERKAS UMAT MARIA IMMACULATA TIAP KUB/';
 const bucket = process.env.AWS_BUCKET;
 const targetBytes = 225 * 1024 * 1024;
 const compressionProfile = 'balanced-2400-q74';
-const expectedEndpoint = 'https://br-billowing-cherry-a11u5dsk.storage.c-1.ap-southeast-1.aws.neon.tech';
+const expectedEndpoint = 'https://br-quiet-tooth-a1qh85gb.storage.c-1.ap-southeast-1.aws.neon.tech';
 if (bucket !== 'appmi-source-documents' || process.env.AWS_ENDPOINT_URL_S3 !== expectedEndpoint) {
-  throw new Error('Sinkronisasi hanya boleh menggunakan bucket private appmi-source-documents pada endpoint Neon Development yang terverifikasi.');
+  throw new Error('Sinkronisasi hanya boleh menggunakan bucket private appmi-source-documents pada endpoint Neon Production main yang terverifikasi.');
 }
 const sql = neon(process.env.DATABASE_URL);
 const [databaseIdentity] = await sql`SELECT current_setting('neon.branch_id', true) AS branch_id, current_database() AS database_name`;
