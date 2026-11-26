@@ -22,6 +22,14 @@ npm run lint       # pemeriksaan kode
 - `src/ui/AppShell.tsx` — shell: sidebar, top bar, pencarian global, status simpan.
 - `src/ui/router.ts` — routing hash: `#/umat/:id`, `#/kk/:id`, `#/penanda/:jenis`, dst.
 
+## Referensi produk dan pengembangan
+
+- **[APPMI Document-Centric Redesign Reference](docs/APPMI-DOCUMENT-CENTRIC-REDESIGN-REFERENCE.md)** — living reference untuk redesign sidebar, Document Center, Document Workspace, mapping dokumen, upload-first registration, editor keluarga/umat, evidence/provenance, konflik, acceptance, dan roadmap portal umat/keluarga di masa depan.
+- `docs/APP-MASTER-REVISION-REFERENCE.md` — referensi revisi proyek yang sudah ada.
+- `docs/APP-MASTER-ACCEPTANCE-MATRIX.md` — status acceptance berbasis bukti.
+- `docs/APP-MASTER-OPERATIONS-RUNBOOK.md` — runbook operasional.
+- `docs/plan.md` — rancangan awal/historis; jika bertentangan dengan referensi kanonis yang lebih baru, ikuti referensi yang ditetapkan di atas.
+
 ## Alur utama
 
 1. Atur **Pengaturan** (nama lingkungan, daftar KUB) terlebih dahulu.
@@ -36,7 +44,6 @@ npm run lint       # pemeriksaan kode
 - Sinkron Git adalah cadangan tambahan yang dienkripsi AES-256-GCM di browser sebelum dikirim ke repo privat.
 - Data umat dan dokumen pribadi tidak boleh dimasukkan ke repository publik atau fixture pengujian; gunakan data sintetis yang telah disanitasi.
 - Kunci LLM (opsional) dimasukkan via UI atau `.env`; tidak disimpan ke disk.
-- Lihat `docs/plan.md` untuk spesifikasi lengkap dan `docs/...` untuk artefak desain.
 
 ## Lisensi
 
