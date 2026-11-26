@@ -1,6 +1,7 @@
 import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { sql, assertSchemaReady } from './_lib/db.js';
 import { verifyToken, getBearerToken } from './_lib/auth.js';
 import { setCors, handleOptions } from './_lib/cors.js';
@@ -55,13 +56,65 @@ async function findApprovedEvidence(idUmat, idPeristiwa, dokumenId = null) {
 export default async function handler(req, res) {
   setCors(res, req);
   if (handleOptions(req, res)) return;
-  if (req.method !== 'GET') return json(res, 405, { error: 'Method not allowed' });
+  if (!['GET', 'POST'].includes(req.method)) return json(res, 405, { error: 'Method not allowed' });
   const token = getBearerToken(req);
   if (!token) return json(res, 401, { error: 'Belum login.' });
   let actor;
   try { actor = await verifyToken(token); } catch { return json(res, 401, { error: 'Token tidak valid.' }); }
   if (actor.role !== 'admin') return json(res, 403, { error: 'Akses dokumen sumber memerlukan peran admin.' });
   try { await assertSchemaReady(); } catch { return json(res, 503, { error: 'Skema inti belum siap.' }); }
+
+  if (req.method === 'POST') {
+    if (req.query?.action !== 'link') return json(res, 405, { error: 'Aksi dokumen tidak didukung.' });
+    const body = req.body || {};
+    const dokumenId = body.dokumenId;
+    const idUmat = body.idUmat;
+    const peran = typeof body.peran === 'string' ? body.peran.toUpperCase() : 'SUBJEK';
+    const allowedRoles = new Set(['SUBJEK','ANGGOTA_KELUARGA','KEPALA_KELUARGA','PASANGAN','SAKSI','LAINNYA']);
+    if (!validId(dokumenId) || !validId(idUmat) || !allowedRoles.has(peran)) {
+      return json(res, 400, { error: 'Dokumen, Umat, atau peran pengaitan tidak valid.' });
+    }
+    try {
+      const [doc] = await sql`SELECT id FROM dokumen_sumber WHERE id=${dokumenId}`;
+      if (!doc) return json(res, 404, { error: 'Dokumen sumber tidak ditemukan.' });
+      const [person] = await sql`SELECT id FROM umat WHERE id=${idUmat}`;
+      if (!person) return json(res, 404, { error: 'Umat canonical tidak ditemukan.' });
+      const inserted = await sql`INSERT INTO dokumen_umat_match
+        (id,dokumen_id,id_umat,peran,dasar_pencocokan,status_review,catatan,created_at)
+        VALUES (${randomUUID()},${dokumenId},${idUmat},${peran},'MANUAL_DOCUMENT_CENTER','PENDING','Diajukan petugas dari Document Workspace',now())
+        ON CONFLICT (dokumen_id,id_umat,peran) DO NOTHING
+        RETURNING id,dokumen_id,id_umat,peran,status_review`;
+      const [existing] = inserted.length ? inserted : await sql`SELECT id,dokumen_id,id_umat,peran,status_review
+        FROM dokumen_umat_match WHERE dokumen_id=${dokumenId} AND id_umat=${idUmat} AND peran=${peran}`;
+      res.setHeader('Cache-Control', 'private, no-store');
+      return json(res, inserted.length ? 201 : 200, { item: existing, created: inserted.length > 0 });
+    } catch {
+      return json(res, 500, { error: 'Gagal membuat usulan pengaitan dokumen.' });
+    }
+  }
+
+  if (req.method === 'GET' && req.query?.action === 'workspace') {
+    const dokumenId = req.query?.fileId;
+    if (!validId(dokumenId)) return json(res, 400, { error: 'ID dokumen tidak valid.' });
+    try {
+      const [document] = await sql`SELECT d.id AS dokumen_id,d.source_path,d.mime_type,d.file_size_bytes,d.kub,
+        d.kategori_folder,d.kategori_terbaca,d.status_pipeline,d.review_status AS document_status,d.notes,
+        EXISTS(SELECT 1 FROM storage_objects so WHERE so.owner_type='dokumen_sumber' AND so.owner_id=d.id AND so.sync_status='VERIFIED') AS storage_verified
+        FROM dokumen_sumber d WHERE d.id=${dokumenId}`;
+      if (!document) return json(res, 404, { error: 'Dokumen sumber tidak ditemukan.' });
+      const matches = await sql`SELECT m.id AS match_id,m.id_umat,m.peran,m.dasar_pencocokan,m.status_review,m.catatan,m.reviewed_by,m.reviewed_at,
+        u.nama,u.jenis_kelamin,u.tanggal_lahir,u.kub AS umat_kub,u.id_kk,
+        k.nomor_kk,k.nama_kepala_keluarga,k.alamat AS alamat_keluarga,k.kub AS keluarga_kub
+        FROM dokumen_umat_match m JOIN umat u ON u.id=m.id_umat
+        LEFT JOIN kk k ON k.id=u.id_kk
+        WHERE m.dokumen_id=${dokumenId}
+        ORDER BY CASE m.status_review WHEN 'APPROVED' THEN 0 WHEN 'PENDING' THEN 1 ELSE 2 END,u.nama,m.id`;
+      res.setHeader('Cache-Control', 'private, no-store');
+      return json(res, 200, { document, matches, previewUrl: document.storage_verified ? `/api/source-documents?fileId=${encodeURIComponent(dokumenId)}` : null });
+    } catch {
+      return json(res, 500, { error: 'Gagal memuat ruang kerja dokumen.' });
+    }
+  }
 
 
     // Multiplex the registry through this existing function to stay within

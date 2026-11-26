@@ -2,7 +2,7 @@
 > **Living document · Canonical UX/product reference for the document-centric redesign**
 >
 > Status: **DRAFT BASELINE — owner-approved direction, implementation not yet accepted**  
-> Version: 1.5  
+> Version: 1.6  
 > Created: 26 November 2026  
 > Repository: `saintmi/APPMI` · Target branch: `main`  
 > Application: the existing APPMI application and its existing Production data platform.
@@ -460,4 +460,12 @@ Before implementing A1, perform a read-only baseline audit of:
 5. private object-storage configuration and authenticated preview/download behavior;
 6. latest acceptance matrix and outstanding UAT gates.
 
-A1 navigation foundation and A2 Document Center registry with pagination are committed. Production schema inspection identified a legacy unique index that prevents one document from linking to multiple approved people. Migration 0025 and an explicit person-target selector for OCR field approval are prepared in code; the migration is not yet applied to Neon Production. The registry API is multiplexed through the existing source-document function to remain within Vercel Hobby's 12-function limit. Next verify CI and authenticated UAT, then implement A3 Document Workspace. Do not make production schema/data changes as part of UI-only phases. Do not deploy until the relevant acceptance gates are met and the owner-directed release target is followed.
+A1 navigation foundation and A2 Document Center registry with pagination are committed. Production schema inspection identified a legacy unique index that prevents one document from linking to multiple approved people. Migration 0025 and an explicit person-target selector for OCR field approval are prepared in code; the migration is not yet applied to Neon Production.
+
+### A3/A4 — Document Workspace and manual mapping foundation
+
+- Document Center opens an in-context workspace with the original private scan alongside all linked Umat records and their family-card context.
+- Staff can navigate directly to the existing individual or family editor without losing the source-document context.
+- Staff can submit additional person links from the workspace. New links are created as `PENDING` review candidates; they do not alter canonical Umat/family records and must be approved through the existing audited OCR review flow.
+- Workspace reads and manual mapping share the existing source-document serverless function; no additional Vercel function is introduced.
+- Automated API tests cover multi-person workspace results and pending-link creation. Authenticated browser UAT and production migration remain outstanding. The registry API is multiplexed through the existing source-document function to remain within Vercel Hobby's 12-function limit. Next verify CI and authenticated UAT, then implement A3 Document Workspace. Do not make production schema/data changes as part of UI-only phases. Do not deploy until the relevant acceptance gates are met and the owner-directed release target is followed.

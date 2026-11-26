@@ -201,7 +201,7 @@ function layarDariRute(r: Rute, st: AplikasiState): ReactNode {
     case 'penanda': return <Penanda />;
     case 'duplikat': return <Duplikat />;
     case 'perubahan': return <Perubahan />;
-    case 'document-center': return <DocumentCenter />;
+    case 'document-center': return <DocumentCenter st={st} />;
     case 'ocr-review': return <OcrNeedsReview st={st} />;
     case 'rekonsiliasi': return <ConflictResolution />;
   }

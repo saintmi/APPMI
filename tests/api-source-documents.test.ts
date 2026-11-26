@@ -166,4 +166,25 @@ describe('source document access', () => {
       items: [expect.objectContaining({ dokumenId: 'DOC-1', namaFile: 'BAPTIS.jpg' })],
     }));
   });
+  it('returns all person links for a document workspace', async () => {
+    state.sql.mockResolvedValueOnce([{ dokumen_id:'DOC-W-1', source_path:'KUB 1/KK.jpg', storage_verified:true }])
+      .mockResolvedValueOnce([{ match_id:'M-1', id_umat:'U-1', nama:'Umat Satu', status_review:'APPROVED' }, { match_id:'M-2', id_umat:'U-2', nama:'Umat Dua', status_review:'APPROVED' }]);
+    const res = response();
+    await handler({ method:'GET', headers:{}, query:{ action:'workspace', fileId:'DOC-W-1' } }, res);
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.body.matches).toHaveLength(2);
+    expect(res.body.previewUrl).toBe('/api/source-documents?fileId=DOC-W-1');
+  });
+
+  it('creates a pending manual person link without changing canonical Umat data', async () => {
+    state.sql.mockResolvedValueOnce([{ id:'DOC-W-1' }]).mockResolvedValueOnce([{ id:'U-2' }])
+      .mockResolvedValueOnce([{ id:'M-2', dokumen_id:'DOC-W-1', id_umat:'U-2', peran:'ANGGOTA_KELUARGA', status_review:'PENDING' }]);
+    const res = response();
+    await handler({ method:'POST', headers:{}, query:{ action:'link' }, body:{ dokumenId:'DOC-W-1', idUmat:'U-2', peran:'ANGGOTA_KELUARGA' } }, res);
+    expect(res.status).toHaveBeenCalledWith(201);
+    expect(res.body.created).toBe(true);
+    expect(state.sql.mock.calls[2][0].join('')).toContain("status_review");
+    expect(state.sql.mock.calls[2][0].join('')).toContain("ON CONFLICT");
+  });
+
 });
