@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 
 export interface FieldProps {
   label?: string;
+  htmlFor?: string;
   help?: string;
   error?: string;
   required?: boolean;
@@ -13,11 +14,11 @@ export interface FieldProps {
   children: ReactNode;
 }
 
-export default function Field({ label, help, error, required, className, children }: FieldProps) {
+export default function Field({ label, htmlFor, help, error, required, className, children }: FieldProps) {
   return (
     <div className={`field ${className ?? ''}`}>
       {label && (
-        <label className="field__label">{label} {required ? <span style={{ color: 'var(--color-danger)' }}>*</span> : null}</label>
+        <label className="field__label" htmlFor={htmlFor}>{label} {required ? <span style={{ color: 'var(--color-danger)' }}>*</span> : null}</label>
       )}
       {children}
       {help && <p className="field__help">{help}</p>}

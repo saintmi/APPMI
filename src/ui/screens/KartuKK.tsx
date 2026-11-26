@@ -272,29 +272,29 @@ function EditKKForm({ kk, daftarKUB, onSelesai, onClose }: { kk: { id: string; n
       </div>
       <div className="card__body">
         <div className="form-grid form-grid--2">
-          <Field label="Nomor KK" required>
-            <input className="field__control" value={form.nomorKK} onChange={(e) => setForm({ ...form, nomorKK: e.target.value })} />
+          <Field label="Nomor KK" htmlFor="kk-edit-nomor" required>
+            <input id="kk-edit-nomor" className="field__control" value={form.nomorKK} onChange={(e) => setForm({ ...form, nomorKK: e.target.value })} />
           </Field>
-          <Field label="Kepala Keluarga" required>
-            <input className="field__control" value={form.namaKepalaKeluarga} onChange={(e) => setForm({ ...form, namaKepalaKeluarga: e.target.value })} />
+          <Field label="Kepala Keluarga" htmlFor="kk-edit-head" required>
+            <input id="kk-edit-head" className="field__control" value={form.namaKepalaKeluarga} onChange={(e) => setForm({ ...form, namaKepalaKeluarga: e.target.value })} />
           </Field>
-          <Field label="Alamat" className="field--full">
-            <input className="field__control" value={form.alamat} onChange={(e) => setForm({ ...form, alamat: e.target.value })} />
+          <Field label="Alamat" htmlFor="kk-edit-address" className="field--full">
+            <input id="kk-edit-address" className="field__control" value={form.alamat} onChange={(e) => setForm({ ...form, alamat: e.target.value })} />
           </Field>
-          <Field label="KUB">
-            <select className="field__control" value={form.KUB} onChange={(e) => setForm({ ...form, KUB: e.target.value })}>
+          <Field label="KUB" htmlFor="kk-edit-kub">
+            <select id="kk-edit-kub" className="field__control" value={form.KUB} onChange={(e) => setForm({ ...form, KUB: e.target.value })}>
               <option value="">-- Pilih KUB --</option>
               {daftarKUB.map((k) => <option key={k} value={k}>{k}</option>)}
             </select>
 
           </Field>
-          <Field label="RT/RW"><input className="field__control" value={form.rtRw} onChange={e => setForm({ ...form, rtRw:e.target.value })} /></Field>
-          <Field label="Kode Pos"><input className="field__control" value={form.kodePos} onChange={e => setForm({ ...form, kodePos:e.target.value })} /></Field>
-          <Field label="Desa/Kelurahan"><input className="field__control" value={form.desaKelurahan} onChange={e => setForm({ ...form, desaKelurahan:e.target.value })} /></Field>
-          <Field label="Kecamatan"><input className="field__control" value={form.kecamatan} onChange={e => setForm({ ...form, kecamatan:e.target.value })} /></Field>
-          <Field label="Kabupaten/Kota"><input className="field__control" value={form.kabupatenKota} onChange={e => setForm({ ...form, kabupatenKota:e.target.value })} /></Field>
-          <Field label="Provinsi"><input className="field__control" value={form.provinsi} onChange={e => setForm({ ...form, provinsi:e.target.value })} /></Field>
-          <Field label="Tanggal Dikeluarkan"><input className="field__control" value={form.tanggalDikeluarkan} onChange={e => setForm({ ...form, tanggalDikeluarkan:e.target.value })} placeholder="dd/MM/yyyy" /></Field>
+          <Field label="RT/RW" htmlFor="kk-edit-rtrw"><input id="kk-edit-rtrw" className="field__control" value={form.rtRw} onChange={e => setForm({ ...form, rtRw:e.target.value })} /></Field>
+          <Field label="Kode Pos" htmlFor="kk-edit-postcode"><input id="kk-edit-postcode" className="field__control" value={form.kodePos} onChange={e => setForm({ ...form, kodePos:e.target.value })} /></Field>
+          <Field label="Desa/Kelurahan" htmlFor="kk-edit-village"><input id="kk-edit-village" className="field__control" value={form.desaKelurahan} onChange={e => setForm({ ...form, desaKelurahan:e.target.value })} /></Field>
+          <Field label="Kecamatan" htmlFor="kk-edit-district"><input id="kk-edit-district" className="field__control" value={form.kecamatan} onChange={e => setForm({ ...form, kecamatan:e.target.value })} /></Field>
+          <Field label="Kabupaten/Kota" htmlFor="kk-edit-city"><input id="kk-edit-city" className="field__control" value={form.kabupatenKota} onChange={e => setForm({ ...form, kabupatenKota:e.target.value })} /></Field>
+          <Field label="Provinsi" htmlFor="kk-edit-province"><input id="kk-edit-province" className="field__control" value={form.provinsi} onChange={e => setForm({ ...form, provinsi:e.target.value })} /></Field>
+          <Field label="Tanggal Dikeluarkan" htmlFor="kk-edit-issued"><input id="kk-edit-issued" className="field__control" value={form.tanggalDikeluarkan} onChange={e => setForm({ ...form, tanggalDikeluarkan:e.target.value })} placeholder="dd/MM/yyyy" /></Field>
         </div>
         <div className="cluster" style={{ marginTop: 10 }}>
           <button className="btn btn--primary" onClick={() => onSelesai(form)}>
