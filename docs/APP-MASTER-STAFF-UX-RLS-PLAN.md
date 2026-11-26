@@ -1,8 +1,8 @@
-# APPMI — Staff UX, Authorization & RLS Hardening
+# APPMI — UX Petugas Tunggal, Authorization & Database Security
 **Living document — baseline audit 26 November 2026**
 
 ## Tujuan
-Membuat APPMI benar-benar mendukung pekerjaan petugas sehari-hari, sekaligus menetapkan fondasi UX, identitas, otorisasi, audit, dan pengujian yang dapat dikembangkan tanpa mengulang arsitektur.
+Membuat APPMI benar-benar mendukung pekerjaan satu petugas operasional. Tidak diperlukan koordinasi antarpetugas, assignment, approval berjenjang, role matrix, atau isolasi antarpetugas. Fondasi tetap harus aman, dapat diaudit, dan mudah dikembangkan bila kebutuhan berubah.
 
 ## Batasan operasional yang wajib dipertahankan
 - Repository: `saintmi/APPMI`, branch tunggal kerja `main`.
@@ -21,7 +21,7 @@ Membuat APPMI benar-benar mendukung pekerjaan petugas sehari-hari, sekaligus men
 - Beranda menunjukkan ringkasan Umat/KK/Peristiwa, kelengkapan, antrean dokumen, relasi pending, scan belum terverifikasi, dan perubahan terkini.
 - Document Center dan Workspace menyediakan pencarian/status/paginasi, preview private, serta pengaitan dokumen ke beberapa Umat sebagai usulan review.
 - Kartu Umat dan Kartu KK telah menjadi editor canonical; penambahan Umat dapat menerima beberapa scan dan mempertahankan retry.
-- UX saat ini belum membuktikan alur kerja multi-petugas karena model akun/peran belum tersedia.
+- UX harus dioptimalkan untuk satu petugas: satu antrean kerja pribadi, tanpa assignment/claim task/approval berjenjang.
 
 ### 1.2 Temuan autentikasi/otorisasi yang terbukti dari source
 - `api/auth/login.js` memvalidasi satu pasangan credential dari environment (`APP_USERNAME`/`APP_PASSWORD`), bukan akun petugas individual dari `app_users`.
@@ -200,7 +200,7 @@ Jangan nyatakan siap operasional multi-petugas sebelum:
 - UI menampilkan capability sesuai permission;
 - RLS berjalan pada koneksi runtime non-owner dan isolation tests pass;
 - direct API bypass tests pass;
-- private scan preview/download tests pass per role/scope;
+- private scan preview/download tests pass untuk sesi valid dan ditolak untuk sesi invalid;
 - workflow end-to-end Umat→KK→Peristiwa→Bukti→Review→Audit→Ekspor pass;
 - CI build, lint, unit, integration, security, migration rehearsal, dan browser UAT lulus;
 - tidak ada regression pada 784 dokumen dan canonical records Production.
@@ -219,4 +219,9 @@ Jangan nyatakan siap operasional multi-petugas sebelum:
 | Production data integrity | PRESERVE | Jangan ubah canonical/data existing selama fase desain dan backtest. |
 
 ## 8. Catatan perubahan
-- 26 Nov 2026 — Baseline audit source + Neon Production catalog. Mengidentifikasi 29/29 tabel RLS-off, owner BYPASSRLS, shared env credential login, JWT role admin-only, API dokumen admin-only. Menetapkan urutan hardening dan backtest di atas. Tidak ada perubahan database atau deployment pada audit ini.
+- 26 Nov 2026 — Baseline audit source + Neon Production catalog. Mengidentifikasi 29/29 tabel RLS-off, owner BYPASSRLS, shared env credential login, JWT role admin-only, API dokumen admin-only. Setelah klarifikasi pemilik aplikasi, arsitektur disederhanakan untuk satu petugas: tidak ada koordinasi, multi-role, assignment, atau scope per-user. Menetapkan auth/API/database hardening dan backtest proporsional. Tidak ada perubahan database atau deployment pada audit ini.
+
+
+## 9. Klarifikasi pemilik aplikasi — 26 November 2026
+
+Saat ini hanya ada **satu petugas**. Karena itu, hapus dari ruang lingkup seluruh fitur koordinasi antarpetugas: multi-account, undangan, role operator/reviewer/auditor, assignment/claim tugas, approval berjenjang, segregation-of-duties, dan row-level scope per petugas. Satu akun operasional menjalankan seluruh workflow yang diperlukan. Keamanan tetap wajib pada autentikasi, session, API authorization, database grants, private object storage, audit trail, backup/restore, dan pengamanan operasi destruktif. RLS dinilai berdasarkan manfaat defense-in-depth untuk arsitektur single-principal; bukan target checklist yang dipaksakan.
