@@ -3,7 +3,7 @@
 // (DATA UMAT, DATA KK, dan setiap sheet peristiwa) (Fase 5)
 // ============================================================================
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useAplikasi } from '../../state/store.ts';
 import { useLLM } from '../../llm/store';
 import { parseFile, type SheetBerkas } from '../../import/parser';
@@ -18,6 +18,7 @@ import {
 } from '../../import/detector';
 import { sinkronkanPeristiwa } from '../../state/store.ts';
 import { putuskanAksiImpor } from '../../import/import-policy.ts';
+import { bacaDraft, simpanDraft, hapusDraft } from '../../state/formDrafts.ts';
 
 type JenisImpor = 'tambah' | 'lengkapi' | 'lewati';
 
@@ -32,6 +33,34 @@ export default function Impor() {
   const [pesan, setPesan] = useState('');
   const [memuat, setMemuat] = useState(false);
   const [previewSheet, setPreviewSheet] = useState<string>('');
+
+  const [draftReady, setDraftReady] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void bacaDraft<{ file: File; sheets: SheetBerkas[]; deteksi: [string, DeteksiHasil][]; mode: JenisImpor; previewSheet: string }>('form:import:workbench')
+      .then((draft) => {
+        if (!active || !draft) return;
+        setFile(draft.payload.file);
+        setSheets(draft.payload.sheets);
+        setDeteksiMap(new Map(draft.payload.deteksi));
+        setModeImpor(draft.payload.mode);
+        setPreviewSheet(draft.payload.previewSheet);
+        setDraftRestored(true);
+      })
+      .catch((error: unknown) => console.error('[form-draft] gagal memulihkan import', error))
+      .finally(() => { if (active) setDraftReady(true); });
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    if (!draftReady || !file || memuat) return;
+    const timer = window.setTimeout(() => {
+      void simpanDraft('form:import:workbench', {
+        file, sheets, deteksi: [...deteksiMap.entries()], mode: modeImpor, previewSheet,
+      }).catch((error: unknown) => console.error('[form-draft] gagal menyimpan import', error));
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [draftReady, file, sheets, deteksiMap, modeImpor, previewSheet, memuat]);
 
   const handleFile = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -521,6 +550,8 @@ export default function Impor() {
       <button className="btn btn--primary" onClick={imporSemua} disabled={memuat || deteksiMap.size === 0}>
         {memuat ? 'Mengimpor semua sheet…' : 'Impor Semua Sheet ke Aplikasi'}
       </button>
+      {draftRestored && <p className="msg-info" role="status">Sesi impor sebelumnya dipulihkan dari IndexedDB perangkat ini. Periksa kembali file dan pemetaan sebelum menjalankan impor.</p>}
+      {!draftReady && <p className="muted" role="status">Memeriksa sesi impor tersimpan…</p>}
       {pesan && <p className="msg-ok">{pesan}</p>}
     </div>
   );
