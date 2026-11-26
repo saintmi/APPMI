@@ -1430,3 +1430,42 @@ select.field__control {
 .help-text { font-size: var(--font-size-xs); color: var(--color-text-muted); }
 .nowrap { white-space: nowrap; }
 .tabular { font-variant-numeric: tabular-nums; }
+
+
+/* --------------------------------------------------------------------------
+   22. Pusat Kendali Petugas Tunggal — task-first dashboard
+   -------------------------------------------------------------------------- */
+.work-home { width: 100%; max-width: 1440px; }
+.work-home__welcome {
+  display:flex; align-items:flex-start; justify-content:space-between; gap:var(--space-4);
+  padding:var(--space-5); margin-bottom:var(--space-4); border:1px solid var(--color-border);
+  border-radius:var(--radius-lg); background:var(--color-surface);
+}
+.work-home__eyebrow { margin:0 0 var(--space-2); color:var(--color-primary-text); font-size:var(--font-size-xs); font-weight:var(--font-weight-semibold); letter-spacing:.08em; }
+.work-home__title { margin:0 0 var(--space-2); font-size:clamp(1.35rem,2vw,1.8rem); }
+.work-home__status { display:flex; flex-direction:column; align-items:flex-end; gap:var(--space-1); color:var(--color-text-muted); font-size:var(--font-size-sm); text-align:right; }
+.work-home__status small { font-size:var(--font-size-xs); }
+.work-home__status-dot { width:9px; height:9px; display:inline-block; border-radius:50%; background:var(--color-success); }
+.work-home__status-dot--error { background:var(--color-danger); }
+.work-home__quick { display:flex; flex-wrap:wrap; gap:var(--space-2); margin-bottom:var(--space-4); }
+.work-home__quick-link { display:inline-flex; align-items:center; min-height:42px; padding:var(--space-2) var(--space-4); border:1px solid var(--color-border); border-radius:var(--radius-md); background:var(--color-surface); color:var(--color-text); font-weight:var(--font-weight-medium); }
+.work-home__quick-link:hover { border-color:var(--color-primary); text-decoration:none; }
+.work-home__quick-link--primary { background:var(--color-primary); color:#fff; border-color:var(--color-primary); }
+.work-home__queue { margin-bottom:var(--space-4); }
+.work-home__queue-total { font-size:var(--font-size-xl); font-weight:var(--font-weight-semibold); white-space:nowrap; }
+.work-home__queue-total small { font-size:var(--font-size-xs); color:var(--color-text-muted); font-weight:var(--font-weight-normal); }
+.work-home__task-list { display:grid; gap:0; }
+.work-home__task { display:grid; grid-template-columns:52px minmax(0,1fr) auto; align-items:center; gap:var(--space-3); padding:var(--space-3) 0; border-bottom:1px solid var(--color-border); }
+.work-home__task:last-child { border-bottom:0; }
+.work-home__task-count { display:grid; place-items:center; width:44px; height:44px; border-radius:var(--radius-md); background:var(--color-surface-muted); font-size:var(--font-size-lg); font-weight:var(--font-weight-semibold); }
+.work-home__task-copy h4 { margin:0 0 3px; font-size:var(--font-size-base); }
+.work-home__task-copy p { margin:0; color:var(--color-text-muted); font-size:var(--font-size-sm); }
+.work-home__empty { padding:var(--space-4); border-radius:var(--radius-md); background:var(--color-surface-muted); }
+.work-home__empty p { margin:var(--space-1) 0 0; }
+@media (max-width:767px) {
+  .work-home__welcome { flex-direction:column; padding:var(--space-4); }
+  .work-home__status { align-items:flex-start; text-align:left; }
+  .work-home__task { grid-template-columns:42px minmax(0,1fr); }
+  .work-home__task-count { width:36px; height:36px; }
+  .work-home__task .btn { grid-column:2; justify-self:start; }
+}
