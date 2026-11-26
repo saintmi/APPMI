@@ -36,19 +36,14 @@ export function useFormDraft<T>(
 
   useEffect(() => {
     let active = true;
-    setReady(false);
-    setRestored(false);
     hydrated.current = false;
     if (!enabled) {
-      setReady(true);
       return () => { active = false; };
     }
     void bacaDraft<T>(id).then((record) => {
       if (!active) return;
-      if (record) {
-        setValue(record.payload);
-        setRestored(true);
-      }
+      setRestored(Boolean(record));
+      if (record) setValue(record.payload);
     }).catch((error: unknown) => {
       console.error('[form-draft] gagal memuat draft', error);
     }).finally(() => {
