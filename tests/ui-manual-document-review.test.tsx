@@ -123,7 +123,7 @@ describe('manual document review without OCR', () => {
 
     render(<OcrNeedsReview st={{ umat: [] } as unknown as AplikasiState} />);
     expect(await screen.findByText('Field OCR (0)')).toBeInTheDocument();
-    expect(screen.getByText(/Persetujuan dokumen hanya menandai pemeriksaan dokumen/)).toBeInTheDocument();
+    expect(screen.getByText(/Antrean ini hanya memuat dokumen yang belum disahkan atau masih memiliki relasi yang belum pasti/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Setujui pemeriksaan manual' }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/ocr-review', expect.objectContaining({ method: 'PATCH' })));
