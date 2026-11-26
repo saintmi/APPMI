@@ -167,12 +167,14 @@ export default function Kk() {
         </button>
         <input
           className="field__control"
+          type="search"
+          aria-label="Cari KK berdasarkan ID, nomor, nama, alamat, atau anggota"
           style={{ maxWidth: 260 }}
           placeholder="Cari KK (ID, nomor, nama, alamat, anggota)"
           value={cari}
           onChange={(e) => setCari(e.target.value)}
         />
-        <select className="field__control" style={{ maxWidth: 160 }} value={filterKUB} onChange={(e) => setFilterKUB(e.target.value)}>
+        <select aria-label="Filter keluarga berdasarkan KUB" className="field__control" style={{ maxWidth: 160 }} value={filterKUB} onChange={(e) => setFilterKUB(e.target.value)}>
           <option value="">Semua KUB</option>
           {daftarKUB.map((k) => <option key={k} value={k}>{k}</option>)}
         </select>
