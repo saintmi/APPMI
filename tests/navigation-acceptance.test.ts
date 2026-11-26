@@ -22,6 +22,7 @@ describe('application navigation acceptance', () => {
     const items = MENU.flatMap(group => group.items);
     expect(items.some(item => item.label === 'Data Umat' && item.rute.layar === 'umat')).toBe(true);
     expect(items.some(item => item.label === 'Data Keluarga' && item.rute.layar === 'kk')).toBe(true);
+    expect(items.some(item => item.label === 'Document Center' && item.rute.layar === 'document-center')).toBe(true);
     expect(items.some(item => item.label === 'Pemeriksaan Dokumen (OCR)' && item.rute.layar === 'ocr-review')).toBe(true);
     expect(items.some(item => item.label === 'Konflik Data' && item.rute.layar === 'rekonsiliasi')).toBe(true);
   });
@@ -29,6 +30,12 @@ describe('application navigation acceptance', () => {
   it('does not advertise unimplemented mapping or document-first intake routes', () => {
     const items = MENU.flatMap(group => group.items);
     expect(items.some(item => /mapping dokumen|registrasi dari dokumen|upload dokumen baru/i.test(item.label))).toBe(false);
+  });
+
+  it('registers the Document Center route and title', () => {
+    const route = parseRute('#/document-center');
+    expect(route.layar).toBe('document-center');
+    expect(judulRute(route)).toBe('Document Center');
   });
 
   it('registers an explicit conflict reconciliation route', () => {
