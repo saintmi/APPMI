@@ -202,13 +202,14 @@ export default async function handler(req, res) {
       const rows = await sql`
         SELECT DISTINCT d.id AS dokumen_id, d.source_path, d.kub,
           d.kategori_folder, d.kategori_terbaca, d.mime_type,
-          d.file_size_bytes, so.bucket, so.object_key
+          d.file_size_bytes, m.status_review AS link_status, m.peran,
+          m.dasar_pencocokan, m.reviewed_by, m.reviewed_at
         FROM dokumen_sumber d
         JOIN storage_objects so
           ON so.owner_type='dokumen_sumber' AND so.owner_id=d.id AND so.sync_status='VERIFIED'
         JOIN dokumen_umat_match m
-          ON m.dokumen_id=d.id AND m.id_umat=${idUmat} AND m.status_review='APPROVED'
-        ORDER BY d.source_path
+          ON m.dokumen_id=d.id AND m.id_umat=${idUmat}
+        ORDER BY CASE m.status_review WHEN 'APPROVED' THEN 0 WHEN 'PENDING' THEN 1 ELSE 2 END, d.source_path
       `;
       const items = rows.map(row => ({
         dokumenId: row.dokumen_id,
@@ -217,7 +218,15 @@ export default async function handler(req, res) {
         kategori: row.kategori_terbaca || row.kategori_folder,
         mimeType: row.mime_type,
         ukuran: Number(row.file_size_bytes) || null,
-        url: `/api/source-documents?umatId=${encodeURIComponent(idUmat)}&fileId=${encodeURIComponent(row.dokumen_id)}`,
+        statusReview: row.link_status,
+        peran: row.peran,
+        dasarPencocokan: row.dasar_pencocokan,
+        reviewedBy: row.reviewed_by,
+        reviewedAt: row.reviewed_at,
+        url: row.link_status === 'APPROVED'
+          ? `/api/source-documents?umatId=${encodeURIComponent(idUmat)}&fileId=${encodeURIComponent(row.dokumen_id)}`
+          : null,
+        workspaceUrl: `#/document-center/${encodeURIComponent(row.dokumen_id)}`,
       }));
       res.setHeader('Cache-Control', 'private, no-store');
       return json(res, 200, { items });
