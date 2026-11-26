@@ -2,7 +2,7 @@
 > **Living document · Canonical UX/product reference for the document-centric redesign**
 >
 > Status: **DRAFT BASELINE — owner-approved direction, implementation not yet accepted**  
-> Version: 1.7  
+> Version: 1.8  
 > Created: 26 November 2026  
 > Repository: `saintmi/APPMI` · Target branch: `main`  
 > Application: the existing APPMI application and its existing Production data platform.
@@ -389,6 +389,13 @@ This section is intentionally conservative. It records the known starting point,
 - The current acceptance matrix contains historical branch/HEAD metadata from the prior `develop/production-readiness` workflow. The current owner-directed work is on `main`; do not infer that the historical matrix metadata identifies the current deployed Production application.
 - The repository tree includes legacy source-scan assets under `docs/BERKAS UMAT ...`. Treat these as sensitive personal records; do not copy them into new fixtures, logs, generated artifacts, or public URLs.
 
+### Production document-link baseline — read-only verification
+
+- Live Neon Production (`br-quiet-tooth-a1qh85gb`, `neondb`) currently contains 784 source documents and 784 storage-verified source objects.
+- There are 85 person-link candidate rows: 35 `PENDING` and 50 `NEEDS_CONFIRMATION`; no person-link row is currently `APPROVED`.
+- Across the 784 documents, 711 have no person-link row at all and 73 have candidate links that are not approved.
+- These are read-only counts. No relationship was auto-approved and no Production data was changed. The new dashboard distinguishes no-link documents from pending matches.
+
 ### A1 — staff navigation foundation
 
 - Implemented on `main`: six workflow groups — Dashboard, Master Data, Dokumen & Bukti, Kualitas & Rekonsiliasi, Laporan, and Administrasi.
@@ -466,11 +473,11 @@ A1 navigation foundation and A2 Document Center registry with pagination are com
 
 - Document Center opens an in-context workspace with the original private scan alongside all linked Umat records and their family-card context.
 - Staff can open the existing individual or family editor in a separate tab; the original Document Workspace remains open with the source scan visible.
-- Staff can submit additional person links from the workspace. New links are created as `PENDING` review candidates; they do not alter canonical Umat/family records and must be approved through the existing audited OCR review flow.
+- Staff can submit additional person links from the workspace. New links are created as `PENDING` review candidates; they do not alter canonical Umat/family records and must be approved through the existing audited OCR review flow. Candidate creation itself is recorded in the append-only `dokumen_review_audit` table as a `MATCH`/`LINK` event.
 - Workspace reads and manual mapping share the existing source-document serverless function; no additional Vercel function is introduced.
 - Automated API tests cover multi-person workspace results and pending-link creation. Authenticated browser UAT and production migration remain outstanding.
 
 ### A8 — Completeness dashboard foundation
 
 - Home now combines canonical-data completeness indicators (Umat missing core identity fields, Umat without a family link, and empty family cards) with live source-document counts (unlinked documents, unverified scans, and open review queue).
-- Dashboard metrics link directly to Document Center, OCR review, and conflict reconciliation. Metrics are triage indicators only; they do not approve or overwrite canonical data. The registry API is multiplexed through the existing source-document function to remain within Vercel Hobby's 12-function limit. Next verify CI and authenticated UAT, then implement A3 Document Workspace. Do not make production schema/data changes as part of UI-only phases. Do not deploy until the relevant acceptance gates are met and the owner-directed release target is followed.
+- Dashboard metrics link directly to Document Center, OCR review, and conflict reconciliation. The dashboard distinguishes documents with no person-link row from documents that have only pending/unapproved match candidates. Metrics are triage indicators only; they do not approve or overwrite canonical data. The registry API is multiplexed through the existing source-document function to remain within Vercel Hobby's 12-function limit. Next verify CI and authenticated UAT, then implement A3 Document Workspace. Do not make production schema/data changes as part of UI-only phases. Do not deploy until the relevant acceptance gates are met and the owner-directed release target is followed.
