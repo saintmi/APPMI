@@ -16,8 +16,8 @@ describe('application navigation acceptance', () => {
 
   it('organizes staff work into the approved document-centric navigation groups', () => {
     expect(MENU.map(group => group.label)).toEqual([
-      'Dashboard', 'Master Data', 'Dokumen & Bukti',
-      'Kualitas & Rekonsiliasi', 'Laporan', 'Administrasi',
+      'Pusat Kendali', 'Data Umat', 'Data Keluarga', 'Peristiwa & Sakramen',
+      'Dokumen & Bukti', 'Pemeriksaan & Rekonsiliasi', 'Laporan', 'Administrasi',
     ]);
     const items = MENU.flatMap(group => group.items);
     expect(items.some(item => item.label === 'Data Umat' && item.rute.layar === 'umat')).toBe(true);
