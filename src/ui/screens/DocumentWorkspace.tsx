@@ -90,7 +90,7 @@ export default function DocumentWorkspace({ dokumenId, st, onBack }: {
           <p className="card__subtitle">{document.storage_verified ? 'Preview dari penyimpanan private terverifikasi.' : 'Preview dikunci sampai file asli terverifikasi.'}</p></div></div>
         <div className="card__body document-workspace__preview-body">
           {!data.previewUrl ? <div role="status" className="msg-warn">Scan belum terverifikasi di penyimpanan private. Pratinjau dikunci.</div> :
-            document.mime_type?.startsWith('image/') ? <img className="document-workspace__image" src={data.previewUrl} alt={'Scan dokumen ' + fileName} /> :
+            document.mime_type?.startsWith('image/') ? <img className="document-workspace__image" src={data.previewUrl} alt="Scan dokumen sumber" /> :
             document.mime_type === 'application/pdf' ? <iframe className="document-workspace__pdf" title={'Scan dokumen ' + fileName} src={data.previewUrl} /> :
             <a className="btn btn--secondary" href={data.previewUrl} target="_blank" rel="noopener noreferrer">Buka scan asli</a>}
         </div>
@@ -106,8 +106,8 @@ export default function DocumentWorkspace({ dokumenId, st, onBack }: {
                 <p className="muted">KUB {match.umat_kub || '—'} · Lahir {match.tanggal_lahir || '—'}</p>
                 {match.id_kk ? <p className="muted">Keluarga: {match.nama_kepala_keluarga || match.nomor_kk || match.id_kk} · {match.alamat_keluarga || ''}</p> : <p className="muted">Belum terhubung ke keluarga.</p>}
                 <div className="cluster">
-                  {match.id_kk && <a href={'#/kk/' + encodeURIComponent(match.id_kk)} target="_blank" rel="noopener noreferrer">Buka keluarga ↗</a>}
-                  <a href={'#/umat/' + encodeURIComponent(match.id_umat)} target="_blank" rel="noopener noreferrer">Buka data Umat ↗</a>
+                  {match.id_kk && <a href={'#/kk/' + encodeURIComponent(match.id_kk)} target="_blank" rel="noopener noreferrer">Buka editor keluarga ↗</a>}
+                  <a href={'#/umat/' + encodeURIComponent(match.id_umat)} target="_blank" rel="noopener noreferrer">Buka editor data Umat ↗</a>
                 </div>
               </article>)}</div>}
           </div>
