@@ -62,12 +62,11 @@ export function useFormDraft<T>(
 
   useEffect(() => {
     if (!enabled || !shouldPersist || !ready || !hydrated.current) return;
-    const timer = window.setTimeout(() => {
-      void simpanDraft(id, value).catch((error: unknown) => {
-        console.error('[form-draft] gagal menyimpan draft', error);
-      });
-    }, 350);
-    return () => window.clearTimeout(timer);
+    // Persist each committed React value immediately; a debounce cleanup would
+    // cancel the last write when the operator navigates to another screen.
+    void simpanDraft(id, value).catch((error: unknown) => {
+      console.error('[form-draft] gagal menyimpan draft', error);
+    });
   }, [id, value, enabled, shouldPersist, ready]);
 
   const clearDraft = async () => {
