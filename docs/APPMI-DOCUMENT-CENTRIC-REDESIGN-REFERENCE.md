@@ -441,8 +441,10 @@ All redesign features in Sections 3–13 were initially **PROPOSED / OWNER-DIREC
 - Quality workflow run `45797092029`: **SUCCESS** — TypeScript/production build, ESLint, dependency vulnerability gate, 17-sheet workbook export, manifest evidence, and all unit/regression tests passed.
 - API function inventory: 12 deployable functions under `api/`; Document Center, Workspace, manual mapping, and registry summary are multiplexed through `api/source-documents.js`. No 13th function remains.
 - Vercel Hobby deployment remains paused with the project's Ignore Build Step set to `exit 0`; recent Git-triggered deployment records were canceled before deployment. Vercel deployment policies are unavailable on Hobby (Pro/Enterprise only). No production deployment has been attempted after the consolidation.
-- Neon Production was inspected read-only. Migration 0025 is prepared but not applied. The only listed manual snapshot is dated 23 November 2026; creating a current snapshot on 26 November was rejected because the project's snapshot limit is full. The old snapshot was not deleted, and no Production schema or data was changed.
-- Authenticated browser UAT and the Production migration/deployment release sequence remain open. Do not deploy the multi-person approval workflow until migration 0025 is applied and verified, because the current Production unique index still prevents multiple approved person links for one document.
+- Neon Production snapshot inventory was rechecked on 26 November: exactly one manual snapshot exists (`APPMI-production-post-consolidation-2026-11-23`, 50,200,576 bytes). It is retained as the only available manual recovery point; there are no other snapshot objects that can safely be deleted. Several non-default recovery/rehearsal branches exist but are not snapshots and were not deleted as part of this request.
+- Migration 0025 was applied successfully to the already-existing `appmi-production-migration-rehearsal-20261123` branch (no new branch created). Verification confirmed the updated nine-argument `apply_dokumen_review` signature and removal of the single-approved-person-per-document unique index; source document and match row counts remained 784 and 85. Neon Production remains at migration 0024; no Production schema or data was changed.
+- The latest documentation commit workflow `45797575472` is **SUCCESS** for TypeScript/production build, ESLint, dependency vulnerability gate, 17-sheet workbook export, manifest evidence, and unit/regression tests. The code HEAD tested by the prior workflow remains `6301978d17e599cf3ceb5fd62b05b0d08e266d7f`; the latest commit only updates documentation.
+- Vercel remains intentionally held by Ignore Build Step `exit 0`; latest Production deployment is CANCELED and project `live:false`. No production deployment has been made. Authenticated browser UAT and the Production migration/deployment release sequence remain open. Do not deploy the multi-person approval workflow until the Production migration is safely applied and verified.
 ## 15. Decision log
 
 | ID | Decision | State |
@@ -464,6 +466,7 @@ New decisions must be added with an ID, date, rationale, impact, and state. Supe
 |---|---|---|
 | 1.0 | 2026-11-26 | Initial living reference created: staff document-centric redesign, navigation, mapping, document-first intake, family/person editors, evidence/provenance, conflict handling, and deferred self-service/identity-card horizon. |
 | 1.1 | 2026-11-26 | Added read-only main/Neon Production baseline findings; recorded A1 grouped staff navigation, route-preservation and accessibility changes; documented CI/UAT and current Document Center limitations. |\n| 1.2 | 2026-11-26 | Implemented A2 read-only Document Center registry, authenticated API, search/status filters, global counts, scan verification and relationship indicators; documented test/UAT limitations. |
+| 2.2 | 2026-11-26 | Updated A9 with the final documentation CI result, Neon snapshot inventory, and successful migration 0025 rehearsal on the existing migration-rehearsal branch; confirmed Production remains unchanged and Vercel deployment remains held. |
 
 ## 17. Next execution step
 
