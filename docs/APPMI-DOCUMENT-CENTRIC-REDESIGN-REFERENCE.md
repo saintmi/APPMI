@@ -2,7 +2,7 @@
 > **Living document · Canonical UX/product reference for the document-centric redesign**
 >
 > Status: **DRAFT BASELINE — owner-approved direction, implementation not yet accepted**  
-> Version: 1.0  
+> Version: 1.1  
 > Created: 26 November 2026  
 > Repository: `saintmi/APPMI` · Target branch: `main`  
 > Application: the existing APPMI application and its existing Production data platform.
