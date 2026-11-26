@@ -41,7 +41,7 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
     agamaBaru: '', jenisMutasi: '', ruteMutasi: '', asalTujuan: '', parokiKeuskupan: '',
     pelaksanaanLewat: '', jalurSeminariBiara: '', statusSeminari: '', tanggalMulaiStatus: '', agamaPasangan: '',
   });
-  const { draftRestored, clearDraft } = useFormDraft('form:peristiwa:' + (jenis || 'semua'), form, setForm);
+  const { draftRestored, clearDraft } = useFormDraft('form:peristiwa:' + (jenis || 'semua'), form, setForm, true, Boolean(form.idUmat || form.idUmatPasangan || form.tanggal || form.keterangan || form.paroki || form.nomorRegister || form.asalTujuan));
   const [editId, setEditId] = useState<string | null>(null);
   const [editTanggal, setEditTanggal] = useState('');
   const [cari, setCari] = useState('');
@@ -49,8 +49,8 @@ export default function Peristiwa({ jenis }: { jenis?: string }) {
   const [umatOpen, setUmatOpen] = useState(false);
   const [berpindahLingkungan, setBerpindahLingkungan] = useState(false);
   const [anggotaKKIkut, setAnggotaKKIkut] = useState(false);
-  const { draftRestored: mutasiDraftRestored, clearDraft: clearMutasiDraft } = useFormDraft('form:peristiwa:mutasi:' + (jenis || 'semua'), berpindahLingkungan, setBerpindahLingkungan);
-  const { clearDraft: clearAnggotaDraft } = useFormDraft('form:peristiwa:kk-ikut:' + (jenis || 'semua'), anggotaKKIkut, setAnggotaKKIkut);
+  const { draftRestored: mutasiDraftRestored, clearDraft: clearMutasiDraft } = useFormDraft('form:peristiwa:mutasi:' + (jenis || 'semua'), berpindahLingkungan, setBerpindahLingkungan, true, berpindahLingkungan);
+  const { clearDraft: clearAnggotaDraft } = useFormDraft('form:peristiwa:kk-ikut:' + (jenis || 'semua'), anggotaKKIkut, setAnggotaKKIkut, true, anggotaKKIkut);
 
   const umat = st.umat;
   const umatTerpilih = umat.find((x) => x.id === form.idUmat);
