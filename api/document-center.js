@@ -2,7 +2,7 @@ import { sql, assertSchemaReady } from './_lib/db.js';
 import { verifyToken, getBearerToken } from './_lib/auth.js';
 import { setCors, handleOptions } from './_lib/cors.js';
 function json(res, status, body) { res.status(status).json(body); }
-function safeLimit(value) { if (value === undefined) return 50; if (typeof value !== 'string' || !/^\\d+$/.test(value)) return null; const n=Number(value); return Number.isInteger(n)&&n>=1&&n<=100?n:null; }
+function safeLimit(value) { if (value === undefined) return 50; if (typeof value !== 'string' || !/^\d+$/.test(value)) return null; const n=Number(value); return Number.isInteger(n)&&n>=1&&n<=100?n:null; }
 export default async function handler(req,res) {
  setCors(res,req); if(handleOptions(req,res)) return;
  if(req.method!=='GET') return json(res,405,{error:'Method not allowed'});
