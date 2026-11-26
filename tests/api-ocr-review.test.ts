@@ -107,9 +107,10 @@ describe('API OCR review authorization and queue validation', () => {
     await handler({
       method: 'PATCH',
       headers: { 'x-request-id': 'test-request-0001' },
-      body: { type: 'FIELD', id: 'F-1', action: 'APPROVE' },
+      body: { type: 'FIELD', id: 'F-1', action: 'APPROVE', idUmat: 'U-1' },
     }, res);
     expect(state.sql).toHaveBeenCalledTimes(1);
+    expect(state.sql.mock.calls[0][8]).toBe('U-1');
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ canonicalChanged: true }));
   });

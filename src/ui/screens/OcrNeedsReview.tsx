@@ -19,6 +19,7 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
   const [message, setMessage] = useState('');
   const [filter, setFilter] = useState('OPEN');
   const [nextCursor, setNextCursor] = useState<QueueCursor | null>(null);
+  const [fieldTargets, setFieldTargets] = useState<Record<string, string>>({});
   const [loadingMore, setLoadingMore] = useState(false);
 
   const load = useCallback(async () => {
@@ -159,9 +160,17 @@ export default function OcrNeedsReview({ st }: { st: AplikasiState }) {
               <b>{field.field_key}</b> · Confidence: {field.confidence_percent ?? '—'}% · Status: {field.review_status}
               <label htmlFor={`ocr-field-${field.id}`}>Nilai hasil OCR / koreksi</label>
               <input id={`ocr-field-${field.id}`} value={field.normalized_value || ''} onChange={e => patchLocal(doc.dokumen_id,'fields',field.id,'normalized_value',e.target.value)} />
+              <label htmlFor={`ocr-target-${field.id}`}>Terapkan field ini ke Umat yang mana?</label>
+              <select id={`ocr-target-${field.id}`} value={fieldTargets[field.id] ?? (doc.matches.filter(m => m.status_review === 'APPROVED').length === 1 ? doc.matches.find(m => m.status_review === 'APPROVED')!.id_umat : '')} onChange={e => setFieldTargets(current => ({ ...current, [field.id]: e.target.value }))}>
+                <option value="">Pilih Umat yang menjadi subjek field</option>
+                {doc.matches.filter(m => m.status_review === 'APPROVED').map(m => {
+                  const person = st.umat.find(u => u.id === m.id_umat);
+                  return <option key={m.id} value={m.id_umat}>{person ? `${person.nama} (${person.id})` : m.id_umat}</option>;
+                })}
+              </select>
               <div className="cluster">
                 <button className="btn btn--secondary" disabled={!!busy || !doc.storage_verified} onClick={() => void act('FIELD',field.id,'CORRECT',{value:field.normalized_value || ''})}>Simpan koreksi</button>
-                <button className="btn btn--primary" disabled={!!busy || field.review_status==='APPROVED' || !doc.storage_verified} onClick={() => void act('FIELD',field.id,'APPROVE')}>Setujui & isi field kosong</button>
+                <button className="btn btn--primary" disabled={!!busy || field.review_status==='APPROVED' || !doc.storage_verified || !(fieldTargets[field.id] || doc.matches.some(m => m.status_review === 'APPROVED'))} onClick={() => void act('FIELD',field.id,'APPROVE',{idUmat:fieldTargets[field.id] || doc.matches.find(m => m.status_review === 'APPROVED')?.id_umat})}>Setujui & isi field kosong</button>
                 <button className="btn btn--ghost" disabled={!!busy} onClick={() => void act('FIELD',field.id,'NEEDS_CONFIRMATION')}>Perlu konfirmasi</button>
                 <button className="btn btn--danger" disabled={!!busy || !doc.storage_verified} onClick={() => void act('FIELD',field.id,'REJECT')}>Tolak</button>
               </div>

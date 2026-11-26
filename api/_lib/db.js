@@ -86,10 +86,6 @@ export async function assertSchemaReady() {
           SELECT 1 FROM pg_constraint WHERE conrelid='public.source_document_access_audit'::regclass
             AND conname='source_document_access_audit_context_check'
         )),
-        ('dokumen_umat_match_single_approved_per_document', NOT EXISTS (
-          SELECT 1 FROM pg_indexes WHERE schemaname='public'
-            AND indexname='dokumen_umat_match_single_approved_per_document'
-        )),
         ('peristiwa_ocr_identity_unique', NOT EXISTS (
           SELECT 1 FROM pg_indexes WHERE schemaname='public'
             AND indexname='peristiwa_ocr_identity_unique'
