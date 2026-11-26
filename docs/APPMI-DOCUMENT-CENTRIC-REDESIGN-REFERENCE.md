@@ -2,7 +2,7 @@
 > **Living document · Canonical UX/product reference for the document-centric redesign**
 >
 > Status: **DRAFT BASELINE — owner-approved direction, implementation not yet accepted**  
-> Version: 1.8  
+> Version: 1.9  
 > Created: 26 November 2026  
 > Repository: `saintmi/APPMI` · Target branch: `main`  
 > Application: the existing APPMI application and its existing Production data platform.
@@ -476,6 +476,12 @@ A1 navigation foundation and A2 Document Center registry with pagination are com
 - Staff can submit additional person links from the workspace. New links are created as `PENDING` review candidates; they do not alter canonical Umat/family records and must be approved through the existing audited OCR review flow. Candidate creation itself is recorded in the append-only `dokumen_review_audit` table as a `MATCH`/`LINK` event.
 - Workspace reads and manual mapping share the existing source-document serverless function; no additional Vercel function is introduced.
 - Automated API tests cover multi-person workspace results and pending-link creation. Authenticated browser UAT and production migration remain outstanding.
+
+### A5 — Family-level editor completion
+
+- The existing `KartuKK` editor now exposes all family-owned registry/address fields: family-card number, head of household, address, KUB, RT/RW, postal code, village, district, city/regency, province, and issue date.
+- Duplicate family-card numbers are rejected before saving; member-level data remains in the individual Umat editor and is not rewritten by a family-card edit.
+- UI regression tests cover field persistence and duplicate-number rejection.
 
 ### A8 — Completeness dashboard foundation
 
