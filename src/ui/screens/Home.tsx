@@ -5,7 +5,7 @@
 import { useAplikasi, penandaDariState, umatDenganStatus } from '../../state/store.ts';
 import { useEffect, useState } from 'react';
 
-type DocumentSummary = { total:number; open:number; approved:number; rejected:number; unlinked:number; storage_unverified:number };
+type DocumentSummary = { total:number; open:number; approved:number; rejected:number; unlinked:number; link_pending:number; storage_unverified:number };
 
 export default function Home() {
   const [documents,setDocuments] = useState<DocumentSummary | null>(null);
@@ -58,7 +58,8 @@ export default function Home() {
             {kartu('Umat tanpa KK', String(umat.filter(u => !u.idKK).length), 'Periksa relasi keluarga')}
             {kartu('Umat belum lengkap', String(umat.filter(u => !u.tanggalLahir || !u.jenisKelamin || !u.KUB || !u.agama).length), 'Identitas inti masih kosong')}
             {kartu('KK tanpa anggota', String(kk.filter(k => !umat.some(u => u.idKK === k.id)).length), 'Periksa daftar keluarga')}
-            {kartu('Dokumen belum terhubung', documents ? String(documents.unlinked) : '—', 'Belum memiliki relasi Umat yang disetujui')}
+            {kartu('Dokumen tanpa relasi', documents ? String(documents.unlinked) : '—', 'Belum memiliki usulan pengaitan Umat')}
+            {kartu('Relasi menunggu review', documents ? String(documents.link_pending) : '—', 'Usulan Umat belum disahkan petugas')}
             {kartu('Scan belum terverifikasi', documents ? String(documents.storage_unverified) : '—', 'Periksa integritas penyimpanan')}
             {kartu('Antrean review dokumen', documents ? String(documents.open) : '—', 'Menunggu pemeriksaan atau konfirmasi')}
           </div>
