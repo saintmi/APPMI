@@ -184,3 +184,11 @@ Aturan:
 - Production must use `EXPECTED_NEON_BRANCH_ID=br-quiet-tooth-a1qh85gb` and Production `DATABASE_URL`.
 - API schema readiness verifies exact branch ID + database name. Authentication/session DB operations call the shared guard before reading or writing. On Vercel, missing expected branch ID is an error, not a permissive fallback.
 - The Production expected branch ID environment variable has been configured. This does not deploy the application; a future Production deployment will pick up the guard and fail closed if its database URL is pointed elsewhere.
+
+
+## 16. Production recovery and migration 0025 — 26 November 2026
+- Production `br-quiet-tooth-a1qh85gb` was compared with PITR restore `br-cool-mouse-a1do18xa`: ledger/checksums 24/24 and PostgreSQL row counts identical. No swap/rollback was needed and none was performed.
+- Production bucket `appmi-source-documents`: 784 private objects, 208,062,944 bytes; `storage_objects`: 784 VERIFIED rows. PITR restore branch has no object-storage objects; maintain separate bucket backup/retention.
+- Migration 0025 rehearsed on existing rehearsal branch and applied transactionally to Production. Ledger 25 entries; checksum `c7850ffbeabb008b2a35524d2845bd4c8d198654ab5093203fae4d8eed54da0c`; old single-approved-person index absent, relation unique index retained, review function has nine arguments.
+- Fresh post-migration snapshot attempt failed (`snapshots limit exceeded`). Preserve the sole manual snapshot and restored branch. Do not delete the only snapshot without an independently verified replacement.
+- Remaining: authenticated browser UAT for login/roles, upload, app credential HEAD/GET, preview/download, multi-person mapping, audit, offline/online, multi-tab and export; then exactly one Production deployment. Ignore Build Step remains `exit 0` until release gates pass.
