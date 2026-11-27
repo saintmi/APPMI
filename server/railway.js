@@ -50,7 +50,7 @@ async function parseBody(req) {
 }
 
 function resolveApiHandler(pathname) {
-  const relative = pathname.replace(/^\/api\/?/, '').replace(/\/$/, '');
+  const relative = pathname.startsWith('/') ? pathname.slice(1) : pathname;
   if (!relative || relative.includes('\\') || relative.split('/').some((part) => !part || part === '.' || part === '..')) return null;
   const file = resolve(API_ROOT, `${relative}.js`);
   if (!file.startsWith(API_ROOT + sep)) return null;
@@ -87,7 +87,7 @@ async function serveStatic(req, res, url) {
   let pathname;
   try { pathname = decodeURIComponent(url.pathname); }
   catch { res.statusCode = 400; res.end('Bad Request'); return; }
-  const relative = pathname.replace(/^\\/+/, '');
+  const relative = pathname.startsWith('/') ? pathname.slice(1) : pathname;
   let target = resolve(DIST, relative || 'index.html');
   if (target !== DIST && !target.startsWith(DIST + sep)) {
     res.statusCode = 400; res.end('Bad Request'); return;
