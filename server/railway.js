@@ -51,7 +51,7 @@ async function parseBody(req) {
 
 function resolveApiHandler(pathname) {
   const relative = pathname.replace(/^\/api\/?/, '').replace(/\/$/, '');
-  if (!relative || relative.includes('\\\\') || relative.split('/').some((part) => !part || part === '.' || part === '..')) return null;
+  if (!relative || relative.includes('\\') || relative.split('/').some((part) => !part || part === '.' || part === '..')) return null;
   const file = resolve(API_ROOT, `${relative}.js`);
   if (!file.startsWith(API_ROOT + sep)) return null;
   return file;
