@@ -1714,3 +1714,24 @@ select.field__control {
 .document-workspace__candidate input { width:18px; height:18px; flex:0 0 auto; }
 .document-workspace__candidate span { display:grid; gap:2px; min-width:0; }
 .document-workspace__candidate small { color:var(--color-text-muted); overflow-wrap:anywhere; }
+
+
+/* Local-only, non-destructive source document reader. */
+.document-viewer__inline-toolbar { display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); flex-wrap:wrap; margin-bottom:var(--space-2); }
+.document-viewer__image-button { display:block; width:100%; border:0; padding:0; background:transparent; cursor:zoom-in; }
+.document-viewer__image-button:focus-visible { outline:3px solid var(--color-primary); outline-offset:3px; }
+.document-viewer__overlay { position:fixed; inset:0; z-index:10000; display:grid; place-items:center; padding:clamp(8px,2vw,24px); background:rgba(10,18,30,.88); }
+.document-viewer__panel { display:grid; grid-template-rows:auto auto minmax(0,1fr) auto; gap:10px; width:min(96vw,1600px); height:min(96dvh,1100px); padding:clamp(10px,1.5vw,20px); background:var(--color-surface); color:var(--color-text); border-radius:var(--radius-lg); box-shadow:0 20px 80px rgba(0,0,0,.4); }
+.document-viewer__header,.document-viewer__footer { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.document-viewer__controls { display:grid; gap:8px; }
+.document-viewer__canvas { min-height:0; overflow:auto; display:grid; place-items:center; background:#20242b; border-radius:var(--radius-md); }
+.document-viewer__canvas img { display:block; width:auto; height:auto; max-width:100%; max-height:100%; object-fit:contain; transform-origin:center center; }
+.document-viewer__adjust { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+.document-viewer__adjust label { display:flex; align-items:center; gap:8px; font-size:var(--font-size-sm); }
+.document-viewer__adjust input { width:130px; }
+@media (max-width:767px) {
+ .document-viewer__panel { width:100%; height:98dvh; padding:8px; }
+ .document-viewer__adjust { gap:8px; }
+ .document-viewer__adjust label { width:100%; }
+ .document-viewer__adjust input { flex:1; }
+}

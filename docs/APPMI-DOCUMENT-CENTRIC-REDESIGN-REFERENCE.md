@@ -516,3 +516,10 @@ Acceptance: pencarian orang/keluarga; pengelompokan KK; individu tanpa KK; no au
 ## 15. Pengesahan langsung tautan dokumen — 1 Desember 2026
 
 Petugas sensus dengan akun admin adalah aktor berwenang. Tautan manual dari Document Workspace langsung disimpan sebagai APPROVED, mencatat reviewed_by/reviewed_at, memperbarui status dokumen menjadi APPROVED, dan menulis audit MATCH/LINK serta DOCUMENT/APPROVE secara atomik. Backend hanya mengizinkan dokumen dengan storage VERIFIED dan Umat canonical yang valid. Tidak ada antrean konfirmasi kedua. Master Umat/KK tidak diubah. NEEDS_CONFIRMATION tetap untuk konflik OCR/data yang belum tervalidasi, bukan langkah tambahan setelah tautan manual.
+
+
+## 16. Ruang Baca Dokumen frontend-only — 1 Desember 2026
+
+Document Center menyediakan pembesaran hingga 4x, rotasi, grayscale, pengaturan kontras/kecerahan, perbandingan dengan scan asli, dan cache hasil lokal IndexedDB. Semua manipulasi gambar dilakukan di browser. Tidak ada file turunan yang diunggah; penyimpanan private tetap menyimpan dokumen asli dengan ukuran/checksum yang sama.
+
+Cache dibatasi 40 MB total dan 8 MB per hasil, TTL 7 hari, pembersihan otomatis saat kedaluwarsa/kapasitas penuh, serta penghapusan manual per dokumen. Cache lokal bersifat per perangkat/browser dan tidak tersinkron antar perangkat. Fitur peningkatan tidak menjamin pemulihan detail yang tidak tertangkap pada scan.

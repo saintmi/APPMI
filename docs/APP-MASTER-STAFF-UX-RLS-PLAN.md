@@ -248,3 +248,10 @@ Keputusan operasional: akun admin yang digunakan petugas sensus adalah aktor ber
 Saat petugas menyimpan tautan, backend memverifikasi dokumen, checksum/storage VERIFIED, dan Umat canonical; kemudian dalam satu statement database atomik menyimpan relasi dengan status APPROVED, identitas/waktu pemeriksa, mengubah status dokumen menjadi APPROVED, serta mencatat audit MATCH/LINK dan DOCUMENT/APPROVE. Relasi yang sebelumnya PENDING dipromosikan; relasi APPROVED bersifat idempoten; relasi REJECTED tidak ditimpa dan menghasilkan konflik eksplisit. Data master Umat/KK tidak diubah.
 
 Status NEEDS_CONFIRMATION tetap dipakai untuk kasus OCR atau konflik data yang memang belum dapat divalidasi; status tersebut bukan langkah lanjutan untuk tautan manual yang telah disahkan petugas di Document Workspace.
+
+
+## 19. Pembaca scan non-destruktif dan cache perangkat — 1 Desember 2026
+
+Preview gambar di Document Workspace menggunakan pembaca detail frontend. Zoom, rotasi, grayscale, kontras, dan kecerahan hanya memengaruhi tampilan browser. Petugas dapat menyimpan hasil peningkatan sebagai WebP ke IndexedDB lokal pada perangkat yang sedang digunakan. Hasil tersebut tidak dikirim ke API, Neon, maupun Object Storage dan tidak mengganti sumber asli.
+
+Batas cache: 40 MB total, 8 MB per hasil, masa berlaku 7 hari; item kedaluwarsa dan item terlama dikeluarkan saat kapasitas perlu tersedia. Cache dapat dihapus per dokumen. File sumber, ukuran, checksum, metadata, dan proses verifikasi storage tetap tidak berubah. Jika browser menolak pemrosesan lokal (misalnya sumber lintas-origin tanpa izin CORS), scan asli tetap dapat dilihat dan fitur cache menampilkan pesan kegagalan tanpa mengubah file.

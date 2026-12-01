@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AplikasiState } from '../../state/store.ts';
+import DocumentImageViewer from '../components/DocumentImageViewer.tsx';
 
 type Match = {
   match_id: string; id_umat: string; peran: string; dasar_pencocokan: string; status_review: string;
@@ -110,7 +111,7 @@ export default function DocumentWorkspace({ dokumenId, st, onBack }: {
           <p className="card__subtitle">{document.storage_verified ? 'Preview dari penyimpanan private terverifikasi.' : 'Preview dikunci sampai file asli terverifikasi.'}</p></div></div>
         <div className="card__body document-workspace__preview-body">
           {!data.previewUrl ? <div role="status" className="msg-warn">Scan belum terverifikasi di penyimpanan private. Pratinjau dikunci.</div> :
-            document.mime_type?.startsWith('image/') ? <img className="document-workspace__image" src={data.previewUrl} alt="Scan dokumen sumber" /> :
+            document.mime_type?.startsWith('image/') ? <DocumentImageViewer src={data.previewUrl} documentId={document.dokumen_id} /> :
             document.mime_type === 'application/pdf' ? <iframe className="document-workspace__pdf" title={'Scan dokumen ' + fileName} src={data.previewUrl} /> :
             <a className="btn btn--secondary" href={data.previewUrl} target="_blank" rel="noopener noreferrer">Buka scan asli</a>}
         </div>
