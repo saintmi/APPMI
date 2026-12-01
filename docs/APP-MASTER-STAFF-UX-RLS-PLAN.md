@@ -208,3 +208,14 @@ Source checkpoint `e36b52397cce49f366d3245e2f1844a453d33a44` pada `main`. CI [45
 Dashboard, App Shell, navigasi, Document Center, Document Workspace, dan lebar halaman domain sudah diimplementasikan mengikuti spesifikasi pendamping. Detail selector CSS dan layout aktual tercatat di [APP-MASTER-STAFF-UX-LAYOUT-CSS-SPEC.md](./APP-MASTER-STAFF-UX-LAYOUT-CSS-SPEC.md), bagian 14.
 
 Panel resume dan job background tidak ditampilkan karena belum ada registry yang dapat membuktikan status dan rute pemulihannya. Tidak ada data dummy, perubahan schema/data Neon, atau branch baru. Authenticated UAT, keyboard/screen-reader audit, dan inspeksi visual perangkat nyata tetap terbuka; CI tidak boleh dianggap sebagai pengganti UAT.
+
+
+## 16. UX-6/UX-7 final source hardening — 1 Desember 2026
+
+- UX-2/UX-3/UX-4/UX-5: existing implementation retained after source audit; deep-link identity, Document Center filter persistence, unsaved-change warning, domain workflows, draft isolation, conflict checks, and the regression/security suites were not replaced or bypassed.
+- UX-6: existing IndexedDB formDrafts recovery retained for Umat intake/scans, Umat edit, KK create/edit, Peristiwa form/options, and Import workbench. Drafts remain device/browser-profile scoped and are not synchronized to Neon or other devices.
+- UX-7: hardened compact navigation as an accessible modal drawer. When closed on compact viewports it is removed from the accessibility/focus order (aria-hidden + inert); when opened it receives dialog semantics, initial focus, Tab/Shift+Tab focus containment, Escape close, and focus restoration to the menu trigger. Navigation controls and the menu trigger have 44px minimum touch targets on compact viewports.
+- Added isolated focus-management regression coverage for initial focus, forward/backward boundary wrapping, Escape, and listener cleanup.
+- Local verification on source HEAD f49e62143787fd516e926d2001a56a4374f7fdb0 plus working-tree changes: TypeScript/Vite production build PASS; ESLint PASS; full Vitest rerun: 49 test files / 288 tests PASS. Build continues to emit the existing >500 kB JavaScript chunk advisory; no build failure.
+- UX-8: automated API/UI regression coverage is retained and rerun. Authenticated production browser acceptance (login through multi-scan, private preview/download, review, audit, export, offline/online, and multi-tab conflict) remains a separate operator-session gate; it must not be reported as passed without a valid authenticated browser session and recorded evidence.
+- No Neon Production schema/data mutation, no storage-object mutation, and no production credential change were performed during this UX hardening.

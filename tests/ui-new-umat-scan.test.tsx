@@ -62,12 +62,14 @@ function prepared(file: File): Lampiran {
 }
 
 describe('Umat new-member multi-scan intake', () => {
+  let previewSequence = 0;
   beforeEach(() => {
+    previewSequence = 0;
     useAplikasi.getState().muatDariSnapshot(emptySnapshot());
     mocks.save.mockReset().mockResolvedValue(undefined);
     mocks.prepare.mockReset().mockImplementation(async (file: File) => prepared(file));
     mocks.upload.mockReset().mockResolvedValue({ docId: 'doc_123e4567-e89b-12d3-a456-426614174000', alreadyCompleted: false });
-    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn(() => 'blob:scan-preview') });
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn(() => 'blob:scan-preview-' + (++previewSequence)) });
     Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
   });
 

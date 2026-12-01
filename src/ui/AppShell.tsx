@@ -2,12 +2,13 @@
 // App Shell — sidebar, top bar, dan area konten tunggal (Fase 8 §4.4–4.8)
 // ============================================================================
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAplikasi, type AplikasiState } from '../state/store.ts';
 import { parseRute, gotoRute, judulRute, type Rute } from './router.ts';
 import { logout } from '../auth/auth.ts';
 import { MENU, itemAktif, penandaBadge } from './nav.ts';
 import { installUnsavedChangesWarning } from './navigation-guards.ts';
+import { focusFirstElement, installFocusTrap } from './focus-trap.ts';
 import PageHeader from './components/PageHeader.tsx';
 import GlobalSearch from './components/GlobalSearch.tsx';
 import SaveStatus from './components/SaveStatus.tsx';
@@ -37,6 +38,34 @@ export default function AppShell() {
   const st = useAplikasi();
   const [rute, setRute] = useState<Rute>(() => parseRute(window.location.hash));
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [compactNavigation, setCompactNavigation] = useState(
+    () => window.matchMedia('(max-width: 1099px)').matches,
+  );
+  const sidebarRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const drawerWasOpenRef = useRef(false);
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 1099px)');
+    const update = () => {
+      setCompactNavigation(media.matches);
+      if (!media.matches) setDrawerOpen(false);
+    };
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
+  useEffect(() => {
+    if (!drawerOpen || !compactNavigation || !sidebarRef.current) {
+      if (drawerWasOpenRef.current && compactNavigation) menuButtonRef.current?.focus();
+      drawerWasOpenRef.current = false;
+      return;
+    }
+    drawerWasOpenRef.current = true;
+    focusFirstElement(sidebarRef.current);
+    return installFocusTrap(sidebarRef.current, () => setDrawerOpen(false));
+  }, [drawerOpen, compactNavigation]);
 
   useEffect(() => {
     const onHash = () => setRute(parseRute(window.location.hash));
@@ -77,10 +106,15 @@ export default function AppShell() {
       </a>
 
       <aside
+        ref={sidebarRef}
         id="sidebar"
         className="app-sidebar"
         data-open={drawerOpen ? 'true' : 'false'}
         aria-label="Navigasi utama"
+        role={compactNavigation && drawerOpen ? 'dialog' : undefined}
+        aria-modal={compactNavigation && drawerOpen ? true : undefined}
+        aria-hidden={compactNavigation && !drawerOpen ? true : undefined}
+        inert={compactNavigation && !drawerOpen}
       >
         <div className="app-sidebar__brand">
           <div className="app-sidebar__brand-mark">A</div>
@@ -134,6 +168,7 @@ export default function AppShell() {
       <div className="app-main">
         <header className="app-topbar">
           <button
+            ref={menuButtonRef}
             className="app-topbar__menu"
             aria-label={drawerOpen ? 'Tutup navigasi utama' : 'Buka navigasi utama'}
             aria-expanded={drawerOpen}

@@ -1699,3 +1699,9 @@ select.field__control {
   .document-workspace { display: block; }
   .document-workspace__pdf { height: auto; min-height: 0; }
 }
+
+/* UX-7: navigation drawer keyboard access and mobile touch targets */
+@media (max-width: 1099px) {
+  .nav__item { min-height: 44px; }
+  .app-topbar__menu { min-width: 44px; min-height: 44px; }
+}
