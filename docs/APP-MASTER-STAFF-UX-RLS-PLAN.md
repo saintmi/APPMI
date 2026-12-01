@@ -219,3 +219,23 @@ Panel resume dan job background tidak ditampilkan karena belum ada registry yang
 - Local verification on source HEAD f49e62143787fd516e926d2001a56a4374f7fdb0 plus working-tree changes: TypeScript/Vite production build PASS; ESLint PASS; full Vitest rerun: 49 test files / 288 tests PASS. Build continues to emit the existing >500 kB JavaScript chunk advisory; no build failure.
 - UX-8: automated API/UI regression coverage is retained and rerun. Authenticated production browser acceptance (login through multi-scan, private preview/download, review, audit, export, offline/online, and multi-tab conflict) remains a separate operator-session gate; it must not be reported as passed without a valid authenticated browser session and recorded evidence.
 - No Neon Production schema/data mutation, no storage-object mutation, and no production credential change were performed during this UX hardening.
+
+
+## 17. Document Relationship UX 2.0 — 1 Desember 2026
+
+Tujuan: mempercepat pencocokan dokumen dengan orang yang sudah terdaftar, tanpa dropdown panjang, tanpa asumsi pilihan harus kepala keluarga, dan tanpa perubahan master otomatis.
+
+Keputusan UX:
+- Label "Hubungkan dokumen dengan Umat"; jelaskan bahwa Umat terdaftar berarti individu dalam master APPMI, bukan sinonim kepala keluarga.
+- Pencarian Umat/KK mendukung nama, ID Umat, NIK, KUB, alamat, nama kepala keluarga, nomor KK, dan ID KK.
+- Hasil dikelompokkan per KK dengan metadata keluarga; orang tanpa KK tetap tampil.
+- Pilih satu/beberapa orang, semua hasil, atau kosongkan pilihan.
+- Label hubungan menyesuaikan kategori dokumen (KK, permandian/baptis, umum); kategori tidak membuat relasi otomatis.
+- Orang yang sudah terhubung pada dokumen ini tidak ditawarkan kembali.
+- Pengajuan multi-orang mengirim satu permintaan pending/audit per orang. Hasil parsial ditampilkan; kegagalan satu orang tidak membatalkan orang lain.
+- API tetap memvalidasi admin, dokumen, Umat, allowlist peran, idempotensi, status PENDING, dan audit LINK. Tidak ada write ke tabel Umat/KK.
+- Draft Umat/KK baru bukan bagian dari tombol pengaitan; gunakan workflow master yang berlaku untuk pemeriksaan duplikasi dan audit.
+
+Batasan backend: master Umat/KK yang sudah dimuat aplikasi menjadi indeks pencarian sisi klien. Endpoint POST source-documents?action=link dipakai ulang per individu agar validasi dan audit tetap menjadi sumber kebenaran. Multi-orang adalah batch UX dengan hasil per item, bukan transaksi database all-or-nothing.
+
+Acceptance: pencarian orang/keluarga; grouping KK; orang tanpa KK; no auto-select; multi-select; partial failure; duplicate protection; relasi baru tetap PENDING; tidak ada perubahan canonical.

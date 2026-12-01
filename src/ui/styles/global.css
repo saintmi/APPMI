@@ -1705,3 +1705,12 @@ select.field__control {
   .nav__item { min-height: 44px; }
   .app-topbar__menu { min-width: 44px; min-height: 44px; }
 }
+
+/* Document relationship matching: searchable, family-grouped, batch-selectable. */
+.document-workspace__candidate-list { display:grid; gap:var(--space-3); max-height:min(48dvh,560px); overflow:auto; border:1px solid var(--color-border); border-radius:var(--radius-md); padding:var(--space-2); }
+.document-workspace__candidate-list section { display:grid; gap:var(--space-1); }
+.document-workspace__candidate-list section > strong { padding:var(--space-2); background:var(--color-surface-muted); border-radius:var(--radius-sm); }
+.document-workspace__candidate { display:flex; align-items:center; gap:var(--space-2); padding:var(--space-2); min-height:48px; border-bottom:1px solid var(--color-border); cursor:pointer; }
+.document-workspace__candidate input { width:18px; height:18px; flex:0 0 auto; }
+.document-workspace__candidate span { display:grid; gap:2px; min-width:0; }
+.document-workspace__candidate small { color:var(--color-text-muted); overflow-wrap:anywhere; }

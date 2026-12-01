@@ -14,7 +14,7 @@ const matches = [
   {match_id:'M-1',id_umat:'U-1',peran:'KEPALA_KELUARGA',dasar_pencocokan:'OCR',status_review:'APPROVED',catatan:null,reviewed_by:'admin',reviewed_at:null,nama:'Maria Satu',jenis_kelamin:'Perempuan',tanggal_lahir:'01/01/1980',umat_kub:'KUB 1',id_kk:'KK-1',nomor_kk:'001',nama_kepala_keluarga:'Maria Satu',alamat_keluarga:'Jalan Uji',keluarga_kub:'KUB 1'},
   {match_id:'M-2',id_umat:'U-2',peran:'ANGGOTA_KELUARGA',dasar_pencocokan:'OCR',status_review:'APPROVED',catatan:null,reviewed_by:'admin',reviewed_at:null,nama:'Yohanes Dua',jenis_kelamin:'Laki-laki',tanggal_lahir:'02/02/2005',umat_kub:'KUB 1',id_kk:'KK-1',nomor_kk:'001',nama_kepala_keluarga:'Maria Satu',alamat_keluarga:'Jalan Uji',keluarga_kub:'KUB 1'},
 ];
-const st = { umat:[{id:'U-1',nama:'Maria Satu',KUB:'KUB 1'},{id:'U-2',nama:'Yohanes Dua',KUB:'KUB 1'},{id:'U-3',nama:'Petrus Tiga',KUB:'KUB 2'}] } as unknown as AplikasiState;
+const st = { kk:[{id:'KK-1',nomorKK:'001',namaKepalaKeluarga:'Maria Satu',alamat:'Jalan Uji',KUB:'KUB 1'}], umat:[{id:'U-1',idKK:'KK-1',nama:'Maria Satu',KUB:'KUB 1',jenisKelamin:'Perempuan',tanggalLahir:'01/01/1980'},{id:'U-2',idKK:'KK-1',nama:'Yohanes Dua',KUB:'KUB 1',jenisKelamin:'Laki-laki',tanggalLahir:'02/02/2005'},{id:'U-3',idKK:'',nama:'Petrus Tiga',KUB:'KUB 2',jenisKelamin:'Laki-laki',tanggalLahir:'03/03/2000'}] } as unknown as AplikasiState;
 
 describe('Document Workspace',()=>{
   afterEach(()=>{cleanup();vi.unstubAllGlobals();});
@@ -37,12 +37,28 @@ describe('Document Workspace',()=>{
     vi.stubGlobal('fetch',fetchMock);
     render(<DocumentWorkspace dokumenId="DOC-1" st={st} onBack={vi.fn()}/>);
     await screen.findByText('Maria Satu');
-    fireEvent.change(screen.getByLabelText('Pilih Umat canonical'),{target:{value:'U-3'}});
-    fireEvent.change(screen.getByLabelText('Peran dalam dokumen'),{target:{value:'ANGGOTA_KELUARGA'}});
-    fireEvent.click(screen.getByRole('button',{name:'Ajukan pengaitan'}));
+    fireEvent.change(screen.getByLabelText('Cari orang atau keluarga'),{target:{value:'Petrus'}});
+    fireEvent.click(screen.getByLabelText(/Petrus Tiga/));
+    fireEvent.change(screen.getByLabelText('Hubungan orang dengan dokumen'),{target:{value:'ANGGOTA_KELUARGA'}});
+    fireEvent.click(screen.getByRole('button',{name:'Ajukan 1 relasi untuk diperiksa'}));
     await waitFor(()=>expect(fetchMock).toHaveBeenCalledWith('/api/source-documents?action=link',expect.objectContaining({method:'POST'})));
     const options=fetchMock.mock.calls[1][1] as RequestInit;
     expect(JSON.parse(String(options.body))).toEqual({dokumenId:'DOC-1',idUmat:'U-3',peran:'ANGGOTA_KELUARGA'});
-    expect(await screen.findByText(/Usulan pengaitan ditambahkan ke antrean review/)).toBeInTheDocument();
+    expect(await screen.findByText(/1 usulan masuk antrean pemeriksaan/)).toBeInTheDocument();
+  });
+});
+
+
+describe('Document Workspace relationship search',()=>{
+  afterEach(()=>{cleanup();vi.unstubAllGlobals();});
+  it('searches by family head and groups people without auto-selecting the head',async()=>{
+    vi.stubGlobal('fetch',vi.fn(async()=>({ok:true,json:async()=>({document,matches:[],previewUrl:null})})) as unknown as typeof fetch);
+    render(<DocumentWorkspace dokumenId="DOC-1" st={st} onBack={vi.fn()}/>);
+    await screen.findByText('Hubungkan dokumen dengan Umat');
+    fireEvent.change(screen.getByLabelText('Cari orang atau keluarga'),{target:{value:'Maria Satu'}});
+    expect(screen.getByText('Yohanes Dua')).toBeInTheDocument();
+    expect(screen.getAllByText('Maria Satu').length).toBeGreaterThan(0);
+    expect(screen.getByText(/001 · KUB 1 · Jalan Uji/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Maria Satu/)).not.toBeChecked();
   });
 });

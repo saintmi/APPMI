@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AplikasiState } from '../../state/store.ts';
 
 type Match = {
@@ -20,7 +20,8 @@ export default function DocumentWorkspace({ dokumenId, st, onBack }: {
   const [data, setData] = useState<Payload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [personId, setPersonId] = useState('');
+  const [personQuery, setPersonQuery] = useState('');
+  const [selectedPeople, setSelectedPeople] = useState<string[]>([]);
   const [role, setRole] = useState('SUBJEK');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -42,23 +43,42 @@ export default function DocumentWorkspace({ dokumenId, st, onBack }: {
     return () => window.clearTimeout(timer);
   }, [load]);
 
-  const addLink = async () => {
-    if (!personId) return;
-    setBusy(true); setMessage('');
-    try {
-      const response = await fetch('/api/source-documents?action=link', {
-        method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dokumenId, idUmat: personId, peran: role }),
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error || 'Pengaitan gagal.');
-      setMessage(body.created ? 'Usulan pengaitan ditambahkan ke antrean review.' : 'Relasi ini sudah ada; statusnya tidak diubah.');
-      await load();
-    } catch (cause) {
-      setMessage(cause instanceof Error ? cause.message : String(cause));
-    } finally { setBusy(false); }
+  const candidates = useMemo(() => {
+    const q=personQuery.trim().toLocaleLowerCase('id-ID'), linked=new Set(data?.matches.map(m=>m.id_umat)??[]);
+    const families=new Map(st.kk.map(k=>[k.id,k]));
+    return st.umat.filter(u=>!linked.has(u.id)).filter(u=>{
+      if(!q)return true; const k=families.get(u.idKK);
+      return [u.nama,u.id,u.nik,u.KUB,u.alamat,k?.namaKepalaKeluarga,k?.nomorKK,k?.id,k?.alamat]
+        .some(v=>String(v??'').toLocaleLowerCase('id-ID').includes(q));
+    }).sort((x,y)=>(families.get(x.idKK)?.namaKepalaKeluarga??'').localeCompare(families.get(y.idKK)?.namaKepalaKeluarga??'','id')||x.nama.localeCompare(y.nama,'id'));
+  },[data?.matches,personQuery,st.kk,st.umat]);
+  const candidateGroups=useMemo(()=>{
+    const families=new Map(st.kk.map(k=>[k.id,k])), groups=new Map<string,{title:string;meta:string;people:typeof candidates}>();
+    for(const person of candidates){const family=families.get(person.idKK),key=family?.id??'no-family';
+      const group=groups.get(key)??{title:family?.namaKepalaKeluarga||'Belum terhubung ke keluarga',
+        meta:family?[family.nomorKK,family.KUB,family.alamat].filter(Boolean).join(' · '):'Data keluarga belum tersedia',people:[]};
+      group.people.push(person);groups.set(key,group);}
+    return [...groups.entries()];
+  },[candidates,st.kk]);
+  const addLink=async()=>{
+    if(!selectedPeople.length)return;setBusy(true);setMessage('');
+    let created=0,existing=0;const failed:string[]=[],failedIds:string[]=[];
+    for(const idUmat of selectedPeople){const person=st.umat.find(u=>u.id===idUmat);
+      try{const response=await fetch('/api/source-documents?action=link',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({dokumenId,idUmat,peran:role})});
+        const body=await response.json();if(!response.ok)throw new Error(body.error||'Pengaitan gagal.');if(body.created)created++;else existing++;
+      }catch{failed.push(person?.nama||idUmat);failedIds.push(idUmat);}}
+    setSelectedPeople(failedIds);
+    setMessage([created?created+' usulan masuk antrean pemeriksaan':'',existing?existing+' relasi sudah ada':'',failed.length?failed.length+' gagal: '+failed.join(', '):''].filter(Boolean).join('. ')+'.');
+    await load();setBusy(false);
   };
+  const togglePerson=(id:string)=>setSelectedPeople(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);
+  const category=(data?.document.kategori_terbaca||data?.document.kategori_folder||'').toUpperCase();
+  const roleOptions: [string,string][]=category.includes('KK')
+    ? [['KEPALA_KELUARGA','Kepala keluarga'],['ANGGOTA_KELUARGA','Anggota keluarga'],['PASANGAN','Pasangan'],['SUBJEK','Subjek dokumen'],['LAINNYA','Lainnya']]
+    : category.includes('BAPTIS')||category.includes('PERMANDIAN')
+      ? [['SUBJEK','Orang yang dibaptis'],['SAKSI','Saksi / wali baptis'],['ANGGOTA_KELUARGA','Anggota keluarga'],['LAINNYA','Lainnya']]
+      : [['SUBJEK','Subjek dokumen'],['KEPALA_KELUARGA','Kepala keluarga'],['ANGGOTA_KELUARGA','Anggota keluarga'],['PASANGAN','Pasangan'],['SAKSI','Saksi'],['LAINNYA','Lainnya']];
+
 
   if (loading) return <section className="page-card page-card--wide document-workspace-page">
     <button className="btn btn--ghost" onClick={onBack}>← Kembali</button>
@@ -114,24 +134,35 @@ export default function DocumentWorkspace({ dokumenId, st, onBack }: {
         </article>
 
         <article className="card">
-          <div className="card__header"><h3 className="card__title">Ajukan relasi Umat</h3></div>
+          <div className="card__header"><h3 className="card__title">Hubungkan dokumen dengan Umat</h3></div>
           <div className="card__body stack--tight">
-            <label className="field" htmlFor="workspace-person"><span className="field__label">Pilih Umat canonical</span>
-              <select className="field__control" id="workspace-person" value={personId} onChange={event => setPersonId(event.target.value)}>
-                <option value="">Pilih Umat…</option>
-                {st.umat.map(person => <option key={person.id} value={person.id}>{person.nama} — {person.id} ({person.KUB})</option>)}
+            <p className="msg-info">Umat terdaftar adalah orang yang sudah ada di APPMI, bukan khusus kepala keluarga. Pilih orang yang tercantum pada dokumen. Ini hanya usulan relasi; tidak membuat Umat/KK baru dan tidak mengubah data master.</p>
+            <label className="field" htmlFor="workspace-person-search"><span className="field__label">Cari orang atau keluarga</span>
+              <input className="field__control" id="workspace-person-search" type="search" placeholder="Nama, NIK, ID Umat, nomor KK, kepala keluarga, KUB, alamat…" value={personQuery} onChange={e=>setPersonQuery(e.target.value)}/>
+            </label>
+            <p className="muted">{candidates.length} orang ditemukan · {selectedPeople.length} dipilih</p>
+            <div className="document-workspace__candidate-list">
+              {candidateGroups.map(([key,g])=><section key={key}>
+                <strong>{g.title}</strong><p className="muted">{g.meta}</p>
+                {g.people.map(person=><label className="document-workspace__candidate" key={person.id}>
+                  <input type="checkbox" checked={selectedPeople.includes(person.id)} onChange={()=>togglePerson(person.id)}/>
+                  <span><strong>{person.nama}</strong><small>{person.id} · {person.KUB} · {person.jenisKelamin} · Lahir {person.tanggalLahir}</small></span>
+                </label>)}
+              </section>)}
+              {!candidates.length&&<p role="status" className="muted">{personQuery?'Tidak ada hasil. Coba kata kunci lain.':'Semua Umat sudah terhubung atau belum ada data.'}</p>}
+            </div>
+            <div className="cluster">
+              <button type="button" className="btn btn--ghost" onClick={()=>setSelectedPeople(candidates.map(x=>x.id))} disabled={!candidates.length}>Pilih semua hasil</button>
+              <button type="button" className="btn btn--ghost" onClick={()=>setSelectedPeople([])} disabled={!selectedPeople.length}>Kosongkan</button>
+            </div>
+            <label className="field" htmlFor="workspace-role"><span className="field__label">Hubungan orang dengan dokumen</span>
+              <select className="field__control" id="workspace-role" value={role} onChange={e=>setRole(e.target.value)}>
+                {roleOptions.map(([v,l])=><option key={v} value={v}>{l}</option>)}
               </select>
             </label>
-            <label className="field" htmlFor="workspace-role"><span className="field__label">Peran dalam dokumen</span>
-              <select className="field__control" id="workspace-role" value={role} onChange={event => setRole(event.target.value)}>
-                <option value="SUBJEK">Subjek</option><option value="KEPALA_KELUARGA">Kepala keluarga</option>
-                <option value="ANGGOTA_KELUARGA">Anggota keluarga</option><option value="PASANGAN">Pasangan</option>
-                <option value="SAKSI">Saksi</option><option value="LAINNYA">Lainnya</option>
-              </select>
-            </label>
-            <button className="btn btn--primary" disabled={!personId || busy} onClick={() => void addLink()}>{busy ? 'Menyimpan…' : 'Ajukan pengaitan'}</button>
-            {message && <p role="status" className="msg-info">{message}</p>}
-            <p className="muted">Pengaitan baru berstatus menunggu pemeriksaan. Data canonical tidak berubah sampai petugas menyetujui relasi.</p>
+            <button className="btn btn--primary" disabled={!selectedPeople.length||busy} onClick={()=>void addLink()}>{busy?'Mengajukan…':'Ajukan '+selectedPeople.length+' relasi untuk diperiksa'}</button>
+            {message&&<p role="status" className="msg-info">{message}</p>}
+            <p className="muted">Setiap orang diajukan terpisah untuk diperiksa. Data master tidak berubah sampai relasi disetujui.</p>
           </div>
         </article>
       </div>

@@ -498,3 +498,16 @@ A1 navigation foundation and A2 Document Center registry with pagination are com
 
 - Home now combines canonical-data completeness indicators (Umat missing core identity fields, Umat without a family link, and empty family cards) with live source-document counts (unlinked documents, unverified scans, and open review queue).
 - Dashboard metrics link directly to Document Center, OCR review, and conflict reconciliation. The dashboard distinguishes documents with no person-link row from documents that have only pending/unapproved match candidates. Metrics are triage indicators only; they do not approve or overwrite canonical data. The registry API is multiplexed through the existing source-document function to remain within Vercel Hobby's 12-function limit. A3 Document Workspace, A4 multi-person relationship candidates, A5 family editor, and A8 dashboard are implemented. Migration 0025 is now applied and verified on Neon Production. Remaining release gates are authenticated browser UAT and a controlled single Production deployment.
+
+
+## 14. Document Relationship UX 2.0 — keputusan implementasi 1 Desember 2026
+
+Pada Document Workspace, pengaitan adalah relasi dokumen-ke-orang, bukan pendaftaran orang/keluarga. Label UI: Hubungkan dokumen dengan Umat. Umat terdaftar adalah individu dalam master APPMI, bukan khusus kepala keluarga; pengaitan tidak membuat Umat/KK baru dan tidak mengubah master sebelum review.
+
+Pencarian mencakup nama, ID Umat, NIK, KUB, alamat, nama kepala keluarga, nomor KK, dan ID KK. Hasil dikelompokkan per KK dengan kepala keluarga sebagai judul; individu tanpa KK tetap terlihat. Multi-orang diperbolehkan, tetapi tiap orang diajukan sebagai relasi terpisah dan menunggu pemeriksaan.
+
+Peran ditampilkan dengan istilah yang menyesuaikan kategori dokumen (KK, permandian/baptis, umum). Kategori hanya membantu bahasa UI dan tidak memicu pengaitan otomatis.
+
+Backend menggunakan endpoint relasi yang sudah ada untuk setiap orang. Endpoint tetap memverifikasi admin, dokumen, Umat, allowlist peran, idempotensi, status PENDING, dan audit. Multi-select adalah batch UX dengan hasil parsial, bukan transaksi atomik. Tidak ada mutasi Umat/KK. Draft Umat/KK baru tidak dibuat dari alur pengaitan; gunakan workflow master data agar pemeriksaan duplikasi dan audit tetap berlaku.
+
+Acceptance: pencarian orang/keluarga; pengelompokan KK; individu tanpa KK; no auto-select; multi-select; partial failure; duplicate protection; relasi baru PENDING; tidak ada perubahan data canonical.
