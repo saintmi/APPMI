@@ -31,7 +31,7 @@ describe('Document Workspace',()=>{
 
   it('submits an additional person as a pending mapping candidate',async()=>{
     const fetchMock=vi.fn(async(_url:RequestInfo|URL,options?:RequestInit)=>{
-      if(options?.method==='POST') return {ok:true,json:async()=>({created:true,item:{id:'M-3',status_review:'PENDING'}})} as Response;
+      if(options?.method==='POST') return {ok:true,json:async()=>({created:true,item:{id:'M-3',status_review:'APPROVED'}})} as Response;
       return {ok:true,json:async()=>({document,matches,previewUrl:'/api/source-documents?fileId=DOC-1'})} as Response;
     });
     vi.stubGlobal('fetch',fetchMock);
@@ -40,11 +40,11 @@ describe('Document Workspace',()=>{
     fireEvent.change(screen.getByLabelText('Cari orang atau keluarga'),{target:{value:'Petrus'}});
     fireEvent.click(screen.getByLabelText(/Petrus Tiga/));
     fireEvent.change(screen.getByLabelText('Hubungan orang dengan dokumen'),{target:{value:'ANGGOTA_KELUARGA'}});
-    fireEvent.click(screen.getByRole('button',{name:'Ajukan 1 relasi untuk diperiksa'}));
+    fireEvent.click(screen.getByRole('button',{name:'Simpan 1 tautan Umat'}));
     await waitFor(()=>expect(fetchMock).toHaveBeenCalledWith('/api/source-documents?action=link',expect.objectContaining({method:'POST'})));
     const options=fetchMock.mock.calls[1][1] as RequestInit;
     expect(JSON.parse(String(options.body))).toEqual({dokumenId:'DOC-1',idUmat:'U-3',peran:'ANGGOTA_KELUARGA'});
-    expect(await screen.findByText(/1 usulan masuk antrean pemeriksaan/)).toBeInTheDocument();
+    expect(await screen.findByText(/1 tautan Umat langsung disimpan dan disahkan/)).toBeInTheDocument();
   });
 });
 

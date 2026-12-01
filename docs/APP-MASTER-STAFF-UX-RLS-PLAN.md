@@ -239,3 +239,12 @@ Keputusan UX:
 Batasan backend: master Umat/KK yang sudah dimuat aplikasi menjadi indeks pencarian sisi klien. Endpoint POST source-documents?action=link dipakai ulang per individu agar validasi dan audit tetap menjadi sumber kebenaran. Multi-orang adalah batch UX dengan hasil per item, bukan transaksi database all-or-nothing.
 
 Acceptance: pencarian orang/keluarga; grouping KK; orang tanpa KK; no auto-select; multi-select; partial failure; duplicate protection; relasi baru tetap PENDING; tidak ada perubahan canonical.
+
+
+## 18. Pengesahan langsung tautan dokumen oleh petugas berwenang — 1 Desember 2026
+
+Keputusan operasional: akun admin yang digunakan petugas sensus adalah aktor berwenang untuk memvalidasi dan mengesahkan relasi dokumen-Umat. Pengaitan manual dari Document Workspace bukan proposal dan tidak masuk antrean konfirmasi.
+
+Saat petugas menyimpan tautan, backend memverifikasi dokumen, checksum/storage VERIFIED, dan Umat canonical; kemudian dalam satu statement database atomik menyimpan relasi dengan status APPROVED, identitas/waktu pemeriksa, mengubah status dokumen menjadi APPROVED, serta mencatat audit MATCH/LINK dan DOCUMENT/APPROVE. Relasi yang sebelumnya PENDING dipromosikan; relasi APPROVED bersifat idempoten; relasi REJECTED tidak ditimpa dan menghasilkan konflik eksplisit. Data master Umat/KK tidak diubah.
+
+Status NEEDS_CONFIRMATION tetap dipakai untuk kasus OCR atau konflik data yang memang belum dapat divalidasi; status tersebut bukan langkah lanjutan untuk tautan manual yang telah disahkan petugas di Document Workspace.

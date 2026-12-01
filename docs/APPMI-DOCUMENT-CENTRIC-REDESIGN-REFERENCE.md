@@ -511,3 +511,8 @@ Peran ditampilkan dengan istilah yang menyesuaikan kategori dokumen (KK, permand
 Backend menggunakan endpoint relasi yang sudah ada untuk setiap orang. Endpoint tetap memverifikasi admin, dokumen, Umat, allowlist peran, idempotensi, status PENDING, dan audit. Multi-select adalah batch UX dengan hasil parsial, bukan transaksi atomik. Tidak ada mutasi Umat/KK. Draft Umat/KK baru tidak dibuat dari alur pengaitan; gunakan workflow master data agar pemeriksaan duplikasi dan audit tetap berlaku.
 
 Acceptance: pencarian orang/keluarga; pengelompokan KK; individu tanpa KK; no auto-select; multi-select; partial failure; duplicate protection; relasi baru PENDING; tidak ada perubahan data canonical.
+
+
+## 15. Pengesahan langsung tautan dokumen — 1 Desember 2026
+
+Petugas sensus dengan akun admin adalah aktor berwenang. Tautan manual dari Document Workspace langsung disimpan sebagai APPROVED, mencatat reviewed_by/reviewed_at, memperbarui status dokumen menjadi APPROVED, dan menulis audit MATCH/LINK serta DOCUMENT/APPROVE secara atomik. Backend hanya mengizinkan dokumen dengan storage VERIFIED dan Umat canonical yang valid. Tidak ada antrean konfirmasi kedua. Master Umat/KK tidak diubah. NEEDS_CONFIRMATION tetap untuk konflik OCR/data yang belum tervalidasi, bukan langkah tambahan setelah tautan manual.

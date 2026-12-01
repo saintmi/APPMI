@@ -75,29 +75,56 @@ export default async function handler(req, res) {
       return json(res, 400, { error: 'Dokumen, Umat, atau peran pengaitan tidak valid.' });
     }
     try {
-      const [doc] = await sql`SELECT id FROM dokumen_sumber WHERE id=${dokumenId}`;
+      const [doc] = await sql`SELECT d.id,
+        EXISTS(SELECT 1 FROM storage_objects so WHERE so.owner_type='dokumen_sumber'
+          AND so.owner_id=d.id AND so.sync_status='VERIFIED') AS storage_verified
+        FROM dokumen_sumber d WHERE d.id=${dokumenId}`;
       if (!doc) return json(res, 404, { error: 'Dokumen sumber tidak ditemukan.' });
+      if (!doc.storage_verified) return json(res, 409, { error: 'Scan asli belum terverifikasi di penyimpanan private.' });
       const [person] = await sql`SELECT id FROM umat WHERE id=${idUmat}`;
       if (!person) return json(res, 404, { error: 'Umat canonical tidak ditemukan.' });
-      const inserted = await sql`WITH created AS (
+      const rows = await sql`WITH linked AS (
         INSERT INTO dokumen_umat_match
-          (id,dokumen_id,id_umat,peran,dasar_pencocokan,status_review,catatan,created_at)
-        VALUES (${randomUUID()},${dokumenId},${idUmat},${peran},'MANUAL_DOCUMENT_CENTER','PENDING','Diajukan petugas dari Document Workspace',now())
-        ON CONFLICT (dokumen_id,id_umat,peran) DO NOTHING
-        RETURNING id,dokumen_id,id_umat,peran,status_review
-      ), audited AS (
+          (id,dokumen_id,id_umat,peran,dasar_pencocokan,status_review,catatan,created_at,reviewed_by,reviewed_at)
+        VALUES (${randomUUID()},${dokumenId},${idUmat},${peran},'MANUAL_DOCUMENT_CENTER','APPROVED',
+          'Diverifikasi dan ditautkan langsung oleh petugas berwenang',now(),${actor.username},now())
+        ON CONFLICT (dokumen_id,id_umat,peran) DO UPDATE SET
+          status_review='APPROVED',reviewed_by=${actor.username},reviewed_at=now(),
+          catatan='Diverifikasi dan ditautkan langsung oleh petugas berwenang'
+        WHERE dokumen_umat_match.status_review NOT IN ('APPROVED','REJECTED')
+        RETURNING id,dokumen_id,id_umat,peran,status_review,reviewed_by,reviewed_at
+      ), current_link AS (
+        SELECT * FROM linked
+        UNION ALL
+        SELECT m.id,m.dokumen_id,m.id_umat,m.peran,m.status_review,m.reviewed_by,m.reviewed_at
+        FROM dokumen_umat_match m
+        WHERE m.dokumen_id=${dokumenId} AND m.id_umat=${idUmat} AND m.peran=${peran}
+          AND m.status_review='APPROVED' AND NOT EXISTS(SELECT 1 FROM linked)
+      ), document_before AS (
+        SELECT id,review_status FROM dokumen_sumber WHERE id=${dokumenId} FOR UPDATE
+      ), document_updated AS (
+        UPDATE dokumen_sumber d SET review_status='APPROVED',updated_at=now()
+        FROM current_link c WHERE d.id=${dokumenId}
+        RETURNING d.id,d.review_status
+      ), match_audit AS (
         INSERT INTO dokumen_review_audit
           (dokumen_id,entity_type,entity_id,action,actor,before_state,after_state,note,request_id)
-        SELECT ${dokumenId},'MATCH',created.id,'LINK',${actor.username},NULL,to_jsonb(created),
-          'Usulan pengaitan manual dibuat dari Document Workspace',${randomUUID()}
-        FROM created
-        RETURNING id
+        SELECT ${dokumenId},'MATCH',l.id,'LINK',${actor.username},NULL,to_jsonb(l),
+          'Relasi Umat diverifikasi dan disimpan langsung oleh petugas berwenang',${randomUUID()}
+        FROM linked l RETURNING id
+      ), document_audit AS (
+        INSERT INTO dokumen_review_audit
+          (dokumen_id,entity_type,entity_id,action,actor,before_state,after_state,note,request_id)
+        SELECT ${dokumenId},'DOCUMENT',d.id,'APPROVE',${actor.username},to_jsonb(b),to_jsonb(d),
+          'Dokumen diverifikasi saat petugas berwenang menautkan Umat',${randomUUID()}
+        FROM document_updated d JOIN document_before b ON b.id=d.id
+        WHERE b.review_status IS DISTINCT FROM 'APPROVED' RETURNING id
       )
-      SELECT created.* FROM created`;
-      const [existing] = inserted.length ? inserted : await sql`SELECT id,dokumen_id,id_umat,peran,status_review
-        FROM dokumen_umat_match WHERE dokumen_id=${dokumenId} AND id_umat=${idUmat} AND peran=${peran}`;
+      SELECT * FROM current_link`;
+      if (!rows.length) return json(res, 409, { error: 'Relasi ini sebelumnya ditolak. Periksa riwayat dokumen sebelum membuat perubahan baru.' });
       res.setHeader('Cache-Control', 'private, no-store');
-      return json(res, inserted.length ? 201 : 200, { item: existing, created: inserted.length > 0 });
+      return json(res, 200, { item: rows[0], created: true, approved: true, documentApproved: true });
+
     } catch {
       return json(res, 500, { error: 'Gagal membuat usulan pengaitan dokumen.' });
     }

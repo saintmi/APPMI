@@ -68,7 +68,7 @@ export default function DocumentWorkspace({ dokumenId, st, onBack }: {
         const body=await response.json();if(!response.ok)throw new Error(body.error||'Pengaitan gagal.');if(body.created)created++;else existing++;
       }catch{failed.push(person?.nama||idUmat);failedIds.push(idUmat);}}
     setSelectedPeople(failedIds);
-    setMessage([created?created+' usulan masuk antrean pemeriksaan':'',existing?existing+' relasi sudah ada':'',failed.length?failed.length+' gagal: '+failed.join(', '):''].filter(Boolean).join('. ')+'.');
+    setMessage([created?created+' tautan Umat langsung disimpan dan disahkan':'',existing?existing+' relasi sudah tersimpan':'',failed.length?failed.length+' gagal: '+failed.join(', '):''].filter(Boolean).join('. ')+'.');
     await load();setBusy(false);
   };
   const togglePerson=(id:string)=>setSelectedPeople(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);
@@ -160,9 +160,9 @@ export default function DocumentWorkspace({ dokumenId, st, onBack }: {
                 {roleOptions.map(([v,l])=><option key={v} value={v}>{l}</option>)}
               </select>
             </label>
-            <button className="btn btn--primary" disabled={!selectedPeople.length||busy} onClick={()=>void addLink()}>{busy?'Mengajukan…':'Ajukan '+selectedPeople.length+' relasi untuk diperiksa'}</button>
+            <button className="btn btn--primary" disabled={!selectedPeople.length||busy} onClick={()=>void addLink()}>{busy?'Menyimpan…':'Simpan '+selectedPeople.length+' tautan Umat'}</button>
             {message&&<p role="status" className="msg-info">{message}</p>}
-            <p className="muted">Setiap orang diajukan terpisah untuk diperiksa. Data master tidak berubah sampai relasi disetujui.</p>
+            <p className="muted">Tautan langsung aktif setelah disimpan oleh petugas berwenang. Data master Umat dan KK tidak diubah.</p>
           </div>
         </article>
       </div>
